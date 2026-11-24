@@ -1,0 +1,31 @@
+<view class="games-page">
+  <view class="header">
+    <text class="title">音乐游戏大厅</text>
+    <text class="subtitle">寓教于乐，在游戏中感受音乐魅力</text>
+  </view>
+
+  <view class="games-grid">
+    <view
+      wx:for="{{games}}"
+      wx:key="id"
+      class="game-card"
+      data-game="{{item}}"
+      bindtap="onGameTap"
+      style="background: {{item.bgGradient}};"
+    >
+      <view class="game-icon-wrapper" style="background-color: {{item.color}}20">
+        <van-icon name="{{item.iconName}}" size="40px" color="{{item.color}}" />
+      </view>
+      <view class="game-content">
+        <view class="game-header">
+           <text class="game-title" style="color: {{item.color}}">{{item.title}}</text>
+           <view wx:if="{{item.isNew}}" class="game-tag" style="background-color: {{item.color}}">NEW</view>
+        </view>
+        <text class="game-subtitle">{{item.subtitle}}</text>
+      </view>
+      <view class="game-arrow">
+        <van-icon name="arrow" color="{{item.color}}" size="20px"/>
+      </view>
+    </view>
+  </view>
+</view>

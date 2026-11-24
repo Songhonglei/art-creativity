@@ -1,0 +1,157 @@
+<view class="farm-container">
+  <!-- 顶部信息栏 -->
+  <view class="header">
+    <view class="score-board">
+      <text class="score-label">金币</text>
+      <image src="/assets/images/farm/coin.svg" class="icon-small" />
+      <text class="score-value">{{score}}</text>
+    </view>
+    <view class="farm-title">音乐农场</view>
+  </view>
+
+  <!-- 功能工具栏 -->
+  <view class="tools-bar">
+    <view class="tool-btn {{rainPrayer.count >= rainPrayer.maxDaily ? 'disabled' : ''}}" bindtap="prayForRain">
+      <image src="/assets/images/farm/rain.svg" class="tool-icon-img" />
+      <text class="tool-name">求雨 ({{rainPrayer.maxDaily - rainPrayer.count}})</text>
+    </view>
+    <view class="tool-btn {{inspection.active ? 'disabled' : ''}}" bindtap="startInspection">
+      <image src="/assets/images/farm/inspect.svg" class="tool-icon-img" />
+      <text class="tool-name">巡查</text>
+    </view>
+  </view>
+
+  <!-- 巡查进度条 -->
+  <view class="inspection-bar-wrapper" wx:if="{{inspection.active}}">
+    <view class="inspection-info">
+      <text>正在巡查农场...</text>
+      <text>{{inspection.duration - inspection.progress}}s</text>
+    </view>
+    <progress percent="{{(inspection.progress / inspection.duration) * 100}}" stroke-width="12" border-radius="6" activeColor="#3498db" backgroundColor="#eee" />
+  </view>
+
+  <!-- 农场网格 -->
+  <view class="farm-grid">
+    <view
+      wx:for="{{plots}}"
+      wx:key="id"
+      class="plot-item status-{{item.status}} {{item.hasWeeds ? 'has-weeds' : ''}}"
+      bindtap="onPlotTap"
+      data-index="{{index}}"
+    >
+      <!-- 杂草覆盖层 -->
+      <view wx:if="{{item.hasWeeds}}" class="weed-overlay">
+        <image src="/assets/images/farm/weed.svg" class="weed-icon-img" />
+        <text class="weed-hint">点击除草</text>
+      </view>
+
+      <!-- 空地 -->
+      <view wx:if="{{item.status === 'empty'}}" class="empty-plot">
+        <image src="/assets/images/farm/plus.svg" class="plus-icon-img" />
+        <text class="hint">种植</text>
+      </view>
+
+      <!-- 生长中 -->
+      <view wx:if="{{item.status === 'growing'}}" class="growing-plot">
+        <image src="/assets/images/farm/sprout.svg" class="plant-icon-img" />
+        <progress percent="{{item.growthProgress}}" stroke-width="4" activeColor="#07C160" backgroundColor="#eee" class="growth-bar" border-radius="2" />
+      </view>
+
+      <!-- 成熟 -->
+      <view wx:if="{{item.status === 'ready'}}" class="ready-plot">
+        <view class="plant-icon-mask animate-bounce" style="background-color: {{item.plant.color}}; -webkit-mask-image: url({{item.plant.iconPath}}); mask-image: url({{item.plant.iconPath}});"></view>
+        <text class="plant-name">{{item.plant.name}}</text>
+        <text class="harvest-hint">点击收获</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 雨水特效 -->
+  <view class="rain-overlay" wx:if="{{isRaining}}">
+    <view class="rain-drop" wx:for="{{20}}" wx:key="index" style="left: {{index * 5}}%; animation-delay: {{index * 0.1}}s"></view>
+  </view>
+
+  <!-- 种子选择面板 -->
+  <van-popup
+    show="{{ showSeedPanel }}"
+    position="bottom"
+    round
+    custom-style="height: 50%;"
+    bind:close="onClosePanel"
+  >
+    <view class="seed-panel">
+      <view class="panel-header">
+        <text class="panel-title">选择种子</text>
+        <view class="panel-subtitle">
+          <image src="/assets/images/farm/coin.svg" class="icon-tiny" />
+          <text>{{score}}</text>
+        </view>
+      </view>
+
+      <scroll-view scroll-y class="seeds-scroll">
+        <view class="seeds-list">
+          <view
+            wx:for="{{seeds}}"
+            wx:key="name"
+            class="seed-item {{score < item.price ? 'disabled' : ''}}"
+            bindtap="onSelectSeed"
+            data-seed="{{item}}"
+          >
+            <view class="seed-icon-wrapper" style="background-color: {{item.color}}20;">
+              <view class="seed-icon-mask" style="background-color: {{item.color}}; -webkit-mask-image: url({{item.iconPath}}); mask-image: url({{item.iconPath}});"></view>
+            </view>
+            <view class="seed-info">
+              <view class="seed-name-row">
+                <text class="seed-name">{{item.name}}</text>
+                <text class="seed-note">{{item.note}}</text>
+              </view>
+              <view class="seed-meta">
+                <text class="seed-time">耗时 {{item.duration/1000}}s</text>
+                <text class="seed-reward">收益: {{item.reward}}</text>
+              </view>
+            </view>
+            <view class="seed-action">
+              <view class="price-tag">
+                <image src="/assets/images/farm/coin.svg" class="icon-tiny" />
+                <text>{{item.price}}</text>
+              </view>
+              <view class="buy-btn" style="background-color: {{score >= item.price ? item.color : '#ccc'}}">种植</view>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </van-popup>
+
+  <!-- 植物详情面板 -->
+  <van-popup
+    show="{{ showDetailPanel }}"
+    position="bottom"
+    round
+    custom-style="height: 40%;"
+    bind:close="onClosePanel"
+  >
+    <view class="seed-panel">
+      <view class="panel-header">
+        <text class="panel-title">植物状态</text>
+      </view>
+
+      <view class="detail-content" wx:if="{{targetPlotIndex !== -1}}">
+        <view class="detail-info">
+          <view class="plant-icon-large-mask" style="background-color: {{plots[targetPlotIndex].plant.color}}; -webkit-mask-image: url({{plots[targetPlotIndex].plant.iconPath}}); mask-image: url({{plots[targetPlotIndex].plant.iconPath}});"></view>
+          <text class="detail-name">{{plots[targetPlotIndex].plant.name}}</text>
+          <progress percent="{{plots[targetPlotIndex].growthProgress}}" stroke-width="12" activeColor="#07C160" backgroundColor="#eee" class="detail-progress" border-radius="6" show-info />
+        </view>
+
+        <view class="detail-actions">
+           <view class="action-btn" bindtap="onFertilize">
+             <image src="/assets/images/farm/fertilizer.svg" class="action-icon" />
+             <text>施肥 (50</text>
+             <image src="/assets/images/farm/coin.svg" class="icon-tiny" />
+             <text>)</text>
+           </view>
+        </view>
+      </view>
+    </view>
+  </van-popup>
+</view>

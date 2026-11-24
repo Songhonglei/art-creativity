@@ -1,0 +1,141 @@
+/* ===== CSS 变量定义（Design Tokens） ===== */
+:root {
+  /* 主色调 */
+  --color-bg-primary: #1a1a1a;
+  --color-bg-secondary: #2a2a2a;
+  --color-bg-tertiary: #2d2d2d;
+  --color-bg-modal: rgba(0, 0, 0, 0.8);
+
+  /* 金色高光 */
+  --color-gold: #ffc107;
+  --color-gold-light: #ffeb3b;
+  --color-gold-dark: #ff9800;
+  --color-gold-alpha-10: rgba(255, 193, 7, 0.1);
+  --color-gold-alpha-20: rgba(255, 193, 7, 0.2);
+  --color-gold-alpha-30: rgba(255, 193, 7, 0.3);
+  --color-gold-alpha-40: rgba(255, 193, 7, 0.4);
+  --color-gold-alpha-50: rgba(255, 193, 7, 0.5);
+
+  /* 白色透明度 */
+  --color-white-alpha-02: rgba(255, 255, 255, 0.02);
+  --color-white-alpha-05: rgba(255, 255, 255, 0.05);
+  --color-white-alpha-06: rgba(255, 255, 255, 0.06);
+  --color-white-alpha-08: rgba(255, 255, 255, 0.08);
+  --color-white-alpha-10: rgba(255, 255, 255, 0.1);
+  --color-white-alpha-12: rgba(255, 255, 255, 0.12);
+  --color-white-alpha-15: rgba(255, 255, 255, 0.15);
+  --color-white-alpha-20: rgba(255, 255, 255, 0.2);
+  --color-white-alpha-30: rgba(255, 255, 255, 0.3);
+  --color-white-alpha-40: rgba(255, 255, 255, 0.4);
+  --color-white-alpha-50: rgba(255, 255, 255, 0.5);
+  --color-white-alpha-70: rgba(255, 255, 255, 0.7);
+  --color-white-alpha-90: rgba(255, 255, 255, 0.9);
+
+  /* 错误/删除色 */
+  --color-error: #ff4d4d;
+  --color-error-alpha-10: rgba(255, 77, 77, 0.1);
+  --color-error-alpha-20: rgba(255, 77, 77, 0.2);
+  --color-error-alpha-30: rgba(255, 77, 77, 0.3);
+
+  /* 金属质感 */
+  --color-metal-light: #e0e0e0;
+  --color-metal-mid: #c0c0c0;
+  --color-metal-dark: #a0a0a0;
+
+  /* 木质纹理色 */
+  --color-wood-light: rgb(45, 30, 20);
+  --color-wood-dark: rgb(30, 20, 15);
+  --color-wood-grain: rgb(139, 90, 43);
+  --color-wood-grain-dark: rgb(101, 67, 33);
+
+  /* 间距 */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 20px;
+  --spacing-xxl: 24px;
+  --spacing-xxxl: 30px;
+
+  /* 圆角 */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 15px;
+  --radius-xxl: 20px;
+  --radius-round: 50%;
+  --radius-pill: 50px;
+
+  /* 阴影 */
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.4);
+  --shadow-xl: 0 20px 50px rgba(0, 0, 0, 0.8);
+  --shadow-gold-glow: 0 0 20px var(--color-gold-alpha-10);
+
+  /* 过渡动画 */
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.2s ease;
+  --transition-slow: 0.3s ease;
+  --transition-bounce: 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  --transition-smooth: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* 字体 */
+  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-size-xs: 11px;
+  --font-size-sm: 12px;
+  --font-size-base: 14px;
+  --font-size-md: 15px;
+  --font-size-lg: 16px;
+  --font-size-xl: 18px;
+  --font-size-xxl: 20px;
+
+  /* Z-index 层级管理 */
+  --z-base: 1;
+  --z-tonearm: 10;
+  --z-controls: 50;
+  --z-panel: 1000;
+  --z-modal: 1000;
+  --z-toast: 9999;
+}
+
+/* ===== 全局重置 ===== */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: linear-gradient(135deg, var(--color-bg-primary) 0%, var(--color-bg-tertiary) 100%);
+  font-family: var(--font-family);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  color: #fff;
+  overflow: hidden;
+}
+
+/* ===== 滚动条样式 ===== */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: var(--radius-sm);
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--color-gold-alpha-40), rgba(255, 152, 0, 0.4));
+  border-radius: var(--radius-sm);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(255, 193, 7, 0.6), rgba(255, 152, 0, 0.6));
+  background-clip: padding-box;
+}

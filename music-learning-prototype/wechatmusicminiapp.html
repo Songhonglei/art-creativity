@@ -1,0 +1,2118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音乐理论基础学习应用</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #818cf8;
+            --secondary-color: #f59e0b;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --error-color: #ef4444;
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --text-primary: #1f2937;
+            --text-secondary: #6b7280;
+            --text-light: #9ca3af;
+            --border-radius: 16px;
+            --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            color: white;
+        }
+
+        .app-title {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            background: linear-gradient(45deg, #fff, #e0e7ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            font-size: 1.05rem;
+            opacity: 0.9;
+            font-weight: 300;
+            letter-spacing: 0.5px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 24px;
+            min-height: calc(100vh - 200px);
+        }
+
+        .sidebar {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 16px;
+            box-shadow: var(--shadow-lg);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .content-area {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 20px 24px;
+            box-shadow: var(--shadow-lg);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .module-list {
+            list-style: none;
+            margin-bottom: 20px;
+        }
+
+        .module-item {
+            padding: 12px 16px;
+            margin: 8px 0;
+            background: #f8fafc;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-left: 3px solid var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 500;
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+        }
+
+        .module-item:hover {
+            background: #f1f5f9;
+            transform: translateX(8px);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .module-item.active {
+            background: var(--primary-color);
+            color: white;
+            box-shadow: var(--shadow-md);
+        }
+
+        .progress-section {
+            background: #f8fafc;
+            padding: 14px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+        }
+
+        .progress-section h4 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            margin: 10px 0 8px 0;
+            overflow: hidden;
+        }
+
+        .progress-section p {
+            font-size: 0.9rem;
+            margin: 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--success-color), #34d399);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+            box-shadow: 0 2px 4px rgba(16, 185, 129, 0.3);
+        }
+
+        .score-section {
+            background: #f8fafc;
+            padding: 14px;
+            border-radius: 10px;
+        }
+
+        .score-section h4 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .score-display {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .quiz-container {
+            text-align: center;
+            padding: 12px;
+        }
+
+        .quiz-container h2 {
+            font-size: 1.7rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .quiz-container > p {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+
+        .question {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+            line-height: 1.4;
+            padding: 0 12px;
+        }
+
+        .options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .option {
+            padding: 18px 16px;
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .option:hover {
+            background: #f1f5f9;
+            border-color: var(--primary-light);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .option.correct {
+            background: #d1fae5;
+            border-color: var(--success-color);
+            color: #065f46;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .option.incorrect {
+            background: #fee2e2;
+            border-color: var(--error-color);
+            color: #991b1b;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .piano-container {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+            padding: 16px;
+            background: #f8fafc;
+            border-radius: 10px;
+        }
+
+        .piano-key {
+            width: 44px;
+            height: 140px;
+            background: white;
+            border: 1px solid #d1d5db;
+            border-radius: 0 0 8px 8px;
+            margin: 0 2px;
+            cursor: pointer;
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 12px;
+            font-weight: 600;
+            user-select: none;
+            transition: all 0.1s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .piano-key:hover {
+            background: #f3f4f6;
+        }
+
+        .piano-key.black {
+            width: 32px;
+            height: 90px;
+            background: #1f2937;
+            color: white;
+            margin: 0 -16px;
+            z-index: 2;
+        }
+
+        .piano-key.black:hover {
+            background: #374151;
+        }
+
+        .piano-key.active {
+            background: var(--primary-color);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(99, 102, 241, 0.3);
+        }
+
+        .piano-key.black.active {
+            background: var(--primary-dark);
+        }
+
+        .btn {
+            padding: 14px 32px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin: 0 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .feedback {
+            font-size: 1rem;
+            margin: 16px 0;
+            padding: 14px;
+            border-radius: 10px;
+            display: none;
+            font-weight: 500;
+        }
+
+        .feedback.correct {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+
+        .feedback.incorrect {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+        .note-display {
+            font-size: 2.8rem;
+            font-weight: 700;
+            margin: 20px 0;
+            color: var(--primary-color);
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            display: inline-block;
+        }
+
+        .piano-lesson {
+            text-align: center;
+            padding: 12px;
+        }
+
+        .piano-lesson h2 {
+            font-size: 1.7rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .piano-lesson > p {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+
+        .interval-training, .rhythm-training, .chord-training {
+            text-align: center;
+            padding: 12px;
+        }
+
+        .interval-training h2, .rhythm-training h2, .chord-training h2 {
+            font-size: 1.7rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .interval-training > p, .rhythm-training > p, .chord-training > p {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+
+        .interval-options {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .interval-option {
+            padding: 10px 20px;
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+        }
+
+        .interval-option:hover {
+            background: #f1f5f9;
+            border-color: var(--primary-light);
+            transform: translateY(-1px);
+        }
+
+        .interval-option.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .rhythm-display, .chord-display {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 20px 0;
+            color: var(--primary-color);
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            padding: 16px;
+            background: #f8fafc;
+            border-radius: 10px;
+            display: inline-block;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .options {
+                grid-template-columns: 1fr;
+            }
+
+            .piano-container {
+                overflow-x: auto;
+                padding: 10px;
+            }
+
+            .app-title {
+                font-size: 2.2rem;
+            }
+
+            .question {
+                font-size: 1.3rem;
+            }
+        }
+
+        .module-icon {
+            font-size: 1.2rem;
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+        }
+
+        /* Keyboard shortcut style */
+        kbd {
+            padding: 3px 8px;
+            background: linear-gradient(135deg, #f5f5f5, #e8e8e8);
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            font-size: 0.85rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Landing Page Styles */
+        .landing-page {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-gradient);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .landing-page.hidden {
+            display: none;
+        }
+
+        .landing-content {
+            max-width: 900px;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .landing-hero {
+            margin-bottom: 60px;
+        }
+
+        .landing-title {
+            font-size: 4rem;
+            font-weight: 800;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #fff 0%, #e0e7ff 50%, #fef3c7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 4px 20px rgba(255, 255, 255, 0.3);
+            animation: slideDown 0.8s ease;
+        }
+
+        .landing-subtitle {
+            font-size: 1.5rem;
+            color: white;
+            opacity: 0.95;
+            font-weight: 300;
+            letter-spacing: 1px;
+            animation: slideDown 0.8s ease 0.2s both;
+        }
+
+        .landing-features {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+            margin-bottom: 50px;
+            animation: slideUp 0.8s ease 0.4s both;
+        }
+
+        .feature-card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            background: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .feature-card i {
+            font-size: 3rem;
+            color: #fef3c7;
+            margin-bottom: 20px;
+            display: block;
+        }
+
+        .feature-card h3 {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: white;
+            margin-bottom: 12px;
+        }
+
+        .feature-card p {
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.9);
+            line-height: 1.6;
+        }
+
+        .btn-start {
+            font-size: 1.3rem;
+            padding: 18px 50px;
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            box-shadow: 0 10px 30px rgba(251, 191, 36, 0.4);
+            animation: pulse 2s ease infinite;
+        }
+
+        .btn-start:hover {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(251, 191, 36, 0.5);
+        }
+
+        .landing-footer {
+            margin-top: 40px;
+            font-size: 1.1rem;
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: 300;
+            animation: fadeIn 1s ease 0.6s both;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            animation: scaleIn 0.3s ease;
+        }
+
+        .modal-content h3 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--error-color);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .modal-content p {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .btn-cancel {
+            background: #6b7280;
+        }
+
+        .btn-cancel:hover {
+            background: #4b5563;
+        }
+
+        .btn-confirm {
+            background: var(--error-color);
+        }
+
+        .btn-confirm:hover {
+            background: #dc2626;
+        }
+
+        /* Notification Modal Styles */
+        .notification-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .notification-icon {
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            animation: scaleIn 0.4s ease;
+        }
+
+        .notification-icon.success {
+            background: #d1fae5;
+            color: #10b981;
+        }
+
+        .notification-icon.error {
+            background: #fee2e2;
+            color: #ef4444;
+        }
+
+        .notification-icon.info {
+            background: #dbeafe;
+            color: #3b82f6;
+        }
+
+        .notification-content h3 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+        }
+
+        .notification-content p {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        .btn-notification {
+            background: var(--primary-color);
+            min-width: 120px;
+        }
+
+        .btn-notification:hover {
+            background: var(--primary-dark);
+        }
+
+        /* Restart Button Styles */
+        .restart-section {
+            margin-top: 16px;
+            text-align: center;
+        }
+
+        .btn-restart {
+            background: #6b7280;
+            padding: 10px 20px;
+            font-size: 0.9rem;
+        }
+
+        .btn-restart:hover {
+            background: #4b5563;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes scaleIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        /* Responsive Styles for Landing Page */
+        @media (max-width: 768px) {
+            .landing-title {
+                font-size: 2.5rem;
+            }
+
+            .landing-subtitle {
+                font-size: 1.2rem;
+            }
+
+            .landing-features {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            .feature-card {
+                padding: 30px 20px;
+            }
+
+            .btn-start {
+                font-size: 1.1rem;
+                padding: 16px 40px;
+            }
+
+            .modal-content {
+                margin: 20px;
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Landing Page -->
+    <div id="landingPage" class="landing-page">
+        <div class="landing-content">
+            <div class="landing-hero">
+                <h1 class="landing-title">🎵 开启你的音乐之旅</h1>
+                <p class="landing-subtitle">从零开始，轻松掌握音乐理论基础</p>
+            </div>
+
+            <div class="landing-features">
+                <div class="feature-card">
+                    <i class="fas fa-graduation-cap"></i>
+                    <h3>零基础友好</h3>
+                    <p>专为成人设计，无需任何音乐基础</p>
+                </div>
+                <div class="feature-card">
+                    <i class="fas fa-gamepad"></i>
+                    <h3>互动式学习</h3>
+                    <p>通过游戏化练习，让学习充满乐趣</p>
+                </div>
+                <div class="feature-card">
+                    <i class="fas fa-chart-line"></i>
+                    <h3>循序渐进</h3>
+                    <p>5个精心设计的模块，逐步提升</p>
+                </div>
+            </div>
+
+            <button class="btn btn-start" onclick="startLearning()">
+                <i class="fas fa-play"></i>开始学习
+            </button>
+
+            <p class="landing-footer">每天15分钟，开启音乐新世界</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1 class="app-title">🎵 音乐理论基础学习</h1>
+            <p class="subtitle">互动式成人音乐理论学习平台</p>
+        </header>
+
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="section-title">
+                    <i class="fas fa-book-open"></i>
+                    <span>学习模块</span>
+                </div>
+                <ul class="module-list">
+                    <li class="module-item active" onclick="switchModule(0)">
+                        <i class="fas fa-music module-icon"></i>
+                        <span>音符与音高</span>
+                    </li>
+                    <li class="module-item" onclick="switchModule(1)">
+                        <i class="fas fa-keyboard module-icon"></i>
+                        <span>钢琴键盘认知</span>
+                    </li>
+                    <li class="module-item" onclick="switchModule(2)">
+                        <i class="fas fa-wave-square module-icon"></i>
+                        <span>音程识别练习</span>
+                    </li>
+                    <li class="module-item" onclick="switchModule(3)">
+                        <i class="fas fa-drum module-icon"></i>
+                        <span>节奏训练</span>
+                    </li>
+                    <li class="module-item" onclick="switchModule(4)">
+                        <i class="fas fa-layer-group module-icon"></i>
+                        <span>和弦基础</span>
+                    </li>
+                </ul>
+
+                <div class="progress-section">
+                    <h4>
+                        <i class="fas fa-chart-line"></i>
+                        <span>学习进度</span>
+                    </h4>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 20%"></div>
+                    </div>
+                    <p>已完成: 1/5 个模块</p>
+                </div>
+
+                <div class="score-section">
+                    <h4>
+                        <i class="fas fa-trophy"></i>
+                        <span>当前得分</span>
+                    </h4>
+                    <div class="score-display">
+                        <i class="fas fa-star"></i>
+                        <span>得分: <span id="currentScore">0</span></span>
+                    </div>
+                </div>
+
+                <div class="restart-section">
+                    <button class="btn btn-restart" onclick="showRestartConfirm()">
+                        <i class="fas fa-redo"></i>重新开始
+                    </button>
+                </div>
+            </div>
+
+            <div class="content-area">
+                <div id="moduleContent">
+                    <!-- 模块内容将通过JavaScript动态加载 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Restart Confirmation Modal -->
+        <div id="restartModal" class="modal">
+            <div class="modal-content">
+                <h3><i class="fas fa-exclamation-triangle"></i> 确认重新开始</h3>
+                <p>这将清除所有学习进度和分数，确定要重新开始吗？</p>
+                <div class="modal-actions">
+                    <button class="btn btn-cancel" onclick="closeRestartModal()">取消</button>
+                    <button class="btn btn-confirm" onclick="confirmRestart()">确认重新开始</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notification Modal -->
+        <div id="notificationModal" class="modal">
+            <div class="modal-content notification-content">
+                <div class="notification-icon" id="notificationIcon"></div>
+                <h3 id="notificationTitle"></h3>
+                <p id="notificationMessage"></p>
+                <button class="btn btn-notification" onclick="closeNotification()">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 学习模块数据
+        const modules = [
+            {
+                title: "音符与音高",
+                content: `
+                    <div class="quiz-container">
+                        <h2><i class="fas fa-music"></i>音符与音高基础</h2>
+                        <p>学习音乐的基本元素：音符、音高和音名系统</p>
+                        <p style="font-size: 0.9rem; color: var(--text-light); margin-bottom: 15px;">💡 提示：按<kbd style="padding: 2px 6px; background: #f0f0f0; border-radius: 4px; font-weight: 600;">→</kbd>键快速进入下一题</p>
+
+                        <div class="question" id="currentQuestion">
+                            问题将在这里显示...
+                        </div>
+
+                        <div class="options" id="optionsContainer">
+                            <!-- 选项将通过JavaScript动态生成 -->
+                        </div>
+
+                        <div class="feedback" id="feedback"></div>
+
+                        <button class="btn" onclick="nextQuestion()" title="快捷键: 向右箭头键 (→)">
+                            <i class="fas fa-arrow-right"></i>下一题
+                        </button>
+                        <button class="btn btn-restart" onclick="restartCurrentModule()" style="display: none; margin-left: 10px;">
+                            <i class="fas fa-redo"></i>重新开始
+                        </button>
+                    </div>
+                `,
+                questions: [
+                    {
+                        question: "在音乐中，'C' 音在钢琴上的位置是？",
+                        options: ["中央C", "高音C", "低音C", "最高C"],
+                        correct: 0,
+                        explanation: "中央C是钢琴键盘中央的C音，是音乐学习的基准音。"
+                    },
+                    {
+                        question: "下列哪个音名在C大调音阶中排第三？",
+                        options: ["D", "E", "F", "G"],
+                        correct: 1,
+                        explanation: "C大调音阶为：C, D, E, F, G, A, B, C。E是第三个音。"
+                    },
+                    {
+                        question: "一个八度包含多少个半音？",
+                        options: ["8", "10", "12", "14"],
+                        correct: 2,
+                        explanation: "一个八度包含12个半音，包括7个白键和5个黑键。"
+                    },
+                    {
+                        question: "在C大调音阶中，F 是第几个音？",
+                        options: ["第四个", "第五个", "第六个", "第七个"],
+                        correct: 0,
+                        explanation: "C大调音阶：C(1), D(2), E(3), F(4), G(5), A(6), B(7)。F是第四个音。"
+                    },
+                    {
+                        question: "黑键和白键的总数比例是多少？",
+                        options: ["1:1", "5:7", "7:12", "5:12"],
+                        correct: 1,
+                        explanation: "钢琴有88个键，其中52个白键和36个黑键。白键和黑键的比例是7:5（每个八度）。"
+                    },
+                    {
+                        question: "两个相邻的白键之间（包括黑键）相差多少？",
+                        options: ["1个半音", "2个半音", "3个半音", "可能1个或2个半音"],
+                        correct: 3,
+                        explanation: "E-F之间只有1个半音，其他相邻白键之间都是2个半音。"
+                    },
+                    {
+                        question: "A 在 C 大调音阶中排第几个？",
+                        options: ["第五个", "第六个", "第七个", "第八个"],
+                        correct: 1,
+                        explanation: "C大调音阶：C, D, E, F, G, A, B。A是第六个音。"
+                    },
+                    {
+                        question: "钢琴上从 C 到高八度的 C，一共有多少个键？",
+                        options: ["11个", "12个", "13个", "14个"],
+                        correct: 2,
+                        explanation: "从C到高八度的C（包括起止音），一共有13个键：C, C#, D, D#, E, F, F#, G, G#, A, A#, B, C。"
+                    }
+                ]
+            },
+            {
+                title: "钢琴键盘认知",
+                content: `
+                    <div class="piano-lesson">
+                        <h2><i class="fas fa-keyboard"></i>钢琴键盘认知</h2>
+                        <p>学习钢琴键盘的布局和音名分布</p>
+
+                        <div class="piano-container" id="pianoKeyboard">
+                            <!-- 钢琴键盘将通过JavaScript动态生成 -->
+                        </div>
+
+                        <div class="note-display" id="targetNote">C</div>
+                        <p>请点击上面显示的音符对应的琴键</p>
+
+                        <div class="feedback" id="pianoFeedback"></div>
+
+                        <button class="btn" onclick="generateRandomNote()">
+                            <i class="fas fa-random"></i>新音符
+                        </button>
+                    </div>
+                `
+            },
+            {
+                title: "音程识别练习",
+                content: `
+                    <div class="interval-training">
+                        <h2><i class="fas fa-wave-square"></i>音程识别练习</h2>
+                        <p>听辨不同音程的距离和性质</p>
+
+                        <div class="note-display" id="intervalNotes">C - E</div>
+
+                        <div class="interval-options">
+                            <div class="interval-option" onclick="checkIntervalAnswer(0)">大三度</div>
+                            <div class="interval-option" onclick="checkIntervalAnswer(1)">小三度</div>
+                            <div class="interval-option" onclick="checkIntervalAnswer(2)">纯四度</div>
+                            <div class="interval-option" onclick="checkIntervalAnswer(3)">纯五度</div>
+                            <div class="interval-option" onclick="checkIntervalAnswer(4)">大六度</div>
+                            <div class="interval-option" onclick="checkIntervalAnswer(5)">小六度</div>
+                        </div>
+
+                        <div class="feedback" id="intervalFeedback"></div>
+
+                        <button class="btn" onclick="generateRandomInterval()">
+                            <i class="fas fa-random"></i>新音程
+                        </button>
+                        <button class="btn" onclick="playInterval()">
+                            <i class="fas fa-play"></i>播放音程
+                        </button>
+                    </div>
+                `
+            },
+            {
+                title: "节奏训练",
+                content: `
+                    <div class="rhythm-training">
+                        <h2><i class="fas fa-drum"></i>节奏训练</h2>
+                        <p>练习识别和打拍不同的节奏模式</p>
+
+                        <div class="rhythm-display" id="rhythmPattern">
+                            ♩ ♫ ♩ ♪
+                        </div>
+
+                        <div class="options">
+                            <div class="option" onclick="checkRhythmAnswer(0)">4/4拍，第一拍强</div>
+                            <div class="option" onclick="checkRhythmAnswer(1)">3/4拍，华尔兹节奏</div>
+                            <div class="option" onclick="checkRhythmAnswer(2)">2/4拍，进行曲节奏</div>
+                            <div class="option" onclick="checkRhythmAnswer(3)">6/8拍，摇摆节奏</div>
+                        </div>
+
+                        <div class="feedback" id="rhythmFeedback"></div>
+
+                        <button class="btn" onclick="generateRandomRhythm()">
+                            <i class="fas fa-random"></i>新节奏
+                        </button>
+                        <button class="btn" onclick="playRhythm()">
+                            <i class="fas fa-play"></i>播放节奏
+                        </button>
+                    </div>
+                `
+            },
+            {
+                title: "和弦基础",
+                content: `
+                    <div class="chord-training">
+                        <h2><i class="fas fa-layer-group"></i>和弦基础</h2>
+                        <p>学习和弦的构成和识别</p>
+
+                        <div class="chord-display" id="chordName">C大三和弦</div>
+
+                        <div class="piano-container" id="chordPiano">
+                            <!-- 和弦演示钢琴键盘 -->
+                        </div>
+
+                        <div class="options">
+                            <div class="option" onclick="checkChordAnswer(0)">大三和弦</div>
+                            <div class="option" onclick="checkChordAnswer(1)">小三和弦</div>
+                            <div class="option" onclick="checkChordAnswer(2)">增三和弦</div>
+                            <div class="option" onclick="checkChordAnswer(3)">减三和弦</div>
+                        </div>
+
+                        <div class="feedback" id="chordFeedback"></div>
+
+                        <button class="btn" onclick="generateRandomChord()">
+                            <i class="fas fa-random"></i>新和弦
+                        </button>
+                        <button class="btn" onclick="playChord()">
+                            <i class="fas fa-play"></i>播放和弦
+                        </button>
+                    </div>
+                `
+            }
+        ];
+
+        // 全局变量
+        let currentModule = 0;
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let audioContext;
+        let completedModules = [false, false, false, false, false]; // 跟踪每个模块的完成状态
+
+        // 各模块练习进度计数器
+        let pianoCorrectCount = 0;    // Module 1: 钢琴键盘认知（目标：10次）
+        let intervalCorrectCount = 0; // Module 2: 音程识别（目标：5次）
+        let rhythmCorrectCount = 0;   // Module 3: 节奏训练（目标：3次）
+        let chordCorrectCount = 0;    // Module 4: 和弦基础（目标：5次）
+
+        // 模块0（音符与音高）答题统计
+        let quizCorrectCount = 0;     // 答对题数
+        let quizAnswerRecord = [];    // 记录每题是否答对 [true, false, true, ...]
+        let quizModuleStartScore = 0; // 记录模块开始前的分数
+
+        // 播放状态标志
+        let hasPlayedRhythm = false;  // 节奏是否已播放
+        let hasPlayedChord = false;   // 和弦是否已播放
+        let hasPlayedInterval = false; // 音程是否已播放
+
+        // 已回答标志 - 防止重复计数
+        let hasAnsweredPiano = false;   // 钢琴键盘当前题目是否已回答
+        let hasAnsweredInterval = false; // 音程当前题目是否已回答
+        let hasAnsweredRhythm = false;  // 节奏当前题目是否已回答
+        let hasAnsweredChord = false;   // 和弦当前题目是否已回答
+
+        // ==================== 音频系统 ====================
+
+        // 音符频率映射表（12平均律，基于A4=440Hz）
+        const noteFrequencies = {
+            'C': 261.63, 'C#': 277.18, 'Db': 277.18,
+            'D': 293.66, 'D#': 311.13, 'Eb': 311.13,
+            'E': 329.63,
+            'F': 349.23, 'F#': 369.99, 'Gb': 369.99,
+            'G': 392.00, 'G#': 415.30, 'Ab': 415.30,
+            'A': 440.00, 'A#': 466.16, 'Bb': 466.16,
+            'B': 493.88
+        };
+
+        // 节奏库 - 定义不同节奏类型的播放模式
+        const rhythmLibrary = {
+            0: { // 4/4拍，第一拍强
+                beats: [
+                    { duration: 0.3, gain: 1.0 },   // 强拍
+                    { duration: 0.2, gain: 0.6 },   // 弱拍
+                    { duration: 0.2, gain: 0.6 },   // 弱拍
+                    { duration: 0.2, gain: 0.6 }    // 弱拍
+                ]
+            },
+            1: { // 3/4拍，华尔兹节奏
+                beats: [
+                    { duration: 0.3, gain: 1.0 },   // 强拍
+                    { duration: 0.2, gain: 0.6 },   // 弱拍
+                    { duration: 0.2, gain: 0.6 }    // 弱拍
+                ]
+            },
+            2: { // 2/4拍，进行曲节奏
+                beats: [
+                    { duration: 0.3, gain: 1.0 },   // 强拍
+                    { duration: 0.3, gain: 1.0 }    // 强拍
+                ]
+            },
+            3: { // 6/8拍，摇摆节奏
+                beats: [
+                    { duration: 0.2, gain: 1.0 },   // 强
+                    { duration: 0.2, gain: 0.6 },   // 弱
+                    { duration: 0.2, gain: 1.0 },   // 强
+                    { duration: 0.2, gain: 0.6 },   // 弱
+                    { duration: 0.2, gain: 1.0 },   // 强
+                    { duration: 0.2, gain: 0.6 }    // 弱
+                ]
+            }
+        };
+
+        // 初始化应用
+        function initApp() {
+            loadProgress(); // 加载保存的进度
+            initAudioContext();
+            updateScoreDisplay();
+            updateProgressDisplay();
+
+            // 检查是否首次访问
+            const hasVisited = localStorage.getItem('hasVisited');
+            if (!hasVisited) {
+                document.getElementById('landingPage').classList.remove('hidden');
+            } else {
+                document.getElementById('landingPage').classList.add('hidden');
+            }
+
+            // 加载第一个模块
+            switchModule(currentModule);
+
+            // 添加快捷键支持 - 向右箭头键用于下一题
+            document.addEventListener('keydown', handleKeyboardShortcut);
+        }
+
+        // 处理快捷键
+        function handleKeyboardShortcut(event) {
+            // 向右箭头键 - 下一题
+            if (event.key === 'ArrowRight' && currentModule === 0) {
+                // 只在音符与音高模块有效
+                const nextBtn = document.querySelector('.quiz-container .btn');
+                if (nextBtn && nextBtn.style.display !== 'none') {
+                    nextQuestion();
+                }
+            }
+        }
+
+        // 初始化音频上下文
+        function initAudioContext() {
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            } catch (e) {
+                console.log('Web Audio API is not supported in this browser');
+            }
+        }
+
+        // 播放单个音符
+        function playNote(frequency, duration = 0.5, startTime = 0) {
+            if (!audioContext) return;
+
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.value = frequency;
+            oscillator.type = 'sine'; // 正弦波音色
+
+            const now = audioContext.currentTime + startTime;
+            gainNode.gain.setValueAtTime(0, now);
+            gainNode.gain.linearRampToValueAtTime(0.3, now + 0.01); // 淡入
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + duration); // 淡出
+
+            oscillator.start(now);
+            oscillator.stop(now + duration);
+        }
+
+        // 播放和弦（多个音符同时）
+        function playChordNotes(frequencies, duration = 1.0) {
+            frequencies.forEach(freq => {
+                playNote(freq, duration);
+            });
+        }
+
+        // 播放音程（两个音符依次或同时）
+        function playIntervalNotes(freq1, freq2, sequential = true) {
+            if (sequential) {
+                playNote(freq1, 0.6, 0);
+                playNote(freq2, 0.6, 0.7);
+            } else {
+                playNote(freq1, 1.0);
+                playNote(freq2, 1.0);
+            }
+        }
+
+        // 获取音符频率
+        function getNoteFrequency(noteName) {
+            return noteFrequencies[noteName] || 261.63; // 默认返回C
+        }
+
+        // ==================== 数据持久化 ====================
+
+        const STORAGE_KEY = 'musicLearningProgress';
+
+        // 保存进度
+        function saveProgress() {
+            const progressData = {
+                score: score,
+                currentModule: currentModule,
+                completedModules: completedModules,
+                pianoCorrectCount: pianoCorrectCount,
+                intervalCorrectCount: intervalCorrectCount,
+                rhythmCorrectCount: rhythmCorrectCount,
+                chordCorrectCount: chordCorrectCount,
+                quizCorrectCount: quizCorrectCount,
+                quizAnswerRecord: quizAnswerRecord,
+                quizModuleStartScore: quizModuleStartScore,
+                lastUpdated: new Date().toISOString()
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(progressData));
+        }
+
+        // 加载进度
+        function loadProgress() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    score = data.score || 0;
+                    currentModule = data.currentModule || 0;
+                    completedModules = data.completedModules || [false, false, false, false, false];
+                    pianoCorrectCount = data.pianoCorrectCount || 0;
+                    intervalCorrectCount = data.intervalCorrectCount || 0;
+                    rhythmCorrectCount = data.rhythmCorrectCount || 0;
+                    chordCorrectCount = data.chordCorrectCount || 0;
+                    quizCorrectCount = data.quizCorrectCount || 0;
+                    quizAnswerRecord = data.quizAnswerRecord || [];
+                    quizModuleStartScore = data.quizModuleStartScore || 0;
+                }
+            } catch (e) {
+                console.log('Failed to load progress:', e);
+            }
+        }
+
+        // 标记模块为已完成
+        function markModuleComplete(moduleIndex) {
+            if (!completedModules[moduleIndex]) {
+                completedModules[moduleIndex] = true;
+                updateProgressDisplay();
+                saveProgress();
+            }
+        }
+
+        // 更新进度显示
+        function updateProgressDisplay() {
+            const completedCount = completedModules.filter(c => c).length;
+            const progress = (completedCount / modules.length) * 100;
+            document.querySelector('.progress-fill').style.width = `${progress}%`;
+            const progressText = document.querySelector('.progress-section p');
+            if (progressText) {
+                progressText.textContent = `已完成: ${completedCount}/${modules.length} 个模块`;
+            }
+        }
+
+        // 切换学习模块
+        function switchModule(moduleIndex) {
+            currentModule = moduleIndex;
+            currentQuestionIndex = 0;
+
+            // 更新侧边栏激活状态
+            document.querySelectorAll('.module-item').forEach((item, index) => {
+                item.classList.toggle('active', index === moduleIndex);
+            });
+
+            // 更新内容区域
+            document.getElementById('moduleContent').innerHTML = modules[moduleIndex].content;
+
+            // 保存当前模块（但不更新进度，进度只在完成时更新）
+            saveProgress();
+
+            // 根据模块类型初始化特定内容
+            switch(moduleIndex) {
+                case 0: // 音符与音高
+                    // 记录模块开始前的分数
+                    quizModuleStartScore = score;
+                    // 只在第一次进入时初始化，否则保留之前的答题记录
+                    if (quizAnswerRecord.length === 0) {
+                        quizCorrectCount = 0;
+                        quizAnswerRecord = new Array(modules[0].questions.length).fill(null);
+                        currentQuestionIndex = 0;
+                    }
+                    loadQuestion();
+                    break;
+                case 1: // 钢琴键盘认知
+                    initPianoKeyboard();
+                    generateRandomNote();
+                    break;
+                case 2: // 音程识别
+                    generateRandomInterval();
+                    break;
+                case 3: // 节奏训练
+                    generateRandomRhythm();
+                    break;
+                case 4: // 和弦基础
+                    initChordPiano();
+                    generateRandomChord();
+                    break;
+            }
+        }
+
+        // 加载问题（模块1）
+        function loadQuestion() {
+            const module = modules[currentModule];
+            if (currentQuestionIndex < module.questions.length) {
+                const question = module.questions[currentQuestionIndex];
+                document.getElementById('currentQuestion').textContent = question.question;
+
+                const optionsContainer = document.getElementById('optionsContainer');
+                optionsContainer.innerHTML = '';
+
+                question.options.forEach((option, index) => {
+                    const optionElement = document.createElement('div');
+                    optionElement.className = 'option';
+                    optionElement.textContent = option;
+                    optionElement.onclick = () => checkAnswer(index);
+                    optionsContainer.appendChild(optionElement);
+                });
+
+                document.getElementById('feedback').style.display = 'none';
+            } else {
+                document.getElementById('currentQuestion').textContent = '恭喜！您已完成本模块所有问题！';
+                document.getElementById('optionsContainer').innerHTML = '';
+            }
+        }
+
+        // 检查答案（模块0 - 音符与音高）
+        function checkAnswer(selectedIndex) {
+            const question = modules[currentModule].questions[currentQuestionIndex];
+            const options = document.querySelectorAll('.option');
+            const feedback = document.getElementById('feedback');
+
+            options.forEach((option, index) => {
+                option.classList.remove('correct', 'incorrect');
+                if (index === question.correct) {
+                    option.classList.add('correct');
+                } else if (index === selectedIndex) {
+                    option.classList.add('incorrect');
+                }
+            });
+
+            feedback.textContent = question.explanation;
+            feedback.className = selectedIndex === question.correct ? 'feedback correct' : 'feedback incorrect';
+            feedback.style.display = 'block';
+
+            // 记录答题结果 - 正确处理修改答案的情况
+            const isCorrect = selectedIndex === question.correct;
+            const previousAnswer = quizAnswerRecord[currentQuestionIndex];
+
+            // 如果之前没有回答过这题，或者改变了答案
+            if (previousAnswer !== isCorrect) {
+                // 如果之前是正确答案，现在改成错误，需要扣分
+                if (previousAnswer === true && isCorrect === false) {
+                    quizCorrectCount--;
+                    score -= 10;
+                }
+                // 如果之前是错误答案，现在改成正确，需要加分
+                else if (previousAnswer === false && isCorrect === true) {
+                    quizCorrectCount++;
+                    score += 10;
+                }
+                // 如果之前未回答，现在回答了
+                else if (previousAnswer === undefined || previousAnswer === null) {
+                    if (isCorrect) {
+                        quizCorrectCount++;
+                        score += 10;
+                    }
+                }
+            }
+
+            quizAnswerRecord[currentQuestionIndex] = isCorrect;
+            updateScoreDisplay();
+            saveProgress();
+        }
+
+        // 下一题
+        function nextQuestion() {
+            currentQuestionIndex++;
+            const module = modules[currentModule];
+
+            if (currentQuestionIndex < module.questions.length) {
+                loadQuestion();
+            } else {
+                // 所有题目已完成，显示统计结果
+                showQuizResults();
+            }
+        }
+
+        // 显示测验结果
+        function showQuizResults() {
+            const module = modules[currentModule];
+            const totalQuestions = module.questions.length;
+
+            // 直接从答题记录中计算各类统计
+            const correctCount = quizAnswerRecord.filter(record => record === true).length;
+            const wrongCount = quizAnswerRecord.filter(record => record === false).length;
+            const unansweredCount = quizAnswerRecord.filter(record => record === undefined || record === null).length;
+
+            const questionDiv = document.getElementById('currentQuestion');
+            const optionsContainer = document.getElementById('optionsContainer');
+
+            // 隐藏上一题的错误信息
+            document.getElementById('feedback').style.display = 'none';
+
+            if (correctCount === totalQuestions) {
+                // 全部答对 - 显示恭喜信息并标记模块完成
+                questionDiv.textContent = `🎉 恭喜！你已完成本模块！`;
+                optionsContainer.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; font-size: 1.1rem; color: var(--success-color);">
+                        <p>太棒了！你在本模块中表现完美！</p>
+                        <p>正确答题：${correctCount}/${totalQuestions}</p>
+                        <p style="font-weight: 600; margin-top: 15px;">模块已完成 ✅</p>
+                    </div>
+                `;
+                markModuleComplete(currentModule);
+            } else {
+                // 未全部答对 - 显示详细统计信息
+                questionDiv.textContent = `📊 本模块答题结束`;
+                optionsContainer.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center;">
+                        <p style="font-size: 1.2rem; margin-bottom: 20px; font-weight: 600; color: var(--text-primary);">📈 答题统计</p>
+                        <div style="background: linear-gradient(135deg, #f8fafc 0%, #f0f4f8 100%); padding: 25px; border-radius: 12px; margin: 0 auto 20px auto; box-shadow: 0 2px 8px rgba(0,0,0,0.08); width: 100%; max-width: 400px;">
+                            <div style="display: flex; flex-direction: column; gap: 14px;">
+                                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(0,0,0,0.05);">
+                                    <span style="color: var(--success-color); font-weight: 600; font-size: 1rem;">✅ 答对</span>
+                                    <span style="color: var(--success-color); font-weight: 700; font-size: 1.1rem;">${correctCount}/${totalQuestions}</span>
+                                </div>
+                                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(0,0,0,0.05);">
+                                    <span style="color: var(--error-color); font-weight: 600; font-size: 1rem;">❌ 答错</span>
+                                    <span style="color: var(--error-color); font-weight: 700; font-size: 1.1rem;">${wrongCount}/${totalQuestions}</span>
+                                </div>
+                                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(0,0,0,0.05);">
+                                    <span style="color: #6b7280; font-weight: 600; font-size: 1rem;">⏭️ 未回答</span>
+                                    <span style="color: #6b7280; font-weight: 700; font-size: 1.1rem;">${unansweredCount}/${totalQuestions}</span>
+                                </div>
+                                <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: var(--primary-light); border-radius: 8px; margin-top: 5px;">
+                                    <span style="color: white; font-weight: 600; font-size: 1rem;">📊 准确率</span>
+                                    <span style="color: white; font-weight: 700; font-size: 1.2rem;">${Math.round((correctCount / totalQuestions) * 100)}%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <p style="color: var(--text-primary); margin-bottom: 0; font-size: 0.95rem;">
+                            再接再厉！点击下方按钮重新开始本模块吧 💪
+                        </p>
+                    </div>
+                `;
+            }
+
+            // 隐藏下一题按钮，显示重新开始按钮
+            const buttons = document.querySelectorAll('.quiz-container .btn');
+            buttons.forEach((btn, index) => {
+                if (index === 0) {
+                    btn.style.display = 'none'; // 隐藏下一题
+                } else if (index === 1) {
+                    btn.style.display = 'inline-flex'; // 显示重新开始
+                }
+            });
+        }
+
+        // 重新开始当前模块
+        function restartCurrentModule() {
+            if (currentModule === 0) {
+                // 重置模块0的计数
+                quizCorrectCount = 0;
+                // 重新初始化答题记录数组为指定大小的null数组
+                quizAnswerRecord = new Array(modules[0].questions.length).fill(null);
+                currentQuestionIndex = 0;
+                // 恢复分数到模块开始前的值
+                score = quizModuleStartScore;
+                updateScoreDisplay();
+                saveProgress(); // 保存恢复后的分数到 localStorage
+                loadQuestion();
+                // 显示下一题按钮，隐藏重新开始按钮
+                const buttons = document.querySelectorAll('.quiz-container .btn');
+                buttons.forEach((btn, index) => {
+                    if (index === 0) {
+                        btn.style.display = 'inline-flex'; // 显示下一题
+                    } else if (index === 1) {
+                        btn.style.display = 'none'; // 隐藏重新开始
+                    }
+                });
+            }
+        }
+
+        // 初始化钢琴键盘（模块2）
+        function initPianoKeyboard() {
+            const piano = document.getElementById('pianoKeyboard');
+            piano.innerHTML = '';
+
+            const notes = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+            const blackNotes = ['C#', 'D#', '', 'F#', 'G#', 'A#', ''];
+
+            notes.forEach((note, index) => {
+                // 白键
+                const whiteKey = document.createElement('div');
+                whiteKey.className = 'piano-key';
+                whiteKey.textContent = note;
+                whiteKey.dataset.note = note;
+                whiteKey.onclick = () => checkPianoAnswer(note);
+                piano.appendChild(whiteKey);
+
+                // 黑键（除了E和B之后）
+                if (blackNotes[index] && index !== 2 && index !== 6) {
+                    const blackKey = document.createElement('div');
+                    blackKey.className = 'piano-key black';
+                    blackKey.textContent = blackNotes[index];
+                    blackKey.dataset.note = blackNotes[index];
+                    blackKey.onclick = () => checkPianoAnswer(blackNotes[index]);
+                    piano.appendChild(blackKey);
+                }
+            });
+        }
+
+        // 生成随机音符
+        function generateRandomNote() {
+            const notes = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+            const randomNote = notes[Math.floor(Math.random() * notes.length)];
+            document.getElementById('targetNote').textContent = randomNote;
+            document.getElementById('pianoFeedback').style.display = 'none';
+            hasAnsweredPiano = false; // 重置已回答标志
+        }
+
+        // 检查钢琴答案
+        function checkPianoAnswer(selectedNote) {
+            const targetNote = document.getElementById('targetNote').textContent;
+            const feedback = document.getElementById('pianoFeedback');
+
+            // 播放点击的音符
+            const frequency = getNoteFrequency(selectedNote);
+            playNote(frequency, 0.5);
+
+            if (selectedNote === targetNote) {
+                // 检查是否已经回答过这个题目
+                if (!hasAnsweredPiano) {
+                    pianoCorrectCount++;
+                    hasAnsweredPiano = true; // 标记已回答
+                    feedback.textContent = `正确！🎉 (已正确识别 ${pianoCorrectCount}/10 个音符)`;
+                    feedback.className = 'feedback correct';
+                    score += 5;
+                    updateScoreDisplay();
+                    saveProgress();
+
+                    // 检查是否完成模块
+                    if (pianoCorrectCount >= 10 && !completedModules[1]) {
+                        markModuleComplete(1);
+                        setTimeout(() => {
+                            showNotification('success', '🎉 恭喜！', '你已完成钢琴键盘认知模块！');
+                        }, 500);
+                    }
+                } else {
+                    feedback.textContent = `已正确！请点击"新音符"开始下一题 🎵`;
+                    feedback.className = 'feedback correct';
+                }
+            } else {
+                feedback.textContent = `不对，正确答案是 ${targetNote}`;
+                feedback.className = 'feedback incorrect';
+            }
+            feedback.style.display = 'block';
+        }
+
+        // 生成随机音程（模块3）
+        function generateRandomInterval() {
+            const intervals = [
+                { notes: "C - E", type: 0, name: "大三度" },
+                { notes: "C - Eb", type: 1, name: "小三度" },
+                { notes: "C - F", type: 2, name: "纯四度" },
+                { notes: "C - G", type: 3, name: "纯五度" },
+                { notes: "C - A", type: 4, name: "大六度" },
+                { notes: "C - Ab", type: 5, name: "小六度" }
+            ];
+
+            const randomInterval = intervals[Math.floor(Math.random() * intervals.length)];
+            document.getElementById('intervalNotes').textContent = randomInterval.notes;
+            document.getElementById('intervalNotes').dataset.intervalType = randomInterval.type;
+            document.getElementById('intervalFeedback').style.display = 'none';
+            hasPlayedInterval = false; // 重置播放标志
+            hasAnsweredInterval = false; // 重置已回答标志
+        }
+
+        // 检查音程答案
+        function checkIntervalAnswer(selectedType) {
+            // 检查是否先播放了音程
+            if (!hasPlayedInterval) {
+                showNotification('info', '⚠️ 提示', '请先播放音程后再作答');
+                return;
+            }
+
+            const correctType = parseInt(document.getElementById('intervalNotes').dataset.intervalType);
+            const feedback = document.getElementById('intervalFeedback');
+
+            if (selectedType === correctType) {
+                // 检查是否已经回答过这个题目
+                if (!hasAnsweredInterval) {
+                    intervalCorrectCount++;
+                    hasAnsweredInterval = true; // 标记已回答
+                    feedback.textContent = `正确！🎉 (已正确识别 ${intervalCorrectCount}/5 个音程)`;
+                    feedback.className = 'feedback correct';
+                    score += 8;
+                    updateScoreDisplay();
+                    saveProgress();
+
+                    // 检查是否完成模块
+                    if (intervalCorrectCount >= 5 && !completedModules[2]) {
+                        markModuleComplete(2);
+                        setTimeout(() => {
+                            showNotification('success', '🎉 恭喜！', '你已完成音程识别练习模块！');
+                        }, 500);
+                    }
+                } else {
+                    feedback.textContent = `已正确！请点击"新音程"开始下一题 🎵`;
+                    feedback.className = 'feedback correct';
+                }
+            } else {
+                feedback.textContent = '不对，再试一次！';
+                feedback.className = 'feedback incorrect';
+                hasAnsweredInterval = true; // 即使错误也标记为已回答，防止重复尝试
+            }
+            feedback.style.display = 'block';
+        }
+
+        // 播放音程
+        function playInterval() {
+            if (!audioContext) {
+                showNotification('error', '⚠️ 错误', '您的浏览器不支持音频播放');
+                return;
+            }
+
+            // 解析当前显示的音程
+            const intervalText = document.getElementById('intervalNotes').textContent;
+            const notes = intervalText.split(' - ').map(n => n.trim());
+
+            if (notes.length === 2) {
+                const freq1 = getNoteFrequency(notes[0]);
+                const freq2 = getNoteFrequency(notes[1]);
+                playIntervalNotes(freq1, freq2, true); // 依次播放
+                hasPlayedInterval = true; // 设置播放标志
+            }
+        }
+
+        // 生成随机节奏（模块4）
+        function generateRandomRhythm() {
+            const rhythms = [
+                { pattern: "♩ ♫ ♩ ♪", type: 0, name: "4/4拍，第一拍强" },
+                { pattern: "♪ ♩ ♪ ♫", type: 1, name: "3/4拍，华尔兹节奏" },
+                { pattern: "♩ ♩ ♪ ♪", type: 2, name: "2/4拍，进行曲节奏" },
+                { pattern: "♫ ♪ ♫ ♪", type: 3, name: "6/8拍，摇摆节奏" }
+            ];
+
+            const randomRhythm = rhythms[Math.floor(Math.random() * rhythms.length)];
+            document.getElementById('rhythmPattern').textContent = randomRhythm.pattern;
+            document.getElementById('rhythmPattern').dataset.rhythmType = randomRhythm.type;
+            document.getElementById('rhythmFeedback').style.display = 'none';
+            hasPlayedRhythm = false; // 重置播放标志
+            hasAnsweredRhythm = false; // 重置已回答标志
+        }
+
+        // 检查节奏答案
+        function checkRhythmAnswer(selectedType) {
+            // 检查是否先播放了节奏
+            if (!hasPlayedRhythm) {
+                showNotification('info', '⚠️ 提示', '请先播放节奏后再作答');
+                return;
+            }
+
+            const correctType = parseInt(document.getElementById('rhythmPattern').dataset.rhythmType);
+            const feedback = document.getElementById('rhythmFeedback');
+
+            if (selectedType === correctType) {
+                // 检查是否已经回答过这个题目
+                if (!hasAnsweredRhythm) {
+                    rhythmCorrectCount++;
+                    hasAnsweredRhythm = true; // 标记已回答
+                    feedback.textContent = `节奏感很好！🎉 (已正确识别 ${rhythmCorrectCount}/3 个节奏)`;
+                    feedback.className = 'feedback correct';
+                    score += 7;
+                    updateScoreDisplay();
+                    saveProgress();
+
+                    // 检查是否完成模块
+                    if (rhythmCorrectCount >= 3 && !completedModules[3]) {
+                        markModuleComplete(3);
+                        setTimeout(() => {
+                            showNotification('success', '🎉 恭喜！', '你已完成节奏训练模块！');
+                        }, 500);
+                    }
+                } else {
+                    feedback.textContent = `已正确！请点击"新节奏"开始下一题 🎵`;
+                    feedback.className = 'feedback correct';
+                }
+            } else {
+                feedback.textContent = '节奏不太对，再试试！';
+                feedback.className = 'feedback incorrect';
+                hasAnsweredRhythm = true; // 即使错误也标记为已回答，防止重复尝试
+            }
+            feedback.style.display = 'block';
+        }
+
+        // 播放节奏模式 - 使用 Web Audio API
+        function playRhythmPattern(rhythmType) {
+            if (!audioContext) {
+                showNotification('error', '⚠️ 错误', '您的浏览器不支持音频播放');
+                return;
+            }
+
+            const pattern = rhythmLibrary[rhythmType];
+            if (!pattern) return;
+
+            let currentTime = audioContext.currentTime;
+            const frequency = 440; // 使用固定频率
+
+            pattern.beats.forEach(beat => {
+                // 创建振荡器
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+
+                osc.frequency.value = frequency;
+                osc.type = 'sine';
+
+                // 设置音量
+                gain.gain.setValueAtTime(beat.gain, currentTime);
+                gain.gain.setValueAtTime(0, currentTime + beat.duration);
+
+                // 连接
+                osc.connect(gain);
+                gain.connect(audioContext.destination);
+
+                // 播放
+                osc.start(currentTime);
+                osc.stop(currentTime + beat.duration);
+
+                currentTime += beat.duration + 0.05; // 0.05秒间隔
+            });
+        }
+
+        // 播放节奏
+        function playRhythm() {
+            if (!audioContext) {
+                showNotification('error', '⚠️ 错误', '您的浏览器不支持音频播放');
+                return;
+            }
+
+            const rhythmType = parseInt(document.getElementById('rhythmPattern').dataset.rhythmType);
+            playRhythmPattern(rhythmType);
+            hasPlayedRhythm = true; // 设置播放标志
+        }
+
+        // 初始化和弦钢琴（模块5）
+        function initChordPiano() {
+            const piano = document.getElementById('chordPiano');
+            piano.innerHTML = '';
+
+            // 简化的和弦演示钢琴
+            const chordNotes = ['C', 'E', 'G']; // C大三和弦
+            chordNotes.forEach(note => {
+                const key = document.createElement('div');
+                key.className = 'piano-key';
+                key.textContent = note;
+                key.style.background = 'var(--primary-color)';
+                key.style.color = 'white';
+                piano.appendChild(key);
+            });
+        }
+
+        // 生成随机和弦
+        function generateRandomChord() {
+            const chords = [
+                { name: "C大三和弦", type: 0, notes: ["C", "E", "G"] },
+                { name: "Cm小三和弦", type: 1, notes: ["C", "Eb", "G"] },
+                { name: "Caug增三和弦", type: 2, notes: ["C", "E", "G#"] },
+                { name: "Cdim减三和弦", type: 3, notes: ["C", "Eb", "Gb"] }
+            ];
+
+            const randomChord = chords[Math.floor(Math.random() * chords.length)];
+            document.getElementById('chordName').textContent = randomChord.name;
+            document.getElementById('chordName').dataset.chordType = randomChord.type;
+            document.getElementById('chordFeedback').style.display = 'none';
+            hasPlayedChord = false; // 重置播放标志
+            hasAnsweredChord = false; // 重置已回答标志
+
+            // 更新钢琴显示
+            updateChordPiano(randomChord.notes);
+        }
+
+        // 更新和弦钢琴显示
+        function updateChordPiano(notes) {
+            const piano = document.getElementById('chordPiano');
+            piano.innerHTML = '';
+
+            notes.forEach(note => {
+                const key = document.createElement('div');
+                key.className = 'piano-key';
+                key.textContent = note;
+                key.style.background = 'var(--primary-color)';
+                key.style.color = 'white';
+                piano.appendChild(key);
+            });
+        }
+
+        // 检查和弦答案
+        function checkChordAnswer(selectedType) {
+            // 检查是否先播放了和弦
+            if (!hasPlayedChord) {
+                showNotification('info', '⚠️ 提示', '请先播放和弦后再作答');
+                return;
+            }
+
+            const correctType = parseInt(document.getElementById('chordName').dataset.chordType);
+            const feedback = document.getElementById('chordFeedback');
+
+            if (selectedType === correctType) {
+                // 检查是否已经回答过这个题目
+                if (!hasAnsweredChord) {
+                    chordCorrectCount++;
+                    hasAnsweredChord = true; // 标记已回答
+                    feedback.textContent = `和弦识别正确！🎉 (已正确识别 ${chordCorrectCount}/5 个和弦)`;
+                    feedback.className = 'feedback correct';
+                    score += 9;
+                    updateScoreDisplay();
+                    saveProgress();
+
+                    // 检查是否完成模块
+                    if (chordCorrectCount >= 5 && !completedModules[4]) {
+                        markModuleComplete(4);
+                        setTimeout(() => {
+                            showNotification('success', '🎉 恭喜！', '你已完成和弦基础模块！\n\n🎊 你已完成所有学习模块！继续保持练习吧！');
+                        }, 500);
+                    }
+                } else {
+                    feedback.textContent = `已正确！请点击"新和弦"开始下一题 🎵`;
+                    feedback.className = 'feedback correct';
+                }
+            } else {
+                feedback.textContent = '不对，再听听看！';
+                feedback.className = 'feedback incorrect';
+                hasAnsweredChord = true; // 即使错误也标记为已回答，防止重复尝试
+            }
+            feedback.style.display = 'block';
+        }
+
+        // 播放和弦
+        function playChord() {
+            if (!audioContext) {
+                showNotification('error', '⚠️ 错误', '您的浏览器不支持音频播放');
+                return;
+            }
+
+            // 获取当前和弦的音符
+            const chordType = parseInt(document.getElementById('chordName').dataset.chordType);
+            const chords = [
+                { notes: ["C", "E", "G"] },      // 大三和弦
+                { notes: ["C", "Eb", "G"] },     // 小三和弦
+                { notes: ["C", "E", "G#"] },     // 增三和弦
+                { notes: ["C", "Eb", "Gb"] }     // 减三和弦
+            ];
+
+            if (chords[chordType]) {
+                const frequencies = chords[chordType].notes.map(note => getNoteFrequency(note));
+                playChordNotes(frequencies, 1.5);
+                hasPlayedChord = true; // 设置播放标志
+            }
+        }
+
+        // 更新分数显示
+        function updateScoreDisplay() {
+            document.getElementById('currentScore').textContent = score;
+        }
+
+        // ==================== Landing Page & Restart Functions ====================
+
+        // 开始学习 - 隐藏首页，进入学习界面
+        function startLearning() {
+            document.getElementById('landingPage').classList.add('hidden');
+            localStorage.setItem('hasVisited', 'true');
+            switchModule(0);
+        }
+
+        // 显示重新开始确认对话框
+        function showRestartConfirm() {
+            document.getElementById('restartModal').style.display = 'flex';
+        }
+
+        // 关闭重新开始对话框
+        function closeRestartModal() {
+            document.getElementById('restartModal').style.display = 'none';
+        }
+
+        // 确认重新开始 - 清除所有进度
+        function confirmRestart() {
+            // 清除 localStorage
+            localStorage.removeItem(STORAGE_KEY);
+            localStorage.removeItem('hasVisited');
+
+            // 重置全局变量
+            score = 0;
+            currentModule = 0;
+            currentQuestionIndex = 0;
+            completedModules = [false, false, false, false, false];
+            pianoCorrectCount = 0;
+            intervalCorrectCount = 0;
+            rhythmCorrectCount = 0;
+            chordCorrectCount = 0;
+            quizCorrectCount = 0;
+            quizAnswerRecord = [];
+            quizModuleStartScore = 0;
+
+            // 更新显示
+            updateScoreDisplay();
+            updateProgressDisplay();
+
+            // 关闭对话框
+            closeRestartModal();
+
+            // 返回第一个模块
+            switchModule(0);
+
+            // 显示成功提示
+            showNotification('success', '🎉 重新开始成功', '已重新开始！祝你学习愉快！');
+        }
+
+        // 显示通知模态窗口
+        function showNotification(type, title, message, autoClose = false) {
+            const modal = document.getElementById('notificationModal');
+            const icon = document.getElementById('notificationIcon');
+            const titleEl = document.getElementById('notificationTitle');
+            const messageEl = document.getElementById('notificationMessage');
+
+            // 设置图标
+            icon.className = 'notification-icon ' + type;
+            if (type === 'success') {
+                icon.innerHTML = '<i class="fas fa-check"></i>';
+            } else if (type === 'error') {
+                icon.innerHTML = '<i class="fas fa-times"></i>';
+            } else if (type === 'info') {
+                icon.innerHTML = '<i class="fas fa-info-circle"></i>';
+            }
+
+            // 设置标题和消息
+            titleEl.textContent = title;
+            messageEl.textContent = message;
+
+            // 显示模态
+            modal.style.display = 'flex';
+
+            // 如果需要自动关闭
+            if (autoClose) {
+                setTimeout(() => {
+                    closeNotification();
+                }, 3000);
+            }
+        }
+
+        // 关闭通知模态
+        function closeNotification() {
+            document.getElementById('notificationModal').style.display = 'none';
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>

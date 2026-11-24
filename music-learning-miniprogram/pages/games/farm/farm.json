@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "音乐农场",
+  "navigationBarBackgroundColor": "#f0f9eb",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+      "van-popup": "@vant/weapp/popup/index"
+  }
+}

@@ -1,0 +1,75 @@
+<view class="guitar-page">
+  <!-- 顶部 Tab 切换 -->
+  <view class="tab-header">
+    <view class="tab-item {{currentTab === 'practice' ? 'active' : ''}}" bindtap="onTabChange" data-tab="practice">
+      <text>演奏练习</text>
+    </view>
+    <view class="tab-item {{currentTab === 'theory' ? 'active' : ''}}" bindtap="onTabChange" data-tab="theory">
+      <text>基础理论</text>
+    </view>
+  </view>
+
+  <view class="tab-content" wx:if="{{currentTab === 'practice'}}">
+    <view class="guitar-container">
+      <view class="headstock">
+        <text class="brand">Guitar Sim</text>
+      </view>
+
+      <view class="fretboard">
+        <!-- 螺母 (Nut) -->
+        <view class="nut"></view>
+
+        <!-- 品格 -->
+        <view class="frets-container">
+          <view wx:for="{{frets}}" wx:key="*this" class="fret-section">
+             <view class="fret-wire" wx:if="{{index > 0}}"></view>
+             <view class="fret-number" wx:if="{{index > 0}}">{{index}}</view>
+          </view>
+        </view>
+
+        <!-- 琴弦 -->
+        <view class="strings-layer">
+          <view
+            wx:for="{{strings}}"
+            wx:for-item="string"
+            wx:for-index="sIdx"
+            wx:key="name"
+            class="string-row"
+          >
+            <view
+               class="string-line"
+               style="height: {{string.thickness}}px;"
+            ></view>
+
+            <!-- 点击区域 -->
+            <view class="touch-layer">
+               <view
+                 wx:for="{{frets}}"
+                 wx:for-item="fret"
+                 wx:key="*this"
+                 class="fret-touch-area {{activeNote === sIdx + '-' + fret ? 'active' : ''}}"
+                 bindtap="onPlayNote"
+                 data-string-index="{{sIdx}}"
+                 data-fret="{{fret}}"
+               >
+                  <view class="finger-dot" wx:if="{{activeNote === sIdx + '-' + fret}}"></view>
+               </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="instructions">
+         <text>点击琴弦和品格位置弹奏</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 理论学习模式 -->
+  <view class="tab-content theory-container" wx:if="{{currentTab === 'theory'}}">
+    <view class="theory-card" wx:for="{{theoryContent}}" wx:key="title">
+      <view class="theory-title">{{item.title}}</view>
+      <text class="theory-text">{{item.content}}</text>
+    </view>
+  </view>
+</view>

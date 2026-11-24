@@ -1,0 +1,208 @@
+.game-container {
+  width: 100vw;
+  height: 100vh;
+  background-color: #222;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  height: 60px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 20px;
+  color: #fff;
+  z-index: 10;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
+}
+
+.score {
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.combo {
+  font-size: 24px;
+  color: #f1c40f;
+  font-weight: bold;
+  animation: pulse 0.2s;
+}
+
+.timer-btn {
+    font-size: 14px;
+    color: #aaa;
+    border: 1px solid #666;
+    padding: 4px 10px;
+    border-radius: 4px;
+}
+
+.game-area {
+  flex: 1;
+  position: relative;
+  width: 100%;
+}
+
+.lanes {
+  width: 100%;
+  height: 100%;
+  display: flex;
+}
+
+.lane-divider {
+  width: 1px;
+  height: 100%;
+  background-color: rgba(255,255,255,0.1);
+  flex: 1;
+  border-right: 1px solid rgba(255,255,255,0.1);
+}
+
+.lane-divider:last-child {
+  border-right: none;
+}
+
+.hit-line {
+  position: absolute;
+  width: 100%;
+  height: 4px;
+  background-color: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+  z-index: 5;
+}
+
+.note {
+  position: absolute;
+  width: 25%;
+  height: 20px;
+  padding: 0 2px;
+  box-sizing: border-box;
+  z-index: 2;
+  /* 平滑移动，虽然 JS 在更新，加一点 transition 可能更顺滑，但也可能导致延迟 */
+  /* transition: top 0.016s linear; */
+}
+
+.note.hit {
+  opacity: 0;
+  transform: scale(1.5);
+  transition: all 0.1s;
+}
+
+.note-inner {
+  width: 100%;
+  height: 100%;
+  background-color: #3498db;
+  border-radius: 4px;
+  box-shadow: 0 0 5px #3498db;
+}
+
+.feedback {
+  position: absolute;
+  top: 40%;
+  width: 100%;
+  text-align: center;
+  font-size: 32px;
+  font-weight: bold;
+  opacity: 0;
+  transform: scale(0.5);
+  transition: all 0.2s;
+}
+
+.feedback.perfect {
+  color: #f1c40f;
+  opacity: 1;
+  transform: scale(1.2);
+}
+
+.feedback.good {
+  color: #2ecc71;
+  opacity: 1;
+  transform: scale(1);
+}
+
+.feedback.miss {
+  color: #e74c3c;
+  opacity: 1;
+  transform: scale(1);
+}
+
+.controls {
+  height: 120px;
+  display: flex;
+  background-color: #111;
+  border-top: 2px solid #333;
+  z-index: 20;
+}
+
+.btn-lane {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #666;
+  font-size: 24px;
+  font-weight: bold;
+  border-right: 1px solid #333;
+}
+
+.btn-lane:active {
+  background-color: #333;
+  color: #fff;
+}
+
+.btn-lane:last-child {
+  border-right: none;
+}
+
+/* Overlay */
+.overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0,0,0,0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.start-card {
+  background: #fff;
+  padding: 30px;
+  border-radius: 12px;
+  text-align: center;
+  width: 80%;
+}
+
+.game-title {
+  font-size: 24px;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 10px;
+}
+
+.game-desc {
+  color: #666;
+  margin-bottom: 20px;
+}
+
+.start-btn {
+  background-color: #3498db;
+  color: #fff;
+  border: none;
+  margin-bottom: 10px;
+}
+
+.back-btn {
+    background-color: #eee;
+    color: #333;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}

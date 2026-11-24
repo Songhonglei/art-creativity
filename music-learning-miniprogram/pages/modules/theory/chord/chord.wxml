@@ -1,0 +1,154 @@
+<view class="chord-page {{deviceClass}}">
+  <!-- 顶部导航 -->
+  <view class="header">
+    <view class="header-content">
+      <text class="module-title">🎗️ 和弦基础</text>
+      <text class="module-subtitle">掌握和弦构成与识别</text>
+    </view>
+
+    <!-- 进度指示器 -->
+    <view class="progress-indicator">
+      <van-steps
+        steps="{{steps}}"
+        active="{{currentStep}}"
+        direction="horizontal"
+        active-color="#45B7D1"
+      />
+    </view>
+  </view>
+
+  <!-- 1. 介绍页面 -->
+  <view wx:if="{{pageType === 'introduction'}}" class="content-container">
+    <view class="intro-card">
+      <view class="intro-icon">🎹</view>
+      <text class="intro-title">什么是和弦？</text>
+      <text class="intro-text">和弦是由三个或更多不同音高的音符同时发声组成的和声结构。在这个模块中，你将学习最常见的三和弦与七和弦。</text>
+
+      <view class="feature-list">
+         <block wx:for="{{learningContent.chordConcepts}}" wx:key="concept">
+            <view class="feature-item">
+               <text class="feature-icon">{{item.icon}}</text>
+               <view class="feature-info">
+                 <text class="feature-title">{{item.concept}}</text>
+                 <text class="feature-desc">{{item.description}}</text>
+               </view>
+            </view>
+         </block>
+      </view>
+    </view>
+
+    <view class="action-area">
+      <van-button type="info" size="large" bind:click="onStartLearning" custom-class="main-btn">开始学习</van-button>
+    </view>
+  </view>
+
+  <!-- 2. 学习页面 -->
+  <view wx:if="{{pageType === 'learning'}}" class="content-container">
+    <view class="chord-display-area">
+       <view class="chord-main-display" bindtap="playChord">
+          <text class="chord-symbol">{{selectedChord ? selectedChord.symbol : '选择和弦'}}</text>
+          <text class="chord-name">{{selectedChord ? selectedChord.name : '点击列表选择'}}</text>
+          <van-icon name="{{isPlaying ? 'pause-circle-o' : 'play-circle-o'}}" size="40" color="#45B7D1" custom-class="play-icon"/>
+       </view>
+       <view class="chord-composition">
+          <text>当前根音: {{currentRoot}}</text>
+          <text class="mode-switch" bindtap="onTogglePlayMode">{{playMode === 'block' ? '柱式(同时)' : '琶音(分解)'}}</text>
+       </view>
+    </view>
+
+    <view class="chord-selector">
+      <view class="section-header">三和弦</view>
+      <view class="chord-grid">
+         <view
+           wx:for="{{chordTypes}}"
+           wx:key="symbol"
+           class="chord-item {{selectedChord.symbol === item.symbol ? 'active' : ''}}"
+           bindtap="onSelectChord"
+           data-chord="{{item}}"
+           style="background-color: {{item.color}}20; border-color: {{item.color}}"
+         >
+           <text class="chord-item-symbol" style="color: {{item.color}}">{{item.symbol}}</text>
+           <text class="chord-item-name">{{item.name}}</text>
+         </view>
+      </view>
+
+      <view class="section-header">七和弦</view>
+      <view class="chord-grid">
+         <view
+           wx:for="{{sevenChords}}"
+           wx:key="symbol"
+           class="chord-item {{selectedChord.symbol === item.symbol ? 'active' : ''}}"
+           bindtap="onSelectChord"
+           data-chord="{{item}}"
+           style="background-color: {{item.color}}20; border-color: {{item.color}}"
+         >
+           <text class="chord-item-symbol" style="color: {{item.color}}">{{item.symbol}}</text>
+           <text class="chord-item-name">{{item.name}}</text>
+         </view>
+      </view>
+    </view>
+
+    <view class="action-area">
+       <van-button type="info" block bind:click="onStartQuiz">进入测试</van-button>
+    </view>
+  </view>
+
+  <!-- 3. 测试页面 -->
+  <view wx:if="{{pageType === 'quiz'}}" class="content-container quiz-container">
+     <view class="quiz-progress">
+       <text>问题 {{currentQuestionIndex + 1}} / {{questions.length}}</text>
+     </view>
+
+     <view class="question-card">
+        <text class="question-text">{{currentQuestion.question}}</text>
+
+        <view wx:if="{{currentQuestion.type === 'listening'}}" class="play-btn" bindtap="playQuizChord">
+           <van-icon name="volume-o" size="50" color="#45B7D1"/>
+           <text>点击播放和弦</text>
+        </view>
+     </view>
+
+     <view class="options-list">
+        <view
+          wx:for="{{currentQuestion.options}}"
+          wx:key="*this"
+          class="option-item {{selectedAnswer === index ? (index === currentQuestion.correct ? 'correct' : 'wrong') : ''}} {{showExplanation && index === currentQuestion.correct ? 'correct-highlight' : ''}}"
+          bindtap="onSelectAnswer"
+          data-answer-index="{{index}}"
+        >
+          <text>{{item}}</text>
+          <van-icon wx:if="{{selectedAnswer === index}}" name="{{index === currentQuestion.correct ? 'success' : 'cross'}}" />
+        </view>
+     </view>
+
+     <view wx:if="{{showExplanation}}" class="explanation-card">
+        <text class="explanation-title">解析：</text>
+        <text class="explanation-text">{{currentQuestion.explanation}}</text>
+        <van-button type="primary" block bind:click="onNextQuestion" custom-class="next-btn">下一题</van-button>
+     </view>
+  </view>
+
+  <!-- 4. 结果页面 -->
+  <view wx:if="{{pageType === 'result'}}" class="content-container result-container">
+     <view class="result-card">
+        <text class="score-title">测试得分</text>
+        <text class="score-value">{{testResult.score}}</text>
+        <text class="score-grade">{{testResult.grade}}</text>
+        <text class="score-detail">正确率: {{testResult.accuracy}}%</text>
+     </view>
+
+     <view class="skills-card" wx:if="{{testResult.skillsMastered.length > 0}}">
+        <text class="skills-title">掌握技能</text>
+        <view class="skills-list">
+           <view wx:for="{{testResult.skillsMastered}}" wx:key="*this" class="skill-tag">{{item}}</view>
+        </view>
+     </view>
+
+     <view class="action-area">
+        <van-button type="info" block bind:click="onResetQuiz">再试一次</van-button>
+        <view class="spacer"></view>
+        <van-button type="default" block bind:click="completeModule">完成模块</van-button>
+     </view>
+  </view>
+
+</view>

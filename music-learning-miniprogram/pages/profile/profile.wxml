@@ -1,0 +1,33 @@
+<view class="profile-page">
+  <view class="user-header">
+    <view class="avatar-container">
+      <image class="avatar" src="{{userInfo.avatarUrl}}" mode="aspectFill"></image>
+    </view>
+    <view class="user-info">
+      <text class="nickname">{{userInfo.nickName}}</text>
+      <text class="level-badge">{{userInfo.level}}</text>
+    </view>
+  </view>
+
+  <view class="stats-card">
+    <view class="stat-item" wx:for="{{stats}}" wx:key="label">
+      <text class="stat-value">{{item.value}}</text>
+      <text class="stat-label">{{item.label}}</text>
+    </view>
+  </view>
+
+  <view class="menu-list">
+    <van-cell-group inset>
+      <block wx:for="{{menuItems}}" wx:key="title">
+        <van-cell
+          title="{{item.title}}"
+          icon="{{item.icon}}"
+          is-link
+          value="{{item.value}}"
+          bind:click="onMenuTap"
+          data-url="{{item.url}}"
+        />
+      </block>
+    </van-cell-group>
+  </view>
+</view>

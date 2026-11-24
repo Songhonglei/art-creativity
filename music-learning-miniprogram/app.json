@@ -1,0 +1,56 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/games/index/index",
+    "pages/profile/profile",
+    "pages/modules/theory/notes/notes",
+    "pages/modules/theory/interval/interval",
+    "pages/modules/theory/rhythm/rhythm",
+    "pages/modules/theory/chord/chord",
+    "pages/modules/keyboard/piano/piano",
+    "pages/modules/strings/guitar/guitar",
+    "pages/modules/strings/ukulele/ukulele",
+    "pages/modules/strings/guqin/guqin",
+    "pages/modules/percussion/drums/drums",
+    "pages/modules/wind/harmonica/harmonica",
+    "pages/modules/more/more",
+    "pages/games/farm/farm",
+    "pages/games/rhythm-game/rhythm-game"
+  ],
+  "tabBar": {
+    "color": "#8B949E",
+    "selectedColor": "#07C160",
+    "backgroundColor": "#F7F7F7",
+    "list": [
+      {
+        "pagePath": "pages/games/index/index",
+        "text": "游戏",
+        "iconPath": "assets/icons/game.png",
+        "selectedIconPath": "assets/icons/game-active.png"
+      },
+      {
+        "pagePath": "pages/index/index",
+        "text": "学习",
+        "iconPath": "assets/icons/study.png",
+        "selectedIconPath": "assets/icons/study-active.png"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的",
+        "iconPath": "assets/icons/profile.png",
+        "selectedIconPath": "assets/icons/profile-active.png"
+      }
+    ]
+  },
+  "requiredBackgroundModes": ["audio"],
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#07C160",
+    "navigationBarTitleText": "音乐理论学习",
+    "backgroundColor": "#F7F7F7",
+    "navigationBarTextStyle": "white"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

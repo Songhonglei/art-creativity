@@ -1,0 +1,338 @@
+.chord-page {
+  min-height: 100vh;
+  background-color: var(--background-color);
+  padding-bottom: 40px;
+}
+
+.header {
+  background-color: #fff;
+  padding: 20px;
+  border-bottom: 1px solid #eee;
+}
+
+.header-content {
+  margin-bottom: 15px;
+}
+
+.module-title {
+  font-size: 24px;
+  font-weight: bold;
+  display: block;
+  color: #333;
+}
+
+.module-subtitle {
+  font-size: 14px;
+  color: #666;
+  margin-top: 5px;
+  display: block;
+}
+
+.content-container {
+  padding: 20px;
+}
+
+/* Introduction */
+.intro-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+  border: 1rpx solid var(--border-color);
+  text-align: center;
+}
+
+.intro-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+}
+
+.intro-title {
+  font-size: 20px;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 12px;
+  display: block;
+}
+
+.intro-text {
+  font-size: 14px;
+  color: #666;
+  line-height: 1.6;
+  display: block;
+  margin-bottom: 24px;
+}
+
+.feature-list {
+  text-align: left;
+}
+
+.feature-item {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 16px;
+  background: #f8f9fa;
+  padding: 12px;
+  border-radius: 8px;
+}
+
+.feature-icon {
+  font-size: 24px;
+  margin-right: 12px;
+}
+
+.feature-info {
+  flex: 1;
+}
+
+.feature-title {
+  font-weight: bold;
+  color: #333;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.feature-desc {
+  font-size: 12px;
+  color: #666;
+}
+
+/* Learning */
+.chord-display-area {
+  background: #fff;
+  border-radius: 12px;
+  padding: 24px;
+  text-align: center;
+  margin-bottom: 24px;
+  border: 1rpx solid var(--border-color);
+}
+
+.chord-main-display {
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.chord-symbol {
+  font-size: 48px;
+  font-weight: bold;
+  color: #45B7D1;
+  margin-bottom: 8px;
+}
+
+.chord-name {
+  font-size: 16px;
+  color: #666;
+  margin-bottom: 16px;
+}
+
+.play-icon {
+  margin-top: 10px;
+}
+
+.chord-composition {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: #888;
+  border-top: 1px solid #eee;
+  padding-top: 16px;
+}
+
+.mode-switch {
+  color: #45B7D1;
+  text-decoration: underline;
+}
+
+.section-header {
+  font-size: 16px;
+  font-weight: bold;
+  color: #333;
+  margin: 16px 0 12px;
+}
+
+.chord-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.chord-item {
+  border: 1px solid #eee;
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+  transition: all 0.2s;
+}
+
+.chord-item.active {
+  background-color: var(--section-background);
+}
+
+.chord-item-symbol {
+  display: block;
+  font-size: 18px;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+
+.chord-item-name {
+  display: block;
+  font-size: 12px;
+  color: #666;
+}
+
+/* Quiz */
+.quiz-progress {
+  text-align: center;
+  color: #888;
+  margin-bottom: 16px;
+}
+
+.question-card {
+  background: #fff;
+  padding: 24px;
+  border-radius: 12px;
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.question-text {
+  font-size: 18px;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 20px;
+  display: block;
+}
+
+.play-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #45B7D1;
+}
+
+.options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.option-item {
+  background: #fff;
+  padding: 16px;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 1px solid #eee;
+}
+
+.option-item.correct {
+  background-color: #e6f7ef;
+  border-color: #07C160;
+  color: #07C160;
+}
+
+.option-item.wrong {
+  background-color: #fff1f0;
+  border-color: #ff4d4f;
+  color: #ff4d4f;
+}
+
+.option-item.correct-highlight {
+  background-color: #e6f7ef;
+  border-color: #07C160;
+}
+
+.explanation-card {
+  margin-top: 24px;
+  background: #f0f9ff;
+  padding: 16px;
+  border-radius: 8px;
+}
+
+.explanation-title {
+  font-weight: bold;
+  color: #1890ff;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.explanation-text {
+  font-size: 14px;
+  color: #333;
+  line-height: 1.5;
+  display: block;
+  margin-bottom: 16px;
+}
+
+/* Result */
+.result-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 40px;
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.score-title {
+  font-size: 16px;
+  color: #888;
+  display: block;
+  margin-bottom: 12px;
+}
+
+.score-value {
+  font-size: 64px;
+  font-weight: bold;
+  color: #45B7D1;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.score-grade {
+  font-size: 24px;
+  color: #333;
+  font-weight: bold;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.score-detail {
+  font-size: 14px;
+  color: #666;
+}
+
+.skills-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.skills-title {
+  font-weight: bold;
+  margin-bottom: 12px;
+  display: block;
+}
+
+.skills-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.skill-tag {
+  background: #e6f7ff;
+  color: #1890ff;
+  padding: 4px 12px;
+  border-radius: 16px;
+  font-size: 12px;
+}
+
+.spacer {
+  height: 12px;
+}

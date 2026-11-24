@@ -1,0 +1,27 @@
+{
+  "name": "music-learning-miniprogram",
+  "version": "1.0.0",
+  "description": "音乐理论学习小程序 - 全年龄段音乐教育应用",
+  "main": "app.js",
+  "keywords": [
+    "music",
+    "learning",
+    "education",
+    "miniprogram",
+    "piano",
+    "guitar",
+    "theory"
+  ],
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "dependencies": {
+    "@vant/weapp": "^1.11.6"
+  },
+  "devDependencies": {
+    "miniprogram-api-typings": "^3.12.2",
+    "typescript": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "private": true
+}

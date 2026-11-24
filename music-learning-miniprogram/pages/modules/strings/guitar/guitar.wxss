@@ -1,0 +1,233 @@
+/* Tab 样式 */
+.tab-header {
+  display: flex;
+  background: #333;
+  padding: 10px 20px;
+}
+
+.tab-item {
+  flex: 1;
+  text-align: center;
+  color: #888;
+  padding: 8px 0;
+  font-size: 16px;
+  position: relative;
+}
+
+.tab-item.active {
+  color: white;
+  font-weight: bold;
+}
+
+.tab-item.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 20px;
+  height: 2px;
+  background: #d35400;
+  border-radius: 2px;
+}
+
+/* Theory Container */
+.theory-container {
+  padding: 20px;
+  background: var(--background-color);
+  min-height: calc(100vh - 50px);
+}
+
+.theory-card {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  border: 1rpx solid var(--border-color);
+}
+
+.theory-title {
+  font-size: 18px;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 8px;
+  border-left: 4px solid #d35400;
+  padding-left: 10px;
+}
+
+.theory-text {
+  font-size: 14px;
+  color: #666;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.guitar-container {
+  min-height: calc(100vh - 50px);
+  background-color: #2c3e50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 40px;
+}
+
+.headstock {
+  width: 200px;
+  height: 60px;
+  background-color: #d35400;
+  border-radius: 10px 10px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+  z-index: 10;
+}
+
+.brand {
+  color: #f1c40f;
+  font-weight: bold;
+  font-family: serif;
+  font-size: 20px;
+}
+
+.fretboard {
+  width: 300px; /* 琴颈宽度 */
+  height: 500px;
+  background-color: #5d4037; /* 深色木纹 */
+  position: relative;
+  box-shadow: 0 0 20px rgba(0,0,0,0.5);
+  display: flex;
+  flex-direction: column;
+}
+
+.nut {
+  height: 10px;
+  background-color: #ecf0f1;
+  width: 100%;
+  border-bottom: 2px solid #bdc3c7;
+}
+
+.frets-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.fret-section {
+  flex: 1;
+  position: relative;
+  border-bottom: 4px solid #95a5a6; /* 品丝 */
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 10px;
+}
+
+.fret-section:first-child {
+    border-bottom: none; /* 空弦区域不需要品丝 */
+    flex: 0.5;
+}
+
+.fret-number {
+  color: #a08060;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+/* 琴弦层覆盖在品格层之上 */
+.strings-layer {
+  position: absolute;
+  top: 10px; /* 避开 Nut */
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: space-around;
+  padding: 0 20px;
+  box-sizing: border-box;
+}
+
+.string-row {
+  width: 30px; /* 触控宽度 */
+  height: 100%;
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.string-line {
+  width: 2px; /* 默认宽度，会被 style 覆盖 */
+  height: 100%;
+  background-color: #e0e0e0;
+  box-shadow: 1px 0 2px rgba(0,0,0,0.5);
+  position: absolute;
+  top: 0;
+}
+
+/* 1, 2 弦用银色，3-6 弦用铜色 */
+.string-row:nth-child(1) .string-line {
+  width: 1px;
+  background: linear-gradient(to right, #bdc3c7, #fff, #bdc3c7);
+}
+
+.string-row:nth-child(2) .string-line {
+  width: 1.5px;
+  background: linear-gradient(to right, #bdc3c7, #fff, #bdc3c7);
+}
+
+.string-row:nth-child(3) .string-line {
+  width: 2px;
+  background: linear-gradient(to right, #d35400, #f1c40f, #d35400);
+}
+
+.string-row:nth-child(4) .string-line {
+  width: 2.5px;
+  background: linear-gradient(to right, #d35400, #f1c40f, #d35400);
+  background-image: repeating-linear-gradient(45deg, rgba(0,0,0,0.2) 0, rgba(0,0,0,0.2) 1px, transparent 1px, transparent 2px);
+}
+
+.string-row:nth-child(5) .string-line {
+  width: 3px;
+  background: linear-gradient(to right, #d35400, #f1c40f, #d35400);
+  background-image: repeating-linear-gradient(45deg, rgba(0,0,0,0.2) 0, rgba(0,0,0,0.2) 1px, transparent 1px, transparent 2px);
+}
+
+.string-row:nth-child(6) .string-line {
+  width: 3.5px;
+  background: linear-gradient(to right, #d35400, #f1c40f, #d35400);
+  background-image: repeating-linear-gradient(45deg, rgba(0,0,0,0.2) 0, rgba(0,0,0,0.2) 1px, transparent 1px, transparent 2px);
+}
+
+.touch-layer {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  z-index: 20;
+}
+
+.fret-touch-area {
+  flex: 1;
+  /* border: 1px solid rgba(255,255,255,0.1); Debug */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fret-touch-area:first-child {
+    flex: 0.5;
+}
+
+.finger-dot {
+  width: 20px;
+  height: 20px;
+  background-color: rgba(231, 76, 60, 0.8);
+  border-radius: 50%;
+  box-shadow: 0 0 5px #c0392b;
+}
+
+.instructions {
+    margin-top: 20px;
+    color: #bdc3c7;
+    font-size: 14px;
+}

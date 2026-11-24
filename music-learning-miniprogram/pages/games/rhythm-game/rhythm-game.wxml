@@ -1,0 +1,66 @@
+<view class="game-container">
+  <view class="header">
+    <view class="score">Score: {{score}}</view>
+    <view class="combo" wx:if="{{combo > 1}}">Combo x{{combo}}</view>
+    <view class="timer-btn" bindtap="onEndGame">结束</view>
+  </view>
+
+  <view class="game-area">
+    <!-- 轨道线 -->
+    <view class="lanes">
+      <view class="lane-divider"></view>
+      <view class="lane-divider"></view>
+      <view class="lane-divider"></view>
+      <view class="lane-divider"></view>
+      <view class="lane-divider"></view>
+    </view>
+
+    <!-- 判定线 -->
+    <view class="hit-line" style="top: {{hitLineY}}px"></view>
+
+    <!-- 音符 -->
+    <view
+      wx:for="{{notes}}"
+      wx:key="id"
+      class="note {{!item.active ? 'hit' : ''}}"
+      style="left: {{item.lane * 25}}%; top: {{item.y}}px;"
+    >
+      <view class="note-inner"></view>
+    </view>
+
+    <!-- 反馈文字 -->
+    <view class="feedback {{feedbackClass}}">{{feedback}}</view>
+  </view>
+
+  <!-- 底部按键区域 -->
+  <view class="controls">
+    <view
+      wx:for="{{lanes}}"
+      wx:key="*this"
+      class="btn-lane"
+      bindtouchstart="onLaneTap"
+      data-lane="{{index}}"
+    >
+      {{item}}
+    </view>
+  </view>
+
+  <!-- 开始遮罩 -->
+  <view class="overlay" wx:if="{{!isPlaying && !showResult}}">
+    <view class="start-card">
+      <view class="game-title">节奏大师</view>
+      <view class="game-desc">当音符到达判定线时点击对应轨道</view>
+      <button class="start-btn" bindtap="startGame">开始游戏</button>
+    </view>
+  </view>
+
+  <!-- 结算遮罩 -->
+  <view class="overlay" wx:if="{{showResult}}">
+    <view class="start-card">
+      <view class="game-title">游戏结束</view>
+      <view class="game-desc">最终得分: {{finalScore}}</view>
+      <button class="start-btn" bindtap="startGame">重新开始</button>
+      <button class="back-btn" bindtap="onUnload">退出</button>
+    </view>
+  </view>
+</view>

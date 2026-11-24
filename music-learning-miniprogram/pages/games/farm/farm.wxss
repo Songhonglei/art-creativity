@@ -1,0 +1,543 @@
+.farm-container {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #e0f7fa 0%, #e8f5e9 100%);
+  padding: 20px;
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding: 0 4px;
+}
+
+.score-board {
+  background: rgba(255, 255, 255, 0.9);
+  padding: 8px 16px;
+  border-radius: 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1px solid rgba(0,0,0,0.05);
+}
+
+.score-label {
+  font-size: 10px;
+  color: #666;
+  margin-bottom: 2px;
+}
+
+.score-value {
+  font-size: 16px;
+  font-weight: 800;
+  color: #f39c12;
+  display: flex;
+  align-items: center;
+}
+
+.icon-small {
+  width: 20px;
+  height: 20px;
+  margin-right: 4px;
+}
+
+.icon-tiny {
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+}
+
+.tool-icon-img {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 4px;
+}
+
+.weed-icon-img {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 4px;
+  animation: shake 2s infinite;
+}
+
+.plus-icon-img {
+  width: 40px;
+  height: 40px;
+  opacity: 0.5;
+  margin-bottom: 4px;
+}
+
+.plant-icon-img {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 8px;
+}
+
+.plant-icon-mask {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 8px;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+}
+
+.seed-icon-mask {
+  width: 32px;
+  height: 32px;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+}
+
+.farm-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #2c3e50;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+/* 工具栏样式 */
+.tools-bar {
+  display: flex;
+  justify-content: space-around;
+  margin-bottom: 16px;
+  background: rgba(255, 255, 255, 0.8);
+  padding: 12px;
+  border-radius: 16px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+
+.tool-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  transition: all 0.2s;
+}
+
+.tool-btn:active {
+  transform: scale(0.95);
+  background: #f0f0f0;
+}
+
+.tool-btn.disabled {
+  opacity: 0.5;
+  filter: grayscale(100%);
+}
+
+.tool-icon {
+  font-size: 24px;
+  margin-bottom: 4px;
+}
+
+.tool-name {
+  font-size: 12px;
+  color: #555;
+  font-weight: bold;
+}
+
+/* 巡查进度条 */
+.inspection-bar-wrapper {
+  background: #fff;
+  padding: 12px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  animation: slideDown 0.3s ease-out;
+}
+
+.inspection-info {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: #666;
+  font-weight: bold;
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.farm-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  padding: 10px 0;
+}
+
+.plot-item {
+  aspect-ratio: 1;
+  background-color: #d7ccc8; /* 基础土壤色 */
+  border-radius: 16px;
+  border: 4px solid #bcaaa4;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 2px 6px rgba(0,0,0,0.2), 0 4px 8px rgba(0,0,0,0.1);
+  transition: all 0.2s;
+}
+
+.plot-item:active {
+  transform: scale(0.98);
+}
+
+.plot-item.status-empty {
+  background-color: #efebe9;
+  border-color: #d7ccc8;
+}
+
+.empty-plot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #a1887f;
+}
+
+.plus-icon {
+  font-size: 32px;
+  font-weight: 300;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.hint {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.growing-plot {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: #d7ccc8;
+}
+
+.ready-plot {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #fff3e0, #ffe0b2);
+}
+
+/* 杂草样式 */
+.weed-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.4);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(2px);
+}
+
+.weed-icon {
+  font-size: 40px;
+  margin-bottom: 4px;
+  animation: shake 2s infinite;
+}
+
+.weed-hint {
+  color: white;
+  font-size: 12px;
+  font-weight: bold;
+  background: #e74c3c;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+@keyframes shake {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-10deg); }
+  75% { transform: rotate(10deg); }
+}
+
+.plant-icon {
+  font-size: 36px;
+  margin-bottom: 8px;
+}
+
+.growth-bar {
+  width: 70%;
+  margin-top: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.plant-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: #e65100;
+  margin-bottom: 4px;
+}
+
+.harvest-hint {
+  font-size: 10px;
+  color: white;
+  background: #ff9800;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: bold;
+}
+
+/* 雨水动画 */
+.rain-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 100;
+  background: rgba(0,0,0,0.1);
+  overflow: hidden;
+}
+
+.rain-drop {
+  position: absolute;
+  top: -20px;
+  width: 2px;
+  height: 20px;
+  background: #3498db;
+  opacity: 0.6;
+  animation: rain 1s linear infinite;
+}
+
+@keyframes rain {
+  to { transform: translateY(100vh); }
+}
+
+/* 种子面板样式 */
+.seed-panel {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+
+.panel-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid #f5f5f5;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.panel-title {
+  font-size: 18px;
+  font-weight: bold;
+  color: #333;
+}
+
+.panel-subtitle {
+  font-size: 14px;
+  color: #f39c12;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+}
+
+.detail-content {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.detail-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.plant-icon-large-mask {
+  width: 60px;
+  height: 60px;
+  margin-bottom: 12px;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+}
+
+.detail-name {
+  font-size: 20px;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 12px;
+}
+
+.detail-progress {
+  width: 80%;
+}
+
+.detail-actions {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.action-btn {
+  display: flex;
+  align-items: center;
+  background: #f1c40f;
+  color: white;
+  padding: 10px 24px;
+  border-radius: 24px;
+  font-weight: bold;
+  box-shadow: 0 4px 10px rgba(241, 196, 15, 0.4);
+}
+
+.action-btn:active {
+  transform: scale(0.95);
+}
+
+.action-icon {
+  width: 24px;
+  height: 24px;
+  margin-right: 8px;
+}
+
+.seeds-scroll {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.seeds-list {
+  padding: 16px;
+}
+
+.seed-item {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  margin-bottom: 12px;
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid #eee;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+}
+
+.seed-item.disabled {
+  opacity: 0.6;
+  background: #f9f9f9;
+}
+
+.seed-icon-wrapper {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 12px;
+}
+
+.seed-icon {
+  font-size: 24px;
+}
+
+.seed-info {
+  flex: 1;
+}
+
+.seed-name-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.seed-name {
+  font-size: 16px;
+  font-weight: bold;
+  color: #333;
+  margin-right: 8px;
+}
+
+.seed-note {
+  font-size: 12px;
+  color: #999;
+  background: #f5f5f5;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.seed-meta {
+  font-size: 12px;
+  color: #666;
+}
+
+.seed-time {
+  margin-right: 12px;
+}
+
+.seed-reward {
+  color: #f39c12;
+}
+
+.seed-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.price-tag {
+  font-size: 14px;
+  font-weight: bold;
+  color: #f39c12;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+}
+
+.buy-btn {
+  font-size: 12px;
+  color: white;
+  padding: 6px 16px;
+  border-radius: 16px;
+  font-weight: bold;
+}
+
+/* 动画 */
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.animate-bounce {
+  animation: bounce 2s infinite;
+}

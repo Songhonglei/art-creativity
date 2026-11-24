@@ -1,0 +1,161 @@
+/* ===== EQ 均衡器面板 ===== */
+#eqPanel {
+    background: linear-gradient(135deg, rgba(70, 70, 70, 0.95) 0%, rgba(40, 40, 40, 0.98) 100%);
+}
+
+/* 金属拉丝纹理 */
+#eqPanel::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background:
+        repeating-linear-gradient(90deg,
+            transparent,
+            transparent 2px,
+            rgba(255, 255, 255, 0.03) 2px,
+            rgba(255, 255, 255, 0.03) 4px);
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* ===== EQ 预设选择器 ===== */
+.presets {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.preset-btn {
+    padding: 10px 15px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 8px;
+    color: rgba(255, 255, 255, 0.7);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: capitalize;
+    transition: all 0.2s;
+    white-space: nowrap;
+    text-align: center;
+}
+
+.preset-btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 193, 7, 0.3);
+    color: #fff;
+    transform: translateY(-2px);
+}
+
+.preset-btn.active {
+    background: linear-gradient(135deg, #ffc107, #ff9800);
+    border-color: #ffc107;
+    color: #000;
+    box-shadow: 0 4px 12px rgba(255, 193, 7, 0.3);
+}
+
+/* ===== EQ 旋钮控制区域 ===== */
+.eq-container {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 30px 10px;
+    gap: 15px;
+}
+
+.eq-knob-band {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+/* 旋钮主体 */
+.eq-knob {
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+}
+
+.knob-body {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #4a4a4a, #1a1a1a);
+    box-shadow:
+        0 4px 8px rgba(0, 0, 0, 0.6),
+        inset 0 -2px 4px rgba(0, 0, 0, 0.5),
+        inset 0 2px 4px rgba(255, 255, 255, 0.1);
+    position: relative;
+    transition: transform 0.1s ease;
+}
+
+.eq-knob:active .knob-body {
+    transform: scale(0.98);
+}
+
+/* 旋钮指示器 */
+.knob-indicator {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 20px;
+    background: linear-gradient(180deg, #ffc107 0%, #ff9800 100%);
+    border-radius: 2px;
+    box-shadow: 0 0 8px rgba(255, 193, 7, 0.6);
+}
+
+/* 旋钮数值显示 */
+.knob-value {
+    font-size: 13px;
+    color: #ffc107;
+    font-weight: 600;
+    text-align: center;
+    min-width: 50px;
+    text-shadow: 0 0 4px rgba(255, 193, 7, 0.4);
+    margin-top: 4px;
+}
+
+/* 频率标签 */
+.eq-label {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.5);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* ===== 移动端 EQ 优化 ===== */
+@media (max-width: 767px) {
+    .eq-container {
+        gap: 10px;
+        padding: 20px 5px;
+    }
+
+    .knob-body {
+        width: 55px;
+        height: 55px;
+    }
+
+    .eq-label {
+        font-size: 10px;
+    }
+
+    .presets {
+        gap: 8px;
+    }
+
+    .preset-btn {
+        padding: 8px 12px;
+        font-size: 10px;
+        flex: 1 1 calc(50% - 4px);
+        text-align: center;
+    }
+}

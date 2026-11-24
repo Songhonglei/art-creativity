@@ -1,0 +1,86 @@
+.games-page {
+  min-height: 100vh;
+  padding: 20px;
+  background: var(--background-color);
+  box-sizing: border-box;
+}
+
+.header {
+  margin-bottom: 24px;
+}
+
+.title {
+  display: block;
+  font-size: 24px;
+  font-weight: 800;
+  color: #2c3e50;
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  display: block;
+  font-size: 14px;
+  color: #7f8c8d;
+}
+
+.games-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.game-card {
+  display: flex;
+  align-items: center;
+  padding: 20px;
+  border-radius: 20px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+  transition: all 0.2s;
+}
+
+.game-card:active {
+  transform: scale(0.98);
+}
+
+.game-icon-wrapper {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 16px;
+}
+
+.game-content {
+  flex: 1;
+}
+
+.game-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.game-title {
+  font-size: 18px;
+  font-weight: 800;
+  margin-right: 8px;
+}
+
+.game-tag {
+  font-size: 10px;
+  color: white;
+  padding: 2px 6px;
+  border-radius: 8px;
+  font-weight: bold;
+}
+
+.game-subtitle {
+  font-size: 12px;
+  color: #666;
+}
+
+.game-arrow {
+  margin-left: 8px;
+}

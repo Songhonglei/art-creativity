@@ -1,0 +1,365 @@
+<!-- 音符与音高学习模块 -->
+<view class="notes-page {{deviceClass}}">
+  <!-- 顶部导航 -->
+  <view class="header">
+    <view class="header-content">
+      <text class="module-title">🎵 音符与音高</text>
+      <text class="module-subtitle">学习音乐的基本元素</text>
+    </view>
+
+    <!-- 进度指示器 -->
+    <view class="progress-indicator">
+      <van-steps
+        steps="{{steps}}"
+        active="{{currentStep}}"
+        direction="horizontal"
+        active-color="#07C160"
+      />
+    </view>
+  </view>
+
+  <!-- 学习内容区域 -->
+  <view class="content-area">
+    <!-- 介绍页面 -->
+    <view wx:if="{{pageType === 'introduction'}}" class="introduction-page">
+      <view class="intro-content">
+        <view class="intro-icon">🎵</view>
+
+        <view class="intro-text">
+          <text class="intro-title">欢迎学习音符与音高</text>
+          <text class="intro-description">
+            在这个模块中，你将学习：
+          </text>
+
+          <view class="feature-list">
+            <view class="feature-item">
+              <van-icon name="success" size="20" color="#07C160"/>
+              <text>认识基本音符符号</text>
+            </view>
+            <view class="feature-item">
+              <van-icon name="success" size="20" color="#07C160"/>
+              <text>理解音高的概念</text>
+            </view>
+            <view class="feature-item">
+              <van-icon name="success" size="20" color="#07C160"/>
+              <text>学习音符时值</text>
+            </view>
+            <view class="feature-item">
+              <van-icon name="success" size="20" color="#07C160"/>
+              <text>掌握音阶关系</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="intro-preview">
+          <text class="preview-title">先听一听基本音符</text>
+          <view class="note-preview-grid">
+            <view
+              wx:for="{{notes.slice(0, 7)}}"
+              wx:key="name"
+              class="note-preview-item"
+              data-note="{{item}}"
+              bindtap="playNoteSequence"
+            >
+              <text class="preview-symbol" style="color: {{item.color}}">{{item.symbol}}</text>
+              <text class="preview-name">{{item.name}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="intro-actions">
+        <van-button
+          type="primary"
+          size="large"
+          bindclick="onStartLearning"
+          custom-class="start-btn"
+        >
+          开始学习
+        </van-button>
+      </view>
+    </view>
+
+    <!-- 学习页面 -->
+    <view wx:if="{{pageType === 'learning'}}" class="learning-page">
+      <!-- 音符学习区域 -->
+      <view class="learning-section">
+        <view class="section-header">
+          <text class="section-title">基本音符</text>
+          <text class="section-subtitle">点击音符听取音高</text>
+        </view>
+
+        <view class="notes-grid {{deviceClass}}">
+          <view
+            wx:for="{{notes}}"
+            wx:key="name"
+            class="note-item {{deviceClass}} {{selectedNote === item.name ? 'selected' : ''}} {{playingNote === item.name ? 'playing' : ''}}"
+            data-note="{{item}}"
+            bindtap="onSelectNote"
+            style="--note-color: {{item.color}}"
+          >
+            <view class="note-symbol">{{item.symbol}}</view>
+            <text class="note-name">{{item.name}}</text>
+            <text class="note-desc">{{item.description}}</text>
+          </view>
+        </view>
+
+        <!-- 播放控制 -->
+        <view class="play-controls">
+          <van-button
+            type="primary"
+            bindclick="playNoteSequence"
+            icon="play"
+            size="small"
+          >
+            播放音阶
+          </van-button>
+        </view>
+      </view>
+
+      <!-- 八度学习区域 -->
+      <view class="learning-section">
+        <view class="section-header">
+          <text class="section-title">音高概念</text>
+          <text class="section-subtitle">不同八度的音高变化</text>
+        </view>
+
+        <view class="octave-selector">
+          <view
+            wx:for="{{octaves}}"
+            wx:key="name"
+            class="octave-item {{deviceClass}}"
+            data-octave="{{item.range[0]}}"
+            bindtap="onSelectOctave"
+            style="--octave-color: {{item.color}}"
+          >
+            <text class="octave-name">{{item.name}}</text>
+            <text class="octave-range">{{item.range[0]}}-{{item.range[1]}}组</text>
+          </view>
+        </view>
+
+        <view class="play-controls">
+          <van-button
+            type="default"
+            bindclick="playOctaveScale"
+            icon="volume-o"
+            size="small"
+          >
+            播放{{octaves[selectedOctave - 1].name}}音阶
+          </van-button>
+        </view>
+      </view>
+
+      <!-- 音符时值 -->
+      <view class="learning-section">
+        <view class="section-header">
+          <text class="section-title">音符时值</text>
+          <text class="section-subtitle">音符持续时间的长短</text>
+        </view>
+
+        <view class="note-symbols {{deviceClass}}">
+          <view
+            wx:for="{{learningContent.noteSymbols}}"
+            wx:key="name"
+            class="symbol-item"
+          >
+            <text class="symbol-character">{{item.symbol}}</text>
+            <text class="symbol-name">{{item.name}}</text>
+            <text class="symbol-duration">{{item.duration}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 谱号知识 -->
+      <view class="learning-section">
+        <view class="section-header">
+          <text class="section-title">谱号认识</text>
+          <text class="section-subtitle">音乐谱号的作用和类型</text>
+        </view>
+
+        <view class="clef-types {{deviceClass}}">
+          <view
+            wx:for="{{learningContent.clefTypes}}"
+            wx:key="name"
+            class="clef-item"
+          >
+            <text class="clef-symbol">{{item.symbol}}</text>
+            <text class="clef-name">{{item.name}}</text>
+            <text class="clef-desc">{{item.description}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 导航按钮 -->
+      <view class="navigation-buttons">
+        <van-button
+          type="default"
+          bindclick="onPrevStep"
+          size="small"
+        >
+          上一步
+        </van-button>
+        <van-button
+          type="primary"
+          bindclick="onNextStep"
+          size="small"
+        >
+          进入测验
+        </van-button>
+      </view>
+    </view>
+
+    <!-- 测验页面 -->
+    <view wx:if="{{pageType === 'quiz'}}" class="quiz-page">
+      <!-- 题目显示 -->
+      <view class="quiz-section">
+        <view class="quiz-header">
+          <text class="question-number">第 {{currentQuestionIndex + 1}} / {{questions.length}} 题</text>
+          <view class="question-progress">
+            <van-progress
+              percentage="{{((currentQuestionIndex + 1) / questions.length) * 100}}"
+              stroke-width="6"
+              color="#07C160"
+            />
+          </view>
+        </view>
+
+        <view class="question-content">
+          <text class="question-text">{{currentQuestion.question}}</text>
+        </view>
+
+        <!-- 选项 -->
+        <view class="options {{deviceClass}}">
+          <view
+            wx:for="{{currentQuestion.options}}"
+            wx:key="*this"
+            wx:for-index="index"
+            class="option {{deviceClass}} {{selectedAnswer === index ? 'selected' : ''}} {{showExplanation && index === currentQuestion.correct ? 'correct' : ''}} {{showExplanation && selectedAnswer === index && index !== currentQuestion.correct ? 'incorrect' : ''}}"
+            data-answer-index="{{index}}"
+            bindtap="onSelectAnswer"
+          >
+            <text class="option-text">{{item}}</text>
+
+            <!-- 答案标识 -->
+            <view wx:if="{{showExplanation}}" class="option-indicator">
+              <van-icon
+                wx:if="{{index === currentQuestion.correct}}"
+                name="success"
+                size="20"
+                color="#07C160"
+              />
+              <van-icon
+                wx:if="{{selectedAnswer === index && index !== currentQuestion.correct}}"
+                name="cross"
+                size="20"
+                color="#ee0a24"
+              />
+            </view>
+          </view>
+        </view>
+
+        <!-- 解释说明 -->
+        <view wx:if="{{showExplanation}}" class="explanation {{currentQuestion.correct === selectedAnswer ? 'correct' : 'incorrect'}}">
+          <view class="explanation-header">
+            <van-icon
+              name="{{currentQuestion.correct === selectedAnswer ? 'success' : 'cross'}}"
+              size="20"
+              color="{{currentQuestion.correct === selectedAnswer ? '#07C160' : '#ee0a24'}}"
+            />
+            <text class="explanation-title">
+              {{currentQuestion.correct === selectedAnswer ? '回答正确！' : '回答错误'}}
+            </text>
+          </view>
+          <text class="explanation-text">{{currentQuestion.explanation}}</text>
+        </view>
+
+        <!-- 操作按钮 -->
+        <view class="quiz-actions">
+          <van-button
+            wx:if="{{!showExplanation}}"
+            type="default"
+            disabled="{{selectedAnswer === -1}}"
+            bindclick="onSelectAnswer"
+          >
+            {{selectedAnswer === -1 ? '请选择答案' : '确认答案'}}
+          </van-button>
+
+          <van-button
+            wx:if="{{showExplanation}}"
+            type="primary"
+            bindclick="onNextQuestion"
+          >
+            {{currentQuestionIndex < questions.length - 1 ? '下一题' : '完成测验'}}
+          </van-button>
+        </view>
+      </view>
+    </view>
+
+    <!-- 结果页面 -->
+    <view wx:if="{{pageType === 'result'}}" class="result-page">
+      <view class="result-content">
+        <!-- 成绩展示 -->
+        <view class="score-display">
+          <view class="score-circle {{testResult.grade}}">
+            <text class="score-number">{{testResult.score}}</text>
+            <text class="score-text">得分</text>
+          </view>
+
+          <text class="grade-title">{{testResult.grade}}</text>
+          <text class="grade-desc">{{testResult.correct}}/{{testResult.total}} 题正确</text>
+        </view>
+
+        <!-- 统计信息 -->
+        <view class="stats-grid {{deviceClass}}">
+          <view class="stat-item">
+            <text class="stat-value">{{testResult.accuracy}}%</text>
+            <text class="stat-label">正确率</text>
+          </view>
+          <view class="stat-item">
+            <text class="stat-value">{{testResult.timeSpent}}s</text>
+            <text class="stat-label">用时</text>
+          </view>
+        </view>
+
+        <!-- 详细分析 -->
+        <view class="result-details">
+          <text class="details-title">学习成果</text>
+
+          <view class="detail-item">
+            <van-icon name="success" size="16" color="#07C160"/>
+            <text>音符基础知识掌握</text>
+          </view>
+          <view class="detail-item">
+            <van-icon name="success" size="16" color="#07C160"/>
+            <text>音高概念理解</text>
+          </view>
+          <view class="detail-item">
+            <van-icon name="success" size="16" color="#07C160"/>
+            <text>听音识别能力</text>
+          </view>
+        </view>
+
+        <!-- 操作按钮 -->
+        <view class="result-actions">
+          <van-button
+            type="default"
+            bindclick="onResetQuiz"
+            size="large"
+          >
+            重新测验
+          </van-button>
+          <van-button
+            type="primary"
+            bindclick="onNextStep"
+            size="large"
+          >
+            完成学习
+          </van-button>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>
+
+<!-- 底部安全区域 -->
+<view class="safe-area-bottom"></view>

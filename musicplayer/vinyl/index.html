@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Retro Vinyl Player</title>
+    <style>
+        :root {
+            --wood-color: #5d4037;
+            --wood-dark: #3e2723;
+            --metal-color: #cfd8dc;
+            --metal-dark: #90a4ae;
+            --gold: #ffd700;
+            --bg-color: #263238;
+            --btn-active: #ff5722;
+            --btn-inactive: #546e7a;
+            --vinyl-black: #111;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            color: white;
+        }
+
+        /* 3D 场景容器 */
+        .scene {
+            perspective: 1200px;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        /* 播放器主体 */
+        .player-body {
+            position: relative;
+            width: 600px;
+            height: 400px;
+            background: linear-gradient(45deg, var(--wood-color), var(--wood-dark));
+            border-radius: 10px;
+            box-shadow:
+                0 30px 60px rgba(0,0,0,0.6),
+                inset 0 0 0 2px rgba(255,255,255,0.1),
+                inset 0 0 20px rgba(0,0,0,0.5);
+            transform: rotateX(25deg) rotateY(0deg);
+            transform-style: preserve-3d;
+            transition: transform 0.5s ease;
+            z-index: 10;
+        }
+
+        /* 侧面厚度模拟 */
+        .player-body::before {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            height: 40px;
+            background: var(--wood-dark);
+            transform-origin: top;
+            transform: rotateX(-90deg);
+            border-bottom-left-radius: 10px;
+            border-bottom-right-radius: 10px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+        }
+
+        .player-body::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 40px;
+            height: 100%;
+            background: #4e342e;
+            transform-origin: right;
+            transform: rotateY(-90deg);
+            border-top-right-radius: 10px;
+            border-bottom-right-radius: 10px;
+        }
+
+        /* 转盘 */
+        .turntable {
+            position: absolute;
+            width: 320px;
+            height: 320px;
+            background: #212121;
+            border-radius: 50%;
+            left: 40px;
+            top: 40px;
+            box-shadow:
+                0 0 0 4px #424242,
+                0 5px 15px rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transform: translateZ(2px);
+        }
+
+        /* 黑胶唱片 */
+        .vinyl {
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            background:
+                repeating-radial-gradient(
+                    #111 0,
+                    #111 2px,
+                    #222 3px,
+                    #222 4px
+                );
+            position: relative;
+            box-shadow: 0 0 10px rgba(0,0,0,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: spin 2s linear infinite;
+            animation-play-state: paused;
+        }
+
+        .vinyl::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 50%, rgba(255,255,255,0.1) 100%);
+            pointer-events: none;
+        }
+
+        /* 唱片标签 */
+        .label {
+            width: 100px;
+            height: 100px;
+            background: radial-gradient(circle, #f44336, #b71c1c);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 12px;
+            color: #fff;
+            text-align: center;
+            box-shadow: 0 0 0 2px #111;
+            z-index: 2;
+        }
+
+        .label::before {
+            content: '';
+            width: 15px;
+            height: 15px;
+            background: #eee;
+            border-radius: 50%;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.5);
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* 唱臂组件 */
+        .tonearm-assembly {
+            position: absolute;
+            right: 50px;
+            top: 50px;
+            width: 100px;
+            height: 300px;
+            /* border: 1px solid red; */
+            transform: translateZ(10px);
+            pointer-events: none; /* 让点击穿透到下方 */
+        }
+
+        .pivot-base {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle, var(--metal-color), var(--metal-dark));
+            border-radius: 50%;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.5);
+            z-index: 5;
+        }
+
+        .tonearm {
+            position: absolute;
+            top: 50px;
+            right: 50px;
+            width: 20px;
+            height: 240px;
+            transform-origin: top center;
+            transform: rotate(-30deg); /* 初始位置 */
+            transition: transform 1.5s ease-in-out;
+            z-index: 6;
+        }
+
+        .arm-rod {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 12px;
+            height: 200px;
+            background: linear-gradient(90deg, var(--metal-dark), var(--metal-color), var(--metal-dark));
+            border-radius: 6px;
+        }
+
+        .counterweight {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 40px;
+            background: #455a64;
+            border-radius: 5px;
+        }
+
+        .headshell {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) rotate(20deg);
+            width: 24px;
+            height: 40px;
+            background: #212121;
+            border-radius: 4px;
+        }
+
+        .headshell::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 8px;
+            background: var(--gold);
+        }
+
+        /* 控制面板 */
+        .controls {
+            position: absolute;
+            bottom: 30px;
+            right: 40px;
+            display: flex;
+            gap: 20px;
+            transform: translateZ(5px);
+        }
+
+        .btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(145deg, #455a64, #263238);
+            box-shadow:
+                5px 5px 10px #263238,
+                -5px -5px 10px #546e7a;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 1.5s ease; /* 1.5秒渐进效果 */
+            outline: none;
+        }
+
+        .btn svg {
+            width: 24px;
+            height: 24px;
+            fill: var(--metal-color);
+            transition: fill 1.5s ease;
+        }
+
+        .btn:active {
+            box-shadow: inset 5px 5px 10px #263238, inset -5px -5px 10px #546e7a;
+        }
+
+        .btn.active {
+            background: linear-gradient(145deg, #d84315, #bf360c);
+            box-shadow:
+                0 0 15px var(--btn-active),
+                inset 2px 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .btn.active svg {
+            fill: white;
+        }
+
+        /* 输入区域 */
+        .input-area {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            background: rgba(38, 50, 56, 0.9);
+            padding: 15px 25px;
+            border-radius: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        input[type="text"] {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 20px;
+            outline: none;
+            width: 200px;
+            transition: width 0.3s;
+        }
+
+        input[type="text"]:focus {
+            width: 300px;
+            border-color: var(--btn-active);
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            background: var(--btn-inactive);
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .icon-btn:hover {
+            background: var(--btn-active);
+            transform: translateY(-2px);
+        }
+
+        .icon-btn svg {
+            width: 24px;
+            height: 24px;
+            fill: white;
+            display: block; /* 修复可能的布局问题 */
+        }
+
+        .file-upload {
+            position: relative;
+            display: flex; /* 确保作为 flex 容器 */
+            justify-content: center;
+            align-items: center;
+        }
+
+        .file-upload input[type=file] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            z-index: 2;
+        }
+
+        /* 水波纹可视化 */
+        .visualizer-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotateX(65deg) translateZ(-100px);
+            width: 800px;
+            height: 800px;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.6;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 状态指示灯 */
+        .status-light {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #333;
+            box-shadow: inset 0 0 2px #000;
+            transition: background 0.5s, box-shadow 0.5s;
+        }
+
+        .status-light.on {
+            background: #00e676;
+            box-shadow: 0 0 10px #00e676;
+        }
+
+        /* 显示屏面板 */
+        .display-panel {
+            position: fixed;
+            bottom: 110px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 220px;
+            height: 50px;
+            background: rgba(17, 17, 17, 0.95);
+            border: 2px solid #444;
+            border-radius: 8px;
+            padding: 10px 15px;
+            font-family: 'Courier New', monospace;
+            color: #4caf50;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.6), inset 0 0 10px rgba(0,0,0,0.8);
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .song-info {
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            opacity: 0.9;
+            text-align: center;
+            margin-bottom: 5px;
+        }
+
+        .time-info {
+            font-size: 18px;
+            text-align: center;
+            font-weight: bold;
+            text-shadow: 0 0 4px rgba(76, 175, 80, 0.6);
+            letter-spacing: 2px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="scene">
+        <div class="player-body">
+            <div class="status-light" id="statusLight"></div>
+
+            <div class="turntable">
+                <div class="vinyl" id="vinyl">
+                    <div class="label">
+                        <span>RETRO<br>SOUND</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tonearm-assembly">
+                <div class="pivot-base"></div>
+                <div class="tonearm" id="tonearm">
+                    <div class="counterweight"></div>
+                    <div class="arm-rod"></div>
+                    <div class="headshell"></div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn" id="playBtn" title="Play">
+                    <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                </button>
+                <button class="btn" id="pauseBtn" title="Pause">
+                    <svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                </button>
+                <button class="btn" id="stopBtn" title="Stop">
+                    <svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="display-panel">
+            <div class="song-info" id="songTitle">WAITING...</div>
+            <div class="time-info">
+                <span id="currentTime">00:00</span> / <span id="totalTime">00:00</span>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <!-- 本地文件上传 -->
+            <div class="file-upload icon-btn" title="Select Local Music File">
+                <svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zm0-10h4v6h6v-6h4l-7-7-7 7z"/></svg>
+                <input type="file" id="fileInput" accept="audio/*">
+            </div>
+
+            <!-- URL 输入框 -->
+            <input type="text" id="urlInput" placeholder="Paste Audio URL here...">
+
+            <!-- URL 加载按钮 -->
+            <button class="icon-btn" id="loadUrlBtn" title="Load from URL">
+                <svg viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H3V5h18v14zM8 15c0-1.66 1.34-3 3-3 .35 0 .69.07 1 .18V6h5v2h-3v7.03c-.02 1.64-1.35 2.97-3 2.97-1.66 0-3-1.34-3-3z"/></svg>
+            </button>
+        </div>
+
+        <div class="visualizer-container">
+            <canvas id="visualizer"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // 元素引用
+        const vinyl = document.getElementById('vinyl');
+        const tonearm = document.getElementById('tonearm');
+        const playBtn = document.getElementById('playBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const fileInput = document.getElementById('fileInput');
+        const urlInput = document.getElementById('urlInput');
+        const loadUrlBtn = document.getElementById('loadUrlBtn');
+        const canvas = document.getElementById('visualizer');
+        const ctx = canvas.getContext('2d');
+        const statusLight = document.getElementById('statusLight');
+        const songTitleEl = document.getElementById('songTitle');
+        const currentTimeEl = document.getElementById('currentTime');
+        const totalTimeEl = document.getElementById('totalTime');
+
+        // 音频上下文
+        let audioCtx;
+        let audioSource;
+        let analyser;
+        let buffer;
+        let isPlaying = false;
+        let startTime = 0;
+        let pauseTime = 0;
+        let progressTimer = null;
+
+        // 初始化 Canvas
+        canvas.width = 800;
+        canvas.height = 800;
+
+        // 初始化 AudioContext (用户交互后)
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 256;
+                analyser.connect(audioCtx.destination);
+            }
+        }
+
+        // 格式化时间 MM:SS
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60);
+            const s = Math.floor(seconds % 60);
+            return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        // 更新进度显示
+        function startProgressTracking() {
+            stopProgressTracking();
+            progressTimer = setInterval(() => {
+                if (isPlaying && audioCtx) {
+                    const current = audioCtx.currentTime - startTime;
+                    if (current <= buffer.duration) {
+                        currentTimeEl.textContent = formatTime(current);
+                    }
+                }
+            }, 1000);
+        }
+
+        function stopProgressTracking() {
+            if (progressTimer) {
+                clearInterval(progressTimer);
+                progressTimer = null;
+            }
+        }
+
+        // 加载音频数据
+        async function loadAudio(data) {
+            initAudio();
+            songTitleEl.textContent = "LOADING...";
+            try {
+                let name = "Unknown Track";
+                // 如果是 URL
+                if (typeof data === 'string') {
+                    const url = new URL(data);
+                    if (!['https:', 'http:'].includes(url.protocol)) throw new Error('Use an HTTP(S) audio URL');
+                    name = url.pathname.split('/').pop() || "Stream Audio";
+                    const response = await fetch(url);
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const arrayBuffer = await response.arrayBuffer();
+                    buffer = await audioCtx.decodeAudioData(arrayBuffer);
+                }
+                // 如果是 File 对象
+                else if (data instanceof File) {
+                    name = data.name.replace(/\.[^/.]+$/, ""); // 去除扩展名
+                    const arrayBuffer = await data.arrayBuffer();
+                    buffer = await audioCtx.decodeAudioData(arrayBuffer);
+                }
+
+                songTitleEl.textContent = name.toUpperCase();
+                totalTimeEl.textContent = formatTime(buffer.duration);
+                currentTimeEl.textContent = "00:00";
+
+                stopAudio(); // 先停止当前播放
+                playAudio(); // 自动开始播放
+            } catch (e) {
+                console.error("Error loading audio:", e);
+                songTitleEl.textContent = "LOAD ERROR";
+                alert("Failed to load audio. Please check the file or URL.");
+            }
+        }
+
+        // 播放音频
+        function playAudio() {
+            if (!buffer) return;
+            if (isPlaying) return;
+
+            initAudio();
+            audioSource = audioCtx.createBufferSource();
+            audioSource.buffer = buffer;
+            audioSource.connect(analyser);
+
+            // 处理暂停后的恢复
+            const offset = pauseTime;
+            audioSource.start(0, offset);
+            startTime = audioCtx.currentTime - offset;
+
+            isPlaying = true;
+            updateUIState('play');
+            renderVisualizer();
+            startProgressTracking();
+
+            audioSource.onended = () => {
+                // 只有当自然播放结束时才自动停止，手动暂停/停止不触发
+                // 注意：AudioBufferSourceNode 的 onended 在 stop() 被调用时也会触发
+                // 所以这里需要一个标志位或者简单的逻辑判断，但最简单的是让 stopAudio 处理状态
+                // 这里我们简单处理：如果当前状态还是 isPlaying，说明是自然播放结束
+                // 但由于 stop() 会立即把 isPlaying 设为 false，所以这里会有竞态
+                // 更好的方式是不在这里处理 UI 逻辑，或者简单地：
+                // if (audioCtx.currentTime - startTime >= buffer.duration - 0.1) { stopAudio(); }
+            };
+
+            // 重新绑定 onended 以处理自然结束
+            audioSource.onended = () => {
+                 const current = audioCtx.currentTime - startTime;
+                 // 允许 0.5s 的误差
+                 if (current >= buffer.duration - 0.5) {
+                     stopAudio();
+                 }
+            };
+        }
+
+        // 暂停音频
+        function pauseAudio() {
+            if (!isPlaying || !audioSource) return;
+
+            audioSource.stop();
+            pauseTime = audioCtx.currentTime - startTime;
+            isPlaying = false;
+            updateUIState('pause');
+            stopProgressTracking();
+        }
+
+        // 停止音频
+        function stopAudio() {
+            if (audioSource) {
+                try { audioSource.stop(); } catch(e) {}
+            }
+            isPlaying = false;
+            pauseTime = 0;
+            startTime = 0;
+            currentTimeEl.textContent = "00:00";
+            updateUIState('stop');
+            stopProgressTracking();
+        }
+
+        // 更新 UI 状态
+        function updateUIState(state) {
+            // 重置按钮样式
+            [playBtn, pauseBtn, stopBtn].forEach(btn => btn.classList.remove('active'));
+
+            if (state === 'play') {
+                playBtn.classList.add('active');
+                vinyl.style.animationPlayState = 'running';
+                tonearm.style.transform = 'rotate(15deg)'; // 移到唱片上
+                statusLight.classList.add('on');
+            } else if (state === 'pause') {
+                pauseBtn.classList.add('active');
+                vinyl.style.animationPlayState = 'paused';
+                // 暂停时唱臂保持在原位或者稍微抬起，这里简化为保持位置
+                statusLight.classList.remove('on');
+            } else if (state === 'stop') {
+                stopBtn.classList.add('active');
+                vinyl.style.animationPlayState = 'paused';
+                tonearm.style.transform = 'rotate(-30deg)'; // 复位
+                statusLight.classList.remove('on');
+
+                // 延迟移除 active 类，模拟点击反馈
+                setTimeout(() => stopBtn.classList.remove('active'), 1500);
+            }
+        }
+
+        // 可视化渲染 (水波纹)
+        function renderVisualizer() {
+            if (!isPlaying) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                return;
+            }
+
+            requestAnimationFrame(renderVisualizer);
+
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            analyser.getByteFrequencyData(dataArray);
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+
+            // 计算平均音量作为波纹大小的基础
+            let sum = 0;
+            for(let i = 0; i < bufferLength; i++) {
+                sum += dataArray[i];
+            }
+            const average = sum / bufferLength;
+
+            // 绘制多个同心圆波纹
+            ctx.lineWidth = 2;
+
+            // 低频波纹
+            ctx.beginPath();
+            ctx.strokeStyle = `rgba(255, 87, 34, ${average / 255})`;
+            ctx.arc(centerX, centerY, 100 + average, 0, 2 * Math.PI);
+            ctx.stroke();
+
+            // 中频波纹
+            ctx.beginPath();
+            ctx.strokeStyle = `rgba(33, 150, 243, ${average / 255 * 0.8})`;
+            ctx.arc(centerX, centerY, 150 + (dataArray[10] || 0), 0, 2 * Math.PI);
+            ctx.stroke();
+
+            // 高频波纹
+            ctx.beginPath();
+            ctx.strokeStyle = `rgba(76, 175, 80, ${average / 255 * 0.6})`;
+            ctx.arc(centerX, centerY, 200 + (dataArray[20] || 0) * 1.5, 0, 2 * Math.PI);
+            ctx.stroke();
+
+            // 填充律动背景
+            const gradient = ctx.createRadialGradient(centerX, centerY, 50, centerX, centerY, 400);
+            gradient.addColorStop(0, `rgba(255, 215, 0, ${average / 1000})`);
+            gradient.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // 事件监听
+        playBtn.addEventListener('click', playAudio);
+        pauseBtn.addEventListener('click', pauseAudio);
+        stopBtn.addEventListener('click', stopAudio);
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                loadAudio(e.target.files[0]);
+            }
+        });
+
+        loadUrlBtn.addEventListener('click', () => {
+            const url = urlInput.value.trim();
+            if (url) {
+                loadAudio(url);
+            }
+        });
+
+        // 默认状态
+        updateUIState('stop');
+
+    </script>
+</body>
+</html>

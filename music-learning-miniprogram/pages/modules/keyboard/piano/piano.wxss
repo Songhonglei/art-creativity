@@ -1,0 +1,205 @@
+/* Tab 样式 */
+.tab-header {
+  display: flex;
+  background: #333;
+  padding: 10px 20px;
+}
+
+.tab-item {
+  flex: 1;
+  text-align: center;
+  color: #888;
+  padding: 8px 0;
+  font-size: 16px;
+  position: relative;
+}
+
+.tab-item.active {
+  color: white;
+  font-weight: bold;
+}
+
+.tab-item.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 20px;
+  height: 2px;
+  background: #07C160;
+  border-radius: 2px;
+}
+
+/* Theory Container */
+.theory-container {
+  padding: 20px;
+  background: var(--background-color);
+  min-height: calc(100vh - 50px);
+}
+
+.theory-card {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  border: 1rpx solid var(--border-color);
+}
+
+.theory-title {
+  font-size: 18px;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 8px;
+  border-left: 4px solid #07C160;
+  padding-left: 10px;
+}
+
+.theory-text {
+  font-size: 14px;
+  color: #666;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.piano-container {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 50px); /* Adjust for tab header */
+  background-color: #1a1a1a;
+  position: relative;
+  overflow: hidden;
+}
+
+.controls {
+  padding: 20px;
+  background-color: #222;
+  color: #fff;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.control-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-control {
+  font-size: 12px;
+  padding: 5px 10px;
+  background: #444;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+}
+
+.status-text {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.label-switch {
+  font-size: 14px;
+  color: #aaa;
+  text-decoration: underline;
+}
+
+.keyboard {
+  display: flex;
+  position: relative;
+  padding: 20px 0;
+  height: 200px; /* Explicit height */
+}
+
+.key {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: 0 0 4px 4px;
+  transition: all 0.1s;
+}
+
+.key.white {
+  width: 50px; /* Wider keys */
+  height: 200px;
+  background: white;
+  border: 1px solid #ccc;
+  border-top: none;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  z-index: 1;
+  margin-right: -1px; /* Overlap borders */
+}
+
+.key.white.active {
+  background: #f0f0f0;
+  box-shadow: inset 0 -5px 10px rgba(0,0,0,0.1);
+  transform: translateY(2px);
+}
+
+.black-keys-layer {
+  position: absolute;
+  top: 20px;
+  left: 0;
+  width: 100%;
+  height: 120px;
+  pointer-events: none; /* Let touches pass through to underlying view if needed, but here we want black keys to receive events */
+  display: flex;
+}
+
+/* Adjust black keys logic - The previous WXML used absolute positioning hack.
+   We need to target specific black keys if we use the layer approach, or rely on the previous CSS.
+   The previous tool read output showed:
+   .key.black { ... }
+   Let's make them look good.
+*/
+.key.black {
+  width: 30px;
+  height: 120px;
+  background: linear-gradient(to bottom, #333 0%, #000 100%);
+  position: absolute;
+  z-index: 2;
+  border-radius: 0 0 3px 3px;
+  box-shadow: 2px 2px 5px rgba(0,0,0,0.4), inset 1px 1px 2px rgba(255,255,255,0.2);
+  pointer-events: auto; /* Re-enable pointer events */
+}
+
+.key.black.active {
+  background: linear-gradient(to bottom, #222 0%, #111 100%);
+  transform: translateY(2px);
+  box-shadow: 1px 1px 3px rgba(0,0,0,0.4), inset 0 0 5px rgba(0,0,0,0.5);
+}
+
+/* Positioning for black keys based on white key width (50px) */
+/* C# */
+.key-Cs3 { left: 35px; }
+.key-Ds3 { left: 85px; }
+/* F# */
+.key-Fs3 { left: 185px; }
+.key-Gs3 { left: 235px; }
+.key-As3 { left: 285px; }
+
+/* Octave 4 */
+.key-Cs4 { left: 385px; }
+.key-Ds4 { left: 435px; }
+.key-Fs4 { left: 535px; }
+.key-Gs4 { left: 585px; }
+.key-As4 { left: 635px; }
+
+.key-label {
+  font-size: 14px;
+  color: #888;
+  margin-bottom: 10px;
+  font-weight: bold;
+}
+
+.instructions {
+  padding: 10px;
+  text-align: center;
+  color: #666;
+  font-size: 12px;
+  background: #222;
+}

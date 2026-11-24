@@ -1,0 +1,346 @@
+/* 手机端专用样式 */
+
+/* 手机端布局优化 */
+@media (max-width: 767rpx) {
+  /* 导航栏优化 */
+  .nav-bar {
+    padding: 16rpx var(--mobile-padding);
+    height: 88rpx;
+  }
+
+  .nav-title {
+    font-size: var(--mobile-font-size-large);
+    font-weight: 600;
+  }
+
+  /* 首页网格布局 */
+  .home-module-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--mobile-gap);
+  }
+
+  .home-module-card {
+    padding: 24rpx;
+    border-radius: var(--radius-lg);
+  }
+
+  .home-module-icon {
+    width: 60rpx;
+    height: 60rpx;
+    font-size: 32rpx;
+  }
+
+  .home-module-title {
+    font-size: var(--mobile-font-size);
+  }
+
+  /* 游戏区域 */
+  .game-area {
+    padding: var(--mobile-padding);
+    min-height: 60vh;
+  }
+
+  .game-controls {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--card-background);
+    padding: 24rpx var(--mobile-padding);
+    box-shadow: var(--shadow-lg);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
+
+  /* 乐器组件手机端优化 */
+  .piano-keyboard-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .piano-keyboard-container::-webkit-scrollbar {
+    display: none;
+  }
+
+  .piano-key {
+    width: var(--piano-key-width-phone);
+    height: var(--piano-key-height-phone);
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  }
+
+  .piano-key.black {
+    width: var(--piano-black-key-width-phone);
+    height: var(--piano-black-key-height-phone);
+  }
+
+  /* 吉他指板手机端 */
+  .guitar-fretboard {
+    overflow-x: auto;
+    padding: 20rpx 0;
+  }
+
+  .guitar-fret {
+    width: var(--guitar-fret-width-phone);
+  }
+
+  /* 架子鼓手机端 */
+  .drum-kit {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--mobile-gap);
+    padding: var(--mobile-padding);
+  }
+
+  .drum-pad {
+    width: var(--drum-pad-size-phone);
+    height: var(--drum-pad-size-phone);
+    margin: 0 auto;
+  }
+
+  /* 学习模块手机端 */
+  .lesson-content {
+    padding: var(--mobile-padding);
+    max-width: 100%;
+  }
+
+  .lesson-title {
+    font-size: var(--mobile-font-size-xl);
+    margin-bottom: 24rpx;
+  }
+
+  .lesson-text {
+    font-size: var(--mobile-font-size);
+    line-height: 1.6;
+    margin-bottom: 32rpx;
+  }
+
+  /* 问答区域 */
+  .quiz-options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mobile-gap);
+  }
+
+  .quiz-option {
+    padding: 24rpx;
+    border-radius: var(--radius-lg);
+    font-size: var(--mobile-font-size);
+    min-height: 80rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  /* 进度条手机端 */
+  .progress-section {
+    padding: 24rpx var(--mobile-padding);
+    background: var(--card-background);
+    border-radius: var(--radius-lg);
+    margin: var(--mobile-gap) 0;
+  }
+
+  .progress-title {
+    font-size: var(--mobile-font-size);
+    font-weight: 600;
+    margin-bottom: 16rpx;
+  }
+
+  /* 反馈提示手机端 */
+  .feedback-message {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--card-background);
+    padding: 32rpx;
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-xl);
+    max-width: 80%;
+    z-index: var(--z-modal);
+    text-align: center;
+  }
+
+  /* 个人中心手机端 */
+  .profile-header {
+    padding: 48rpx var(--mobile-padding);
+    background: var(--bg-gradient);
+    color: white;
+    text-align: center;
+  }
+
+  .profile-avatar {
+    width: 120rpx;
+    height: 120rpx;
+    border-radius: 50%;
+    margin-bottom: 16rpx;
+    border: 4rpx solid rgba(255, 255, 255, 0.3);
+  }
+
+  .profile-name {
+    font-size: var(--mobile-font-size-xl);
+    font-weight: 700;
+    margin-bottom: 8rpx;
+  }
+
+  .profile-stats {
+    display: flex;
+    justify-content: space-around;
+    padding: 32rpx var(--mobile-padding);
+    background: var(--card-background);
+    border-radius: var(--radius-lg);
+    margin: var(--mobile-gap) 0;
+  }
+
+  .profile-stat {
+    text-align: center;
+  }
+
+  .profile-stat-value {
+    font-size: var(--mobile-font-size-xl);
+    font-weight: 700;
+    color: var(--primary-color);
+    display: block;
+  }
+
+  .profile-stat-label {
+    font-size: var(--mobile-font-size-small);
+    color: var(--text-secondary);
+    margin-top: 4rpx;
+  }
+
+  /* 设置页面手机端 */
+  .settings-list {
+    padding: 0 var(--mobile-padding);
+  }
+
+  .settings-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24rpx 0;
+    border-bottom: 1rpx solid var(--border-color);
+  }
+
+  .settings-label {
+    font-size: var(--mobile-font-size);
+    color: var(--text-primary);
+  }
+
+  /* 音频控制手机端 */
+  .audio-controls {
+    position: fixed;
+    bottom: 100rpx; /* 为tabBar留空间 */
+    left: 0;
+    right: 0;
+    background: var(--card-background);
+    padding: 24rpx var(--mobile-padding);
+    box-shadow: var(--shadow-lg);
+    z-index: var(--z-sticky);
+  }
+
+  .audio-buttons {
+    display: flex;
+    justify-content: space-around;
+    gap: var(--mobile-gap);
+  }
+
+  .audio-btn {
+    width: 80rpx;
+    height: 80rpx;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32rpx;
+  }
+
+  /* 游戏专用手机端样式 */
+  .farm-container {
+    min-height: 100vh;
+    padding-bottom: 200rpx; /* 为控制面板留空间 */
+  }
+
+  .farm-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--mobile-gap);
+    padding: var(--mobile-padding);
+  }
+
+  .farm-plot {
+    aspect-ratio: 1;
+    border-radius: var(--radius-lg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48rpx;
+    background: #8B4513;
+    border: 2rpx solid #654321;
+  }
+
+  .rhythm-game-container {
+    padding: var(--mobile-padding);
+    min-height: 100vh;
+  }
+
+  .rhythm-display {
+    text-align: center;
+    padding: 48rpx 0;
+  }
+
+  .rhythm-notes {
+    font-size: 48rpx;
+    margin-bottom: 32rpx;
+  }
+
+  .rhythm-controls {
+    display: flex;
+    justify-content: center;
+    gap: var(--mobile-gap);
+    margin-top: 48rpx;
+  }
+
+  /* 动画优化 - 手机端减少动画复杂度 */
+  .module-card {
+    transition: transform var(--transition-fast);
+  }
+
+  .btn {
+    transition: all var(--transition-fast);
+  }
+
+  .note-display {
+    transition: all var(--transition-normal);
+  }
+
+  /* 触摸区域优化 */
+  .touch-target {
+    min-height: 80rpx;
+    min-width: 80rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 虚拟键盘适配 */
+  .keyboard-input {
+    padding-bottom: 400rpx; /* 为虚拟键盘留空间 */
+  }
+
+  /* 横屏适配 */
+  @media (orientation: landscape) and (max-width: 767rpx) {
+    .game-controls {
+      padding: 16rpx var(--mobile-padding);
+    }
+
+    .drum-kit {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .farm-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+}

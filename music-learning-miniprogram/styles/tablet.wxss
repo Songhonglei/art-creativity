@@ -1,0 +1,502 @@
+/* 平板端专用样式 */
+
+/* 平板端布局优化 */
+@media (min-width: 768rpx) {
+  /* 导航栏平板端 */
+  .nav-bar {
+    padding: 24rpx var(--tablet-padding);
+    height: 120rpx;
+  }
+
+  .nav-title {
+    font-size: var(--tablet-font-size-large);
+    font-weight: 600;
+  }
+
+  /* 首页网格布局平板端 */
+  .home-module-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--tablet-gap);
+  }
+
+  .home-module-card {
+    padding: 40rpx;
+    border-radius: var(--radius-xl);
+  }
+
+  .home-module-icon {
+    width: 80rpx;
+    height: 80rpx;
+    font-size: 40rpx;
+  }
+
+  .home-module-title {
+    font-size: var(--tablet-font-size);
+  }
+
+  /* 平板端侧边栏 */
+  .sidebar {
+    width: 280rpx;
+    background: var(--card-background);
+    padding: 32rpx;
+    border-right: 1rpx solid var(--border-color);
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: var(--z-sticky);
+    overflow-y: auto;
+  }
+
+  .main-content {
+    margin-left: 280rpx;
+    padding: var(--tablet-padding);
+  }
+
+  /* 平板端学习区域 */
+  .learning-container {
+    display: grid;
+    grid-template-columns: 1fr 400rpx;
+    gap: var(--tablet-gap);
+    padding: var(--tablet-padding);
+  }
+
+  .learning-main {
+    min-height: 100vh;
+  }
+
+  .learning-sidebar {
+    background: var(--card-background);
+    border-radius: var(--radius-xl);
+    padding: 32rpx;
+    box-shadow: var(--shadow-md);
+  }
+
+  /* 游戏区域平板端 */
+  .game-area {
+    padding: var(--tablet-padding);
+    min-height: 70vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .game-controls {
+    position: fixed;
+    right: var(--tablet-padding);
+    top: 50%;
+    transform: translateY(-50%);
+    background: var(--card-background);
+    padding: 32rpx;
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-lg);
+    width: 200rpx;
+  }
+
+  /* 乐器组件平板端优化 */
+  .piano-keyboard-container {
+    display: flex;
+    justify-content: center;
+    padding: 40rpx;
+    background: #f8f8f8;
+    border-radius: var(--radius-xl);
+    margin: var(--tablet-gap) 0;
+  }
+
+  .piano-key {
+    width: var(--piano-key-width-tablet);
+    height: var(--piano-key-height-tablet);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    font-size: var(--tablet-font-size);
+    font-weight: 600;
+  }
+
+  .piano-key.black {
+    width: var(--piano-black-key-width-tablet);
+    height: var(--piano-black-key-height-tablet);
+    font-size: var(--tablet-font-size-small);
+  }
+
+  /* 吉他指板平板端 */
+  .guitar-fretboard {
+    padding: 40rpx;
+    background: #8B4513;
+    border-radius: var(--radius-xl);
+    box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.2);
+    margin: var(--tablet-gap) 0;
+  }
+
+  .guitar-fret {
+    width: var(--guitar-fret-width-tablet);
+    height: 240rpx;
+  }
+
+  .guitar-string {
+    height: 3rpx;
+    background: #FFD700;
+    box-shadow: 0 2px 4px rgba(255, 215, 0, 0.3);
+  }
+
+  /* 架子鼓平板端 */
+  .drum-kit {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--tablet-gap);
+    padding: var(--tablet-padding);
+    max-width: 800rpx;
+    margin: 0 auto;
+  }
+
+  .drum-pad {
+    width: var(--drum-pad-size-tablet);
+    height: var(--drum-pad-size-tablet);
+    margin: 0 auto;
+    border-radius: var(--radius-xl);
+    font-size: 48rpx;
+  }
+
+  /* 尤克里里平板端 */
+  .ukulele-fretboard {
+    padding: 40rpx;
+    background: #D2691E;
+    border-radius: var(--radius-xl);
+    margin: var(--tablet-gap) 0;
+  }
+
+  .ukulele-fret {
+    width: var(--ukulele-fret-width-tablet);
+    height: 200rpx;
+  }
+
+  /* 口琴平板端 */
+  .harmonica-container {
+    display: flex;
+    justify-content: center;
+    padding: 40rpx;
+  }
+
+  .harmonica-hole {
+    width: var(--harmonica-hole-width-tablet);
+    height: var(--harmonica-hole-height-tablet);
+    font-size: var(--tablet-font-size);
+    font-weight: 600;
+  }
+
+  /* 古琴平板端 */
+  .guqin-container {
+    display: flex;
+    justify-content: center;
+    padding: 40rpx;
+    background: linear-gradient(135deg, #8B4513, #A0522D);
+    border-radius: var(--radius-xl);
+    margin: var(--tablet-gap) 0;
+  }
+
+  .guqin-string {
+    width: var(--guqin-length-tablet);
+    height: 2rpx;
+    background: #FFD700;
+    margin: var(--guqin-string-spacing-tablet) 0;
+  }
+
+  .guqin-hui {
+    width: var(--guqin-hui-size-tablet);
+    height: var(--guqin-hui-size-tablet);
+    background: #FF6347;
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  /* 学习模块平板端 */
+  .lesson-content {
+    padding: var(--tablet-padding);
+    max-width: 800rpx;
+    margin: 0 auto;
+  }
+
+  .lesson-title {
+    font-size: var(--tablet-font-size-xl);
+    margin-bottom: 32rpx;
+  }
+
+  .lesson-text {
+    font-size: var(--tablet-font-size);
+    line-height: 1.8;
+    margin-bottom: 48rpx;
+  }
+
+  /* 问答区域平板端 */
+  .quiz-options {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--tablet-gap);
+  }
+
+  .quiz-option {
+    padding: 32rpx;
+    border-radius: var(--radius-xl);
+    font-size: var(--tablet-font-size);
+    min-height: 100rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  /* 进度条平板端 */
+  .progress-section {
+    padding: 32rpx var(--tablet-padding);
+    background: var(--card-background);
+    border-radius: var(--radius-xl);
+    margin: var(--tablet-gap) 0;
+  }
+
+  .progress-title {
+    font-size: var(--tablet-font-size);
+    font-weight: 600;
+    margin-bottom: 24rpx;
+  }
+
+  .progress-bar {
+    height: 12rpx;
+    margin: 24rpx 0;
+  }
+
+  /* 反馈提示平板端 */
+  .feedback-message {
+    padding: 48rpx;
+    border-radius: var(--radius-2xl);
+    max-width: 600rpx;
+    font-size: var(--tablet-font-size);
+  }
+
+  /* 个人中心平板端 */
+  .profile-header {
+    padding: 64rpx var(--tablet-padding);
+    background: var(--bg-gradient);
+    color: white;
+    text-align: center;
+  }
+
+  .profile-avatar {
+    width: 160rpx;
+    height: 160rpx;
+    border-radius: 50%;
+    margin-bottom: 24rpx;
+    border: 6rpx solid rgba(255, 255, 255, 0.3);
+  }
+
+  .profile-name {
+    font-size: var(--tablet-font-size-xl);
+    font-weight: 700;
+    margin-bottom: 12rpx;
+  }
+
+  .profile-stats {
+    display: flex;
+    justify-content: space-around;
+    padding: 48rpx var(--tablet-padding);
+    background: var(--card-background);
+    border-radius: var(--radius-xl);
+    margin: var(--tablet-gap) 0;
+  }
+
+  .profile-stat-value {
+    font-size: var(--tablet-font-size-xl);
+  }
+
+  /* 设置页面平板端 */
+  .settings-list {
+    padding: 0 var(--tablet-padding);
+    max-width: 600rpx;
+    margin: 0 auto;
+  }
+
+  .settings-item {
+    padding: 32rpx 0;
+  }
+
+  .settings-label {
+    font-size: var(--tablet-font-size);
+  }
+
+  /* 音频控制平板端 */
+  .audio-controls {
+    position: sticky;
+    bottom: 24rpx;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--card-background);
+    padding: 32rpx 48rpx;
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow-lg);
+    z-index: var(--z-sticky);
+    width: auto;
+    min-width: 400rpx;
+  }
+
+  .audio-buttons {
+    display: flex;
+    justify-content: space-around;
+    gap: var(--tablet-gap);
+  }
+
+  .audio-btn {
+    width: 100rpx;
+    height: 100rpx;
+    font-size: 40rpx;
+  }
+
+  /* 游戏专用平板端样式 */
+  .farm-container {
+    padding: var(--tablet-padding);
+    min-height: 100vh;
+  }
+
+  .farm-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--tablet-gap);
+    padding: var(--tablet-padding);
+    max-width: 800rpx;
+    margin: 0 auto;
+  }
+
+  .farm-plot {
+    aspect-ratio: 1;
+    border-radius: var(--radius-xl);
+    font-size: 64rpx;
+  }
+
+  .rhythm-game-container {
+    padding: var(--tablet-padding);
+    min-height: 100vh;
+    max-width: 800rpx;
+    margin: 0 auto;
+  }
+
+  .rhythm-display {
+    text-align: center;
+    padding: 64rpx 0;
+  }
+
+  .rhythm-notes {
+    font-size: 64rpx;
+    margin-bottom: 48rpx;
+  }
+
+  .rhythm-controls {
+    display: flex;
+    justify-content: center;
+    gap: var(--tablet-gap);
+    margin-top: 64rpx;
+  }
+
+  /* 动画增强 - 平板端可以有更丰富的动画 */
+  .module-card {
+    transition: all var(--transition-normal);
+  }
+
+  .module-card:hover {
+    transform: translateY(-4rpx);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .btn {
+    transition: all var(--transition-normal);
+  }
+
+  .btn:hover {
+    transform: translateY(-2rpx);
+    box-shadow: var(--shadow-md);
+  }
+
+  .note-display {
+    transition: all var(--transition-bounce);
+  }
+
+  /* 悬浮效果 */
+  .floating-button {
+    position: fixed;
+    bottom: 48rpx;
+    right: 48rpx;
+    width: 120rpx;
+    height: 120rpx;
+    border-radius: 50%;
+    background: var(--primary-color);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48rpx;
+    box-shadow: var(--shadow-xl);
+    z-index: var(--z-fixed);
+  }
+
+  .floating-button:active {
+    transform: scale(0.9);
+  }
+
+  /* 分屏学习模式 */
+  .split-screen {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--tablet-gap);
+    height: 100vh;
+  }
+
+  .split-screen-left {
+    padding: var(--tablet-padding);
+    overflow-y: auto;
+  }
+
+  .split-screen-right {
+    padding: var(--tablet-padding);
+    background: var(--background-color);
+    border-left: 1rpx solid var(--border-color);
+  }
+
+  /* 横屏模式优化 */
+  @media (orientation: landscape) and (min-width: 768rpx) {
+    .learning-container {
+      grid-template-columns: 300rpx 1fr 200rpx;
+    }
+
+    .game-controls {
+      top: 24rpx;
+      right: 24rpx;
+      transform: none;
+      flex-direction: column;
+      gap: var(--tablet-gap);
+    }
+
+    .drum-kit {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .quiz-options {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  /* 大屏幕优化 */
+  @media (min-width: 1024rpx) {
+    .sidebar {
+      width: 320rpx;
+    }
+
+    .main-content {
+      margin-left: 320rpx;
+    }
+
+    .home-module-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .quiz-options {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+}

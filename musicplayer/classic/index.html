@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy"
+        content="script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self';">
+    <title>经典唱片机 - Classic Turntable Music Player</title>
+
+    <!-- 模块化CSS -->
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/components/player.css">
+    <link rel="stylesheet" href="css/components/playlist.css">
+    <link rel="stylesheet" href="css/components/eq.css">
+    <link rel="stylesheet" href="css/components/lyrics.css">
+    <link rel="stylesheet" href="css/components/common.css">
+    <link rel="stylesheet" href="css/components/layout-pc.css">
+</head>
+
+<body>
+    <!-- 播放器主体 -->
+    <div class="player-container">
+        <div class="vinyl" id="vinyl">
+            <canvas id="vinylCanvas" class="vinyl-canvas" width="320" height="320"></canvas>
+            <canvas id="labelCanvas" class="label-canvas" width="78" height="78"></canvas>
+            <div class="center-eye">
+                <div class="pupil"></div>
+            </div>
+        </div>
+        <canvas id="waterCanvas" class="water-canvas" width="420" height="420"></canvas>
+
+        <!-- 唱臂 -->
+        <div class="tonearm" id="tonearm"></div>
+
+        <!-- 进度条和歌曲信息 -->
+        <div class="progress-container">
+            <div class="track-info" id="trackInfo">选择音频文件或拖拽到此处</div>
+            <div class="time-display" id="timeDisplay">00:00 / 00:00</div>
+            <div class="progress-bar" id="progressBar">
+                <div class="progress" id="progress"></div>
+            </div>
+        </div>
+
+        <!-- 控制按钮 -->
+        <div class="controls-area">
+            <div class="main-controls">
+                <button class="icon-btn" title="上一首" id="prevBtn">
+                    <svg class="icon-svg" viewBox="0 0 24 24">
+                        <path d="M6,18V6H8V18H6M9.5,12L18,6V18L9.5,12Z" />
+                    </svg>
+                </button>
+
+                <button class="icon-btn" title="播放/暂停" id="playBtn" style="width: 50px; height: 50px;">
+                    <svg class="icon-svg" id="playIcon" viewBox="0 0 24 24">
+                        <path d="M8 5v14l11-7z" />
+                    </svg>
+                    <svg class="icon-svg" id="pauseIcon" viewBox="0 0 24 24" style="display:none">
+                        <path d="M14 19h4V5h-4M6 19h4V5H6v14z" />
+                    </svg>
+                </button>
+
+                <button class="icon-btn" title="下一首" id="nextBtn">
+                    <svg class="icon-svg" viewBox="0 0 24 24">
+                        <path d="M16,18H18V6H16M6,18L14.5,12L6,6V18Z" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="secondary-controls">
+                <button class="small-icon-btn" title="播放模式: 顺序播放" id="modeBtn">
+                    <svg class="small-icon-svg" id="modeIcon" viewBox="0 0 24 24">
+                        <path d="M17,17H7V14L3,18L7,22V19H19V13H17M7,7H17V10L21,6L17,2V5H5V11H7V7Z" />
+                    </svg>
+                </button>
+
+                <button class="small-icon-btn" title="播放列表" id="playlistToggle">
+                    <svg class="small-icon-svg" viewBox="0 0 24 24">
+                        <path d="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z" />
+                    </svg>
+                </button>
+
+                <button class="small-icon-btn" title="均衡器" id="eqToggle">
+                    <svg class="small-icon-svg" viewBox="0 0 24 24">
+                        <path d="M4,17V9H6V17H4M8,21V13H10V21H8M12,14V4H14V14H12M16,19V11H18V19H16M20,15V7H22V15H20Z" />
+                    </svg>
+                </button>
+
+                <button class="small-icon-btn" title="歌词" id="lyricsToggle">
+                    <svg class="small-icon-svg" viewBox="0 0 24 24">
+                        <path
+                            d="M9,5V9H21V5M9,19H21V15H9M3,5A2,2 0 0,1 5,3A2,2 0 0,1 7,5A2,2 0 0,1 5,7A2,2 0 0,1 3,5M3,12A2,2 0 0,1 5,10A2,2 0 0,1 7,12A2,2 0 0,1 5,14A2,2 0 0,1 3,12M3,19A2,2 0 0,1 5,17A2,2 0 0,1 7,19A2,2 0 0,1 5,21A2,2 0 0,1 3,19Z" />
+                    </svg>
+                </button>
+
+                <div class="volume-container">
+                    <svg class="small-icon-svg" viewBox="0 0 24 24" style="width:16px; height:16px;">
+                        <path
+                            d="M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.76 16.5,12M3,9V15H7L12,20V4L7,9H3Z" />
+                    </svg>
+                    <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.01" value="0.7"
+                        title="音量">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 播放列表面板 -->
+    <div class="side-panel" id="playlistPanel">
+        <div class="panel-header">
+            <div class="panel-title">播放列表</div>
+            <button class="close-btn" id="closePlaylist">&times;</button>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-bottom:15px;">
+            <button class="small-icon-btn" id="addFileBtn" title="添加文件" style="width:100%; border-radius:8px;">
+                <span style="font-size:12px; margin-right:5px;">+ 本地音乐</span>
+            </button>
+            <button class="small-icon-btn" id="addUrlBtn" title="添加URL" style="width:100%; border-radius:8px;">
+                <span style="font-size:12px; margin-right:5px;">+ 网络链接</span>
+            </button>
+        </div>
+
+        <ul class="playlist-list" id="playlistList">
+            <!-- 由PlaylistUI动态生成 -->
+        </ul>
+    </div>
+
+    <!-- 均衡器面板 -->
+    <div class="side-panel" id="eqPanel">
+        <div class="panel-header">
+            <div class="panel-title">均衡器 (EQ)</div>
+            <button class="close-btn" id="closeEQ">&times;</button>
+        </div>
+
+        <div class="presets">
+            <button class="preset-btn active" data-preset="flat">平直</button>
+            <button class="preset-btn" data-preset="bass">重低音</button>
+            <button class="preset-btn" data-preset="vocal">人声</button>
+            <button class="preset-btn" data-preset="treble">高音</button>
+            <button class="preset-btn" data-preset="rock">摇滚</button>
+            <button class="preset-btn" data-preset="pop">流行</button>
+            <button class="preset-btn" data-preset="classical">古典</button>
+            <button class="preset-btn" data-preset="jazz">爵士</button>
+        </div>
+
+        <div class="eq-container">
+            <div class="eq-knob-band">
+                <div class="eq-knob" data-freq="60" data-value="0">
+                    <div class="knob-body">
+                        <div class="knob-indicator"></div>
+                    </div>
+                    <div class="knob-value">0dB</div>
+                </div>
+                <span class="eq-label">60Hz</span>
+            </div>
+            <div class="eq-knob-band">
+                <div class="eq-knob" data-freq="230" data-value="0">
+                    <div class="knob-body">
+                        <div class="knob-indicator"></div>
+                    </div>
+                    <div class="knob-value">0dB</div>
+                </div>
+                <span class="eq-label">230Hz</span>
+            </div>
+            <div class="eq-knob-band">
+                <div class="eq-knob" data-freq="910" data-value="0">
+                    <div class="knob-body">
+                        <div class="knob-indicator"></div>
+                    </div>
+                    <div class="knob-value">0dB</div>
+                </div>
+                <span class="eq-label">910Hz</span>
+            </div>
+            <div class="eq-knob-band">
+                <div class="eq-knob" data-freq="3600" data-value="0">
+                    <div class="knob-body">
+                        <div class="knob-indicator"></div>
+                    </div>
+                    <div class="knob-value">0dB</div>
+                </div>
+                <span class="eq-label">3.6k</span>
+            </div>
+            <div class="eq-knob-band">
+                <div class="eq-knob" data-freq="14000" data-value="0">
+                    <div class="knob-body">
+                        <div class="knob-indicator"></div>
+                    </div>
+                    <div class="knob-value">0dB</div>
+                </div>
+                <span class="eq-label">14k</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 歌词面板 -->
+    <div class="side-panel" id="lyricsPanel">
+        <div class="panel-header">
+            <div class="panel-title">歌词</div>
+            <button class="close-btn" id="closeLyrics">&times;</button>
+        </div>
+
+        <div class="lyrics-display" id="lyricsDisplay">
+            <div class="no-lyrics">
+                <svg class="no-lyrics-icon" viewBox="0 0 24 24">
+                    <path fill="currentColor"
+                        d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
+                </svg>
+                <p>暂无歌词</p>
+            </div>
+        </div>
+
+        <div class="lyrics-actions">
+            <button class="lyrics-btn lyrics-search-btn" id="lyricsSearchBtn">
+                <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:currentColor">
+                    <path
+                        d="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z" />
+                </svg>
+                搜索歌词
+            </button>
+            <button class="lyrics-btn lyrics-upload-btn" id="lyricsUploadBtn">
+                <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:currentColor">
+                    <path d="M9,16V10H5L12,3L19,10H15V16H9M5,20V18H19V20H5Z" />
+                </svg>
+                上传LRC
+            </button>
+            <button class="lyrics-btn lyrics-edit-btn" id="lyricsEditBtn">
+                <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:currentColor">
+                    <path
+                        d="M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z" />
+                </svg>
+                编辑
+            </button>
+            <button class="lyrics-btn lyrics-download-btn" id="lyricsDownloadBtn">
+                <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:currentColor">
+                    <path d="M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z" />
+                </svg>
+                下载
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast 容器 -->
+    <div class="toast-container"></div>
+
+    <!-- URL输入模态窗口 -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <h3>输入音频URL</h3>
+            <input type="text" id="urlInput" placeholder="请输入音频文件URL">
+            <div class="modal-buttons">
+                <button class="confirm-btn" id="loadURLBtn">加载</button>
+                <button class="cancel-btn" id="closeModal">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 隐藏的文件输入 -->
+    <input type="file" id="fileInput" accept="audio/*,.mp3,.flac,.m4a,.aac,.wav,.ogg" style="display: none;" multiple>
+    <input type="file" id="lrcFileInput" accept=".lrc" style="display:none">
+
+    <!-- 外部依赖：jsmediatags -->
+    <script src="vendor/jsmediatags.min.js"></script>
+
+    <!-- 模块化JS入口 -->
+    <script type="module" src="src/main.js"></script>
+</body>
+
+</html>

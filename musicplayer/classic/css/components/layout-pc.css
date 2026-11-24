@@ -1,0 +1,147 @@
+/**
+ * PC Layout Overrides
+ * 恢复原版的PC端面板布局：左侧播放列表、右侧歌词、底部EQ
+ */
+
+/* PC端布局 (≥768px) */
+@media (min-width: 768px) {
+
+    /* 播放列表 - 左侧固定 */
+    #playlistPanel {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 320px;
+        height: 100vh;
+        border-radius: 0;
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(10px);
+        box-shadow: none;
+        z-index: 20;
+        display: none;
+        flex-direction: column;
+        transform: none !important;
+        right: auto;
+    }
+
+    #playlistPanel.open {
+        display: flex;
+        animation: slideInLeft 0.3s cubic-bezier(0.2, 0.6, 0.3, 1);
+    }
+
+    /* 歌词面板 - 右侧固定 */
+    #lyricsPanel {
+        position: fixed;
+        right: 0;
+        top: 0;
+        width: 350px;
+        height: 100vh;
+        border-radius: 0;
+        border-left: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(10px);
+        box-shadow: none;
+        z-index: 20;
+        display: none;
+        flex-direction: column;
+        transform: none !important;
+        left: auto;
+    }
+
+    #lyricsPanel.open {
+        display: flex;
+        animation: slideInRight 0.3s cubic-bezier(0.2, 0.6, 0.3, 1);
+    }
+
+    @keyframes slideInLeft {
+        from {
+            transform: translateX(-20px);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    @keyframes slideInRight {
+        from {
+            transform: translateX(20px);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    /* EQ 面板改为底部中央浮窗 */
+    #eqPanel {
+        position: fixed;
+        top: auto;
+        bottom: 50px;
+        left: 50%;
+        transform: translateX(-50%) !important;
+        width: 680px;
+        height: auto;
+        right: auto;
+        border-radius: 16px;
+        padding: 20px 25px;
+        box-shadow: 0 10px 50px rgba(0, 0, 0, 0.8);
+        border: 1px solid rgba(255, 193, 7, 0.3);
+        display: none;
+        flex-direction: column;
+        background: linear-gradient(135deg, rgba(70, 70, 70, 0.95) 0%, rgba(40, 40, 40, 0.98) 100%);
+    }
+
+    #eqPanel.open {
+        display: flex;
+        animation: slideInBottom 0.3s cubic-bezier(0.2, 0.6, 0.3, 1);
+    }
+
+    @keyframes slideInBottom {
+        from {
+            transform: translateX(-50%) translateY(20px);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+    }
+
+    /* EQ面板内容紧凑排列 */
+    #eqPanel .panel-header {
+        margin-bottom: 15px;
+        padding-bottom: 12px;
+    }
+
+    #eqPanel .presets {
+        margin-bottom: 15px;
+    }
+
+    #eqPanel .eq-container {
+        padding: 15px 10px;
+    }
+
+    /* 确保关闭按钮和Toggle按钮可见 */
+    #playlistPanel .close-btn,
+    #lyricsPanel .close-btn,
+    #playlistToggle,
+    #lyricsToggle {
+        display: flex;
+    }
+
+    /* 主播放器居中 */
+    .player-container {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 5;
+    }
+}

@@ -1,0 +1,157 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* 音乐主题色彩 */
+  --music-purple: #7c3aed;
+  --music-blue: #3b82f6;
+  --music-green: #10b981;
+  --music-yellow: #f59e0b;
+  --music-red: #ef4444;
+  --music-pink: #ec4899;
+
+  /* 音符彩虹色系统 */
+  --note-c: #ef4444;
+  --note-d: #f59e0b;
+  --note-e: #84cc16;
+  --note-f: #10b981;
+  --note-g: #3b82f6;
+  --note-a: #6366f1;
+  --note-b: #a855f7;
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+html,
+body {
+  max-width: 100vw;
+  overflow-x: hidden;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+}
+
+body {
+  color: rgb(17 24 39);
+  background: linear-gradient(to bottom right, #faf5ff, #eff6ff);
+}
+
+/* 音乐相关动画 */
+@keyframes noteGlow {
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+@keyframes slideInUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* 音符颜色类 */
+.note-c { background-color: var(--note-c); }
+.note-d { background-color: var(--note-d); }
+.note-e { background-color: var(--note-e); }
+.note-f { background-color: var(--note-f); }
+.note-g { background-color: var(--note-g); }
+.note-a { background-color: var(--note-a); }
+.note-b { background-color: var(--note-b); }
+
+/* 动画类 */
+.animate-glow {
+  animation: noteGlow 2s ease-in-out infinite;
+}
+
+.animate-pulse {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.animate-slide-in {
+  animation: slideInUp 0.3s ease-out;
+}
+
+/* 钢琴键样式 */
+.piano-key {
+  transition: all 0.1s ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+.piano-key:active,
+.piano-key.active {
+  transform: translateY(2px);
+}
+
+.piano-key.white {
+  @apply bg-white border border-gray-300 hover:bg-gray-50;
+}
+
+.piano-key.white:active,
+.piano-key.white.active {
+  @apply bg-gray-100;
+}
+
+.piano-key.black {
+  @apply bg-gray-900 hover:bg-gray-800 text-white;
+}
+
+.piano-key.black:active,
+.piano-key.black.active {
+  @apply bg-gray-700;
+}
+
+/* 五线谱样式 */
+.staff-line {
+  @apply border-b border-gray-400;
+}
+
+.note-on-staff {
+  @apply w-6 h-6 rounded-full border-2 border-gray-800;
+}
+
+/* 加载动画 */
+.loading-spinner {
+  border: 3px solid #f3f3f3;
+  border-top: 3px solid var(--music-purple);
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  html {
+    font-size: 14px;
+  }
+}
+
+/* 自定义滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--music-purple);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--music-blue);
+}

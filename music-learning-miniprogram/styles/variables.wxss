@@ -1,0 +1,180 @@
+/* 响应式设计变量系统 */
+
+/* 颜色系统 */
+:root {
+  /* 主要颜色 */
+  --primary-color: #07C160;
+  --primary-color-light: #B2E5C8;
+  --primary-color-dark: #05ad54;
+  --primary-color-soft: #E8F8EF;
+  --secondary-color: #576B95;
+  --secondary-color-light: #6b7eb3;
+  --secondary-color-dark: #4a5a80;
+
+  /* 功能颜色 */
+  --success-color: #52C41A;
+  --success-color-light: #d1fae5;
+  --success-color-dark: #065f46;
+  --warning-color: #FAAD14;
+  --warning-color-light: #fed7aa;
+  --warning-color-dark: #92400e;
+  --error-color: #FF4D4F;
+  --error-color-light: #fee2e2;
+  --error-color-dark: #991b1b;
+
+  /* 中性颜色 */
+  --background-color: #F5F6F8;
+  --card-background: #FFFFFF;
+  --section-background: #FAFBFC;
+  --border-color: #EBEDF0;
+  --text-primary: #1A1A1A;
+  --text-secondary: #666666;
+  --text-light: #999999;
+
+  /* 音乐主题色彩 - 降低饱和度 */
+  --music-c: #E57373;    /* C音 - 柔和红 */
+  --music-d: #FFB74D;    /* D音 - 柔和橙 */
+  --music-e: #FFD54F;    /* E音 - 柔和黄 */
+  --music-f: #4DB6AC;    /* F音 - 柔和青 */
+  --music-g: #64B5F6;    /* G音 - 柔和蓝 */
+  --music-a: #9575CD;    /* A音 - 柔和紫 */
+  --music-b: #81C784;    /* B音 - 柔和绿 */
+}
+
+/* 响应式尺寸 - 手机端 */
+:root {
+  --mobile-padding: 24rpx;
+  --mobile-gap: 16rpx;
+  --mobile-font-size: 28rpx;
+  --mobile-font-size-small: 24rpx;
+  --mobile-font-size-large: 32rpx;
+  --mobile-font-size-xl: 36rpx;
+}
+
+/* 响应式尺寸 - 平板端 */
+.tablet {
+  --tablet-padding: 48rpx;
+  --tablet-gap: 32rpx;
+  --tablet-font-size: 32rpx;
+  --tablet-font-size-small: 28rpx;
+  --tablet-font-size-large: 36rpx;
+  --tablet-font-size-xl: 42rpx;
+}
+
+/* 阴影系统 - 简化 */
+:root {
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.12);
+}
+
+/* 圆角系统 */
+:root {
+  --radius-sm: 8rpx;
+  --radius-md: 12rpx;
+  --radius-lg: 16rpx;
+  --radius-xl: 20rpx;
+  --radius-2xl: 24rpx;
+  --radius-full: 999rpx;
+}
+
+/* 过渡动画 */
+:root {
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.3s ease;
+  --transition-slow: 0.5s ease;
+  --transition-bounce: 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+/* 乐器尺寸 - 钢琴 */
+:root {
+  --piano-key-width-phone: 60rpx;
+  --piano-key-width-tablet: 80rpx;
+  --piano-key-height-phone: 140rpx;
+  --piano-key-height-tablet: 200rpx;
+  --piano-black-key-width-phone: 40rpx;
+  --piano-black-key-width-tablet: 56rpx;
+  --piano-black-key-height-phone: 90rpx;
+  --piano-black-key-height-tablet: 120rpx;
+}
+
+/* 乐器尺寸 - 吉他 */
+:root {
+  --guitar-fret-width-phone: 40rpx;
+  --guitar-fret-width-tablet: 56rpx;
+  --guitar-string-spacing-phone: 24rpx;
+  --guitar-string-spacing-tablet: 32rpx;
+  --guitar-nut-width-phone: 400rpx;
+  --guitar-nut-width-tablet: 560rpx;
+}
+
+/* 乐器尺寸 - 尤克里里 */
+:root {
+  --ukulele-fret-width-phone: 50rpx;
+  --ukulele-fret-width-tablet: 64rpx;
+  --ukulele-string-spacing-phone: 20rpx;
+  --ukulele-string-spacing-tablet: 28rpx;
+  --ukulele-nut-width-phone: 320rpx;
+  --ukulele-nut-width-tablet: 400rpx;
+}
+
+/* 乐器尺寸 - 架子鼓 */
+:root {
+  --drum-pad-size-phone: 120rpx;
+  --drum-pad-size-tablet: 160rpx;
+  --drum-pad-spacing-phone: 16rpx;
+  --drum-pad-spacing-tablet: 24rpx;
+}
+
+/* 乐器尺寸 - 口琴 */
+:root {
+  --harmonica-hole-width-phone: 60rpx;
+  --harmonica-hole-width-tablet: 80rpx;
+  --harmonica-hole-height-phone: 100rpx;
+  --harmonica-hole-height-tablet: 140rpx;
+}
+
+/* 乐器尺寸 - 古琴 */
+:root {
+  --guqin-length-phone: 600rpx;
+  --guqin-length-tablet: 800rpx;
+  --guqin-string-spacing-phone: 30rpx;
+  --guqin-string-spacing-tablet: 40rpx;
+  --guqin-hui-size-phone: 20rpx;
+  --guqin-hui-size-tablet: 24rpx;
+}
+
+/* 断点系统 */
+:root {
+  --breakpoint-mobile: 750rpx;
+  --breakpoint-tablet: 768rpx;
+  --breakpoint-desktop: 1024rpx;
+}
+
+/* Z-index层级 */
+:root {
+  --z-dropdown: 1000;
+  --z-sticky: 1020;
+  --z-fixed: 1030;
+  --z-modal-backdrop: 1040;
+  --z-modal: 1050;
+  --z-popover: 1060;
+  --z-tooltip: 1070;
+  --z-toast: 1080;
+}
+
+/* 游戏相关变量 */
+:root {
+  --game-animation-duration: 0.3s;
+  --combo-animation-duration: 0.5s;
+  --farm-plant-grow-time: 3s;
+  --rhythm-note-fall-time: 2s;
+}
+
+/* 学习模块变量 */
+:root {
+  --lesson-card-height: 200rpx;
+  --progress-bar-height: 8rpx;
+  --quiz-option-height: 80rpx;
+  --feedback-animation-duration: 0.4s;
+}

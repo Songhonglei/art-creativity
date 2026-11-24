@@ -1,0 +1,41 @@
+<view class="drums-page">
+  <!-- 顶部 Tab 切换 -->
+  <view class="tab-header">
+    <view class="tab-item {{currentTab === 'practice' ? 'active' : ''}}" bindtap="onTabChange" data-tab="practice">
+      <text>演奏练习</text>
+    </view>
+    <view class="tab-item {{currentTab === 'theory' ? 'active' : ''}}" bindtap="onTabChange" data-tab="theory">
+      <text>基础理论</text>
+    </view>
+  </view>
+
+  <view class="tab-content" wx:if="{{currentTab === 'practice'}}">
+    <view class="drums-container">
+      <view class="drum-set">
+        <view
+          wx:for="{{drums}}"
+          wx:key="id"
+          class="drum-item {{item.type}} {{activeDrum === item.id ? 'active' : ''}}"
+          style="top: {{item.top}}px; left: {{item.left}}px; width: {{item.width}}px; height: {{item.height}}px; background-color: {{item.color}}"
+          bindtouchstart="onHitDrum"
+          data-id="{{item.id}}"
+        >
+          <text class="drum-label">{{item.name}}</text>
+          <view class="highlight"></view>
+        </view>
+      </view>
+
+      <view class="instructions">
+        <text>点击鼓面进行演奏</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 理论学习模式 -->
+  <view class="tab-content theory-container" wx:if="{{currentTab === 'theory'}}">
+    <view class="theory-card" wx:for="{{theoryContent}}" wx:key="title">
+      <view class="theory-title">{{item.title}}</view>
+      <text class="theory-text">{{item.content}}</text>
+    </view>
+  </view>
+</view>

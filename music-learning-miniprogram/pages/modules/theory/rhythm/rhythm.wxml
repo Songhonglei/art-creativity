@@ -1,0 +1,507 @@
+<!-- 节奏训练模块 -->
+<view class="rhythm-page {{deviceClass}}">
+  <!-- 顶部导航 -->
+  <view class="header">
+    <view class="header-content">
+      <text class="module-title">🥁 节奏训练</text>
+      <text class="module-subtitle">掌握音乐节奏的律动艺术</text>
+    </view>
+
+    <!-- 进度指示器 -->
+    <view class="progress-indicator">
+      <van-steps
+        steps="{{steps}}"
+        active="{{currentStep}}"
+        direction="horizontal"
+        active-color="#07C160"
+      />
+    </view>
+  </view>
+
+  <!-- 学习内容区域 -->
+  <view class="content-area">
+    <!-- 介绍页面 -->
+    <view wx:if="{{pageType === 'introduction'}}" class="introduction-page">
+      <view class="intro-content">
+        <view class="intro-icon">🥁</view>
+
+        <view class="intro-text">
+          <text class="intro-title">欢迎学习节奏训练</text>
+          <text class="intro-description">
+            节奏是音乐的灵魂，是音乐的骨架。在这个模块中，你将学习：
+          </text>
+
+          <view class="feature-list">
+            <view class="feature-item">
+              <van-icon name="success" size="20" color="#07C160"/>
+              <text>认识音符时值与休止符</text>
+            </view>
+            <view class="feature-item">
+              <van-icon name="success" size="20" color="#07C160"/>
+              <text>掌握不同拍号的节拍</text>
+            </view>
+            <view class="feature-item">
+              <van-icon name="success" size="20" color="#07C160"/>
+              <text>练习复杂节奏模式</text>
+            </view>
+            <view class="feature-item">
+              <van-icon name="success" size="20" color="#07C160"/>
+              <text>培养内在节奏感</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="intro-preview">
+          <text class="preview-title">基础节奏概念</text>
+          <view class="rhythm-concepts">
+            <view
+              wx:for="{{learningContent.rhythmConcepts}}"
+              wx:key="*this"
+              class="concept-item"
+            >
+              <text class="concept-icon">{{item.icon}}</text>
+              <text class="concept-name">{{item.concept}}</text>
+              <text class="concept-desc">{{item.description}}</text>
+              <text class="concept-example">{{item.example}}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 练习提示 -->
+        <view class="practice-tips">
+          <text class="tips-title">💡 练习建议</text>
+          <view class="tips-grid {{deviceClass}}">
+            <view
+              wx:for="{{learningContent.practiceTips}}"
+              wx:key="*this"
+              class="tip-item"
+            >
+              <text class="tip-icon">{{item.icon}}</text>
+              <text class="tip-title">{{item.title}}</text>
+              <text class="tip-desc">{{item.description}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="intro-actions">
+        <van-button
+          type="primary"
+          size="large"
+          bindclick="onStartLearning"
+          custom-class="start-btn"
+        >
+          开始学习
+        </van-button>
+      </view>
+    </view>
+
+    <!-- 学习页面 -->
+    <view wx:if="{{pageType === 'learning'}}" class="learning-page">
+      <!-- 音符时值学习 -->
+      <view class="learning-section">
+        <view class="section-header">
+          <text class="section-title">音符时值</text>
+          <text class="section-subtitle">不同时值的音符</text>
+        </view>
+
+        <view class="note-values-grid {{deviceClass}}">
+          <view
+            wx:for="{{noteValues}}"
+            wx:key="*this"
+            class="note-value-item {{deviceClass}}"
+            style="--note-color: {{item.color}}"
+          >
+            <text class="note-symbol" style="color: {{item.color}}">{{item.symbol}}</text>
+            <text class="note-name">{{item.name}}</text>
+            <text class="note-beats">{{item.beats}}拍</text>
+            <text class="note-desc">{{item.description}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 休止符学习 -->
+      <view class="learning-section">
+        <view class="section-header">
+          <text class="section-title">休止符</text>
+          <text class="section-subtitle">音乐中的停顿</text>
+        </view>
+
+        <view class="rests-grid {{deviceClass}}">
+          <view
+            wx:for="{{rests}}"
+            wx:key="*this"
+            class="rest-item {{deviceClass}}"
+            style="--rest-color: {{item.color}}"
+          >
+            <text class="rest-symbol" style="color: {{item.color}}">{{item.symbol}}</text>
+            <text class="rest-name">{{item.name}}</text>
+            <text class="rest-beats">{{item.beats}}拍</text>
+            <text class="rest-desc">{{item.description}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 拍号学习 -->
+      <view class="learning-section">
+        <view class="section-header">
+          <text class="section-title">拍号认知</text>
+          <text class="section-subtitle">常见拍号及其特点</text>
+        </view>
+
+        <view class="time-signatures {{deviceClass}}">
+          <view
+            wx:for="{{timeSignatures}}"
+            wx:key="*this"
+            class="time-signature-item {{deviceClass}}"
+          >
+            <view class="time-signature-symbol">
+              <text class="time-num">{{item.beatsPerMeasure}}</text>
+              <view class="time-divider"></view>
+              <text class="time-den">{{item.beatValue}}</text>
+            </view>
+            <text class="time-name">{{item.name}}</text>
+            <text class="time-desc">{{item.description}}</text>
+            <text class="time-common">常见于：{{item.commonIn}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 节奏练习 -->
+      <view class="learning-section">
+        <view class="section-header">
+          <text class="section-title">节奏练习</text>
+          <text class="section-subtitle">选择节奏模式进行练习</text>
+        </view>
+
+        <view class="rhythm-patterns {{deviceClass}}">
+          <view
+            wx:for="{{rhythmPatterns}}"
+            wx:key="*this"
+            class="pattern-item {{deviceClass}} {{selectedPattern === item ? 'selected' : ''}} {{isPlaying && selectedPattern === item ? 'playing' : ''}}"
+            data-pattern="{{item}}"
+            bindtap="onSelectPattern"
+          >
+            <view class="pattern-header">
+              <text class="pattern-name">{{item.name}}</text>
+              <van-tag
+                wx:if="{{item.difficulty === 'basic'}}"
+                type="success"
+                size="medium"
+              >
+                基础
+              </van-tag>
+              <van-tag
+                wx:elif="{{item.difficulty === 'intermediate'}}"
+                type="warning"
+                size="medium"
+              >
+                中级
+              </van-tag>
+              <van-tag
+                wx:else
+                type="danger"
+                size="medium"
+              >
+                高级
+              </van-tag>
+            </view>
+
+            <view class="pattern-display">
+              <text
+                wx:for="{{item.pattern}}"
+                wx:for-item="beat"
+                wx:key="*this"
+                class="beat-symbol {{beat.type === 'rest' ? 'rest' : 'note'}} {{playbackPosition === index && isPlaying ? 'playing' : ''}}"
+              >
+                {{beat.symbol}}
+              </text>
+            </view>
+
+            <text class="pattern-desc">{{item.description}}</text>
+            <text class="pattern-tempo">速度：{{item.tempo}} BPM</text>
+          </view>
+        </view>
+
+        <!-- 播放控制 -->
+        <view class="playback-controls">
+          <van-button
+            type="primary"
+            bindclick="playPattern"
+            icon="{{isPlaying ? 'pause' : 'play'}}"
+            size="large"
+            disabled="{{!selectedPattern}}"
+          >
+            {{isPlaying ? '停止播放' : '播放节奏'}}
+          </van-button>
+        </view>
+      </view>
+
+      <!-- 节拍器 -->
+      <view class="learning-section">
+        <view class="section-header">
+          <text class="section-title">节拍器练习</text>
+          <text class="section-subtitle">使用节拍器辅助练习</text>
+        </view>
+
+        <view class="metronome-section">
+          <view class="metronome-display {{metronome.enabled ? 'active' : ''}}">
+            <view class="beat-indicators">
+              <view
+                wx:for="{{[1,2,3,4]}}"
+                wx:key="*this"
+                class="beat-indicator {{metronome.currentBeat + 1 === index ? 'active' : ''}}"
+              >
+                <text class="beat-number">{{index}}</text>
+              </view>
+            </view>
+            <text class="metronome-tempo">{{metronome.tempo}} BPM</text>
+          </view>
+
+          <view class="metronome-controls">
+            <view class="tempo-control">
+              <text class="tempo-label">速度调节</text>
+              <van-slider
+                value="{{metronome.tempo}}"
+                min="40"
+                max="200"
+                step="5"
+                bindchange="onTempoChange"
+                bar-height="6"
+              />
+              <view class="tempo-range">
+                <text class="tempo-min">40</text>
+                <text class="tempo-max">200</text>
+              </view>
+            </view>
+
+            <van-button
+              type="default"
+              bindclick="startMetronome"
+              icon="{{metronome.enabled ? 'pause' : 'play'}}"
+              size="large"
+            >
+              {{metronome.enabled ? '停止节拍器' : '启动节拍器'}}
+            </van-button>
+          </view>
+        </view>
+      </view>
+
+      <!-- 导航按钮 -->
+      <view class="navigation-buttons">
+        <van-button
+          type="default"
+          bindclick="onPrevStep"
+          size="small"
+        >
+          上一步
+        </van-button>
+        <van-button
+          type="primary"
+          bindclick="onNextStep"
+          size="small"
+        >
+          进入测验
+        </van-button>
+      </view>
+    </view>
+
+    <!-- 测验页面 -->
+    <view wx:if="{{pageType === 'quiz'}}" class="quiz-page">
+      <!-- 题目显示 -->
+      <view class="quiz-section">
+        <view class="quiz-header">
+          <text class="question-number">第 {{currentQuestionIndex + 1}} / {{questions.length}} 题</text>
+          <view class="question-progress">
+            <van-progress
+              percentage="{{((currentQuestionIndex + 1) / questions.length) * 100}}"
+              stroke-width="6"
+              color="#07C160"
+            />
+          </view>
+        </view>
+
+        <view class="question-content">
+          <text class="question-text">{{currentQuestion.question}}</text>
+
+          <!-- 听力题重播按钮 -->
+          <view wx:if="{{currentQuestion.type === 'listening'}}" class="listening-control">
+            <van-button
+              type="default"
+              bindclick="playQuizRhythm"
+              icon="volume-o"
+              size="small"
+            >
+              重听节奏
+            </van-button>
+          </view>
+
+          <!-- 节奏模式显示 -->
+          <view wx:if="{{currentQuestion.pattern}}" class="question-pattern">
+            <view class="pattern-display">
+              <text
+                wx:for="{{currentQuestion.pattern}}"
+                wx:for-item="beat"
+                wx:key="*this"
+                class="beat-symbol {{beat.type === 'rest' ? 'rest' : 'note'}}"
+              >
+                {{beat.symbol}}
+              </text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 选项 -->
+        <view class="options {{deviceClass}}">
+          <view
+            wx:for="{{currentQuestion.options}}"
+            wx:key="*this"
+            wx:for-index="index"
+            class="option {{deviceClass}} {{selectedAnswer === index ? 'selected' : ''}} {{showExplanation && index === currentQuestion.correct ? 'correct' : ''}} {{showExplanation && selectedAnswer === index && index !== currentQuestion.correct ? 'incorrect' : ''}}"
+            data-answer-index="{{index}}"
+            bindtap="onSelectAnswer"
+          >
+            <text class="option-text">{{item}}</text>
+
+            <!-- 答案标识 -->
+            <view wx:if="{{showExplanation}}" class="option-indicator">
+              <van-icon
+                wx:if="{{index === currentQuestion.correct}}"
+                name="success"
+                size="20"
+                color="#07C160"
+              />
+              <van-icon
+                wx:if="{{selectedAnswer === index && index !== currentQuestion.correct}}"
+                name="cross"
+                size="20"
+                color="#ee0a24"
+              />
+            </view>
+          </view>
+        </view>
+
+        <!-- 解释说明 -->
+        <view wx:if="{{showExplanation}}" class="explanation {{currentQuestion.correct === selectedAnswer ? 'correct' : 'incorrect'}}">
+          <view class="explanation-header">
+            <van-icon
+              name="{{currentQuestion.correct === selectedAnswer ? 'success' : 'cross'}}"
+              size="20"
+              color="{{currentQuestion.correct === selectedAnswer ? '#07C160' : '#ee0a24'}}"
+            />
+            <text class="explanation-title">
+              {{currentQuestion.correct === selectedAnswer ? '回答正确！' : '回答错误'}}
+            </text>
+          </view>
+          <text class="explanation-text">{{currentQuestion.explanation}}</text>
+        </view>
+
+        <!-- 操作按钮 -->
+        <view class="quiz-actions">
+          <van-button
+            wx:if="{{!showExplanation}}"
+            type="default"
+            disabled="{{selectedAnswer === -1}}"
+            bindclick="onSelectAnswer"
+          >
+            {{selectedAnswer === -1 ? '请选择答案' : '确认答案'}}
+          </van-button>
+
+          <van-button
+            wx:if="{{showExplanation}}"
+            type="primary"
+            bindclick="onNextQuestion"
+          >
+            {{currentQuestionIndex < questions.length - 1 ? '下一题' : '完成测验'}}
+          </van-button>
+        </view>
+      </view>
+    </view>
+
+    <!-- 结果页面 -->
+    <view wx:if="{{pageType === 'result'}}" class="result-page">
+      <view class="result-content">
+        <!-- 成绩展示 -->
+        <view class="score-display">
+          <view class="score-circle {{testResult.grade}}">
+            <text class="score-number">{{testResult.score}}</text>
+            <text class="score-text">得分</text>
+          </view>
+
+          <text class="grade-title">{{testResult.grade}}</text>
+          <text class="grade-desc">{{testResult.correct}}/{{testResult.total}} 题正确</text>
+        </view>
+
+        <!-- 统计信息 -->
+        <view class="stats-grid {{deviceClass}}">
+          <view class="stat-item">
+            <text class="stat-value">{{testResult.accuracy}}%</text>
+            <text class="stat-label">正确率</text>
+          </view>
+          <view class="stat-item">
+            <text class="stat-value">{{testResult.timeSpent}}s</text>
+            <text class="stat-label">用时</text>
+          </view>
+          <view class="stat-item">
+            <text class="stat-value">{{moduleProgress.attempts}}</text>
+            <text class="stat-label">尝试次数</text>
+          </view>
+        </view>
+
+        <!-- 详细分析 -->
+        <view class="result-details">
+          <text class="details-title">学习成果</text>
+
+          <view class="detail-item">
+            <van-icon name="success" size="16" color="#07C160"/>
+            <text>音符时值理解</text>
+          </view>
+          <view class="detail-item">
+            <van-icon name="success" size="16" color="#07C160"/>
+            <text>节奏模式识别</text>
+          </view>
+          <view class="detail-item">
+            <van-icon name="success" size="16" color="#07C160"/>
+            <text>内在节奏感培养</text>
+          </view>
+        </view>
+
+        <!-- 掌握的技能 -->
+        <view class="mastered-skills" wx:if="{{testResult.skillsMastered.length > 0}}">
+          <text class="mastered-title">已掌握技能</text>
+          <view class="mastered-list">
+            <van-tag
+              wx:for="{{testResult.skillsMastered}}"
+              wx:key="*this"
+              type="success"
+              size="medium"
+            >
+              {{item}}
+            </van-tag>
+          </view>
+        </view>
+
+        <!-- 操作按钮 -->
+        <view class="result-actions">
+          <van-button
+            type="default"
+            bindclick="onResetQuiz"
+            size="large"
+          >
+            重新测验
+          </van-button>
+          <van-button
+            type="primary"
+            bindclick="onNextStep"
+            size="large"
+          >
+            完成学习
+          </van-button>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>
+
+<!-- 底部安全区域 -->
+<view class="safe-area-bottom"></view>

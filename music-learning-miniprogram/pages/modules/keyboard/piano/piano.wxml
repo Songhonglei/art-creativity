@@ -1,0 +1,70 @@
+<view class="piano-page">
+  <!-- 顶部 Tab 切换 -->
+  <view class="tab-header">
+    <view class="tab-item {{currentTab === 'practice' ? 'active' : ''}}" bindtap="onTabChange" data-tab="practice">
+      <text>演奏练习</text>
+    </view>
+    <view class="tab-item {{currentTab === 'theory' ? 'active' : ''}}" bindtap="onTabChange" data-tab="theory">
+      <text>基础理论</text>
+    </view>
+  </view>
+
+  <!-- 演奏练习模式 -->
+  <view class="tab-content" wx:if="{{currentTab === 'practice'}}">
+    <view class="piano-container">
+      <view class="controls">
+        <view class="control-group">
+          <button class="btn-control" bindtap="changeOctave" data-delta="-1">◀ 低八度</button>
+          <text class="status-text">C{{startOctave}} - C{{startOctave + octaveCount}}</text>
+          <button class="btn-control" bindtap="changeOctave" data-delta="1">高八度 ▶</button>
+        </view>
+        <view class="control-group">
+          <text class="label-switch" bindtap="toggleLabels">{{showLabels ? '隐藏音名' : '显示音名'}}</text>
+        </view>
+      </view>
+
+      <scroll-view scroll-x class="keyboard-scroll">
+        <view class="keyboard">
+          <!-- 白键 -->
+          <block wx:for="{{keys}}" wx:key="id">
+            <view
+              wx:if="{{item.type === 'white'}}"
+              class="key white {{activeKeys.indexOf(item.fullNote) !== -1 ? 'active' : ''}}"
+              bindtouchstart="onKeyDown"
+              bindtouchend="onKeyUp"
+              data-note="{{item.fullNote}}"
+            >
+              <text wx:if="{{showLabels}}" class="key-label">{{item.note}}{{item.octave}}</text>
+            </view>
+          </block>
+
+          <!-- 黑键 (绝对定位) -->
+          <view class="black-keys-layer">
+             <block wx:for="{{keys}}" wx:key="id">
+                <view
+                  wx:if="{{item.type === 'black'}}"
+                  class="key black key-{{item.note.replace('#', 's')}} {{activeKeys.indexOf(item.fullNote) !== -1 ? 'active' : ''}}"
+                  bindtouchstart="onKeyDown"
+                  bindtouchend="onKeyUp"
+                  data-note="{{item.fullNote}}"
+                >
+                </view>
+             </block>
+          </view>
+        </view>
+      </scroll-view>
+
+      <view class="instructions">
+        <text>提示：左右滑动可查看更多琴键</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 理论学习模式 -->
+  <view class="tab-content theory-container" wx:if="{{currentTab === 'theory'}}">
+    <view class="theory-card" wx:for="{{theoryContent}}" wx:key="title">
+      <view class="theory-title">{{item.title}}</view>
+      <text class="theory-text">{{item.content}}</text>
+    </view>
+  </view>
+</view>
