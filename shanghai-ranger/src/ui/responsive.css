@@ -1106,7 +1106,7 @@
 }
 
 @media(max-width:800px),(pointer:coarse),(max-height:560px) and (min-width:600px){
-  .game-shell{--touch-joystick-size:100px}
+  .game-shell{--touch-joystick-size:100px;--shortcuts-gutter:24px}
   .game-shell .topbar,.game-shell .hud .hunter-status,.game-shell .hud .quest-tracker,.game-shell .hud .monster-status{
     display:none;
   }
@@ -1199,7 +1199,7 @@
     touch-action:manipulation;
   }
   .game-shell .quick-map-button{
-    right:calc(136px + var(--ui-safe-right));
+    right:calc(136px + var(--shortcuts-gutter) + var(--ui-safe-right));
     bottom:calc(20px + var(--ui-safe-bottom));
   }
   .game-shell .quick-map-button>span,.game-shell .shortcuts-toggle>span{margin-top:2px}
@@ -1220,21 +1220,21 @@
   .game-shell .action-dock{
     top:auto;
     left:auto;
-    right:calc(14px + var(--ui-safe-right));
+    right:calc(14px + var(--shortcuts-gutter) + var(--ui-safe-right));
     bottom:calc(18px + var(--ui-safe-bottom));
     display:grid;
     justify-items:end;
   }
   .game-shell .shortcuts-toggle{
-    right:118px;
+    right:-36px;
     bottom:68px;
     z-index:1;
   }
   .game-shell .touch-utilities{
     grid-area:1 / 1;
     position:relative;
-    width:192px;
-    height:192px;
+    width:162px;
+    height:184px;
   }
   .game-shell .hud[data-shortcuts-open=false] .touch-utilities{visibility:hidden}
   .game-shell .touch-utilities .equipment-hud{
@@ -1245,8 +1245,8 @@
   .game-shell .touch-utilities .camera-tools{
     position:absolute;
     top:auto;
-    right:148px;
-    bottom:120px;
+    right:118px;
+    bottom:68px;
     left:auto;
   }
   .game-shell .touch-utilities .quick-items{position:static}
@@ -1262,9 +1262,9 @@
   }
   .game-shell .touch-utilities .quick-item{position:absolute}
   .game-shell .touch-utilities .camera-tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
-  .game-shell .touch-utilities .quick-pet{right:100px;bottom:136px}
-  .game-shell .touch-utilities .quick-lock{right:52px;bottom:144px}
-  .game-shell .touch-utilities .quick-heal{right:4px;bottom:148px}
+  .game-shell .touch-utilities .quick-pet{right:106px;bottom:115px}
+  .game-shell .touch-utilities .quick-lock{right:60px;bottom:127px}
+  .game-shell .touch-utilities .quick-heal{right:14px;bottom:132px}
   .game-shell .touch-utilities button svg{width:18px;height:18px}
   .game-shell .touch-utilities .quick-label,.game-shell .touch-utilities .camera-tools button>span{font-size:10px!important}
   .game-shell .touch-utilities .item-count{
@@ -1342,6 +1342,9 @@
 
 @media(max-width:360px),(max-height:380px) and (orientation:landscape){
   .game-shell{--touch-joystick-size:88px}
+}
+@media(max-width:340px) and (orientation:portrait){
+  .game-shell .mobile-controls{left:calc(4px + var(--ui-safe-left))}
 }
 @media(max-width:380px) and (orientation:portrait){
   .game-shell .hud .notifications,.game-shell .hud .monster-status.battle-warning{
