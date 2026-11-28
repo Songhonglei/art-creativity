@@ -1,7 +1,7 @@
 import type { BoxCollider, CircleCollider } from './collision';
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-export const CAMERA = { distance: 8.2, minDistance: 4, maxDistance: 17, pitch: .2, minPitch: -.12, maxPitch: 1.12, radius: .28 };
+export const CAMERA = { distance: 8.2, minDistance: 4, maxDistance: 17, pitch: .2, minPitch: -.12, maxPitch: 1.12, radius: .28, minFramingDistance: 3.4 };
 export interface Position3 { x: number; y: number; z: number }
 interface Contact { id: number; x: number; y: number; type: string; button: number }
 interface GestureContact extends Contact { startX: number; startY: number; moved: boolean; multi: boolean }
@@ -128,4 +128,38 @@ export function cameraSafeFraction(from: Position3, to: Position3, boxes: BoxCol
     if (t >= fraction) break;
   }
   return Math.max(0, fraction - (fraction < 1 && length > 0 ? .02 / length : 0));
+}
+
+/** Keep the player framed when the preferred orbit runs into a wall. */
+export function frameCamera(
+  target: Position3, yaw: number, pitch: number, distance: number,
+  boxes: BoxCollider[], circles: CircleCollider[], floor: (x: number, z: number) => number,
+  previousOffset?: Position3,
+) {
+  const clip = (point: Position3) => {
+    const fraction = cameraSafeFraction(target, point, boxes, circles, floor);
+    const x = (point.x - target.x) * fraction, y = (point.y - target.y) * fraction, z = (point.z - target.z) * fraction;
+    return { position: { x: target.x + x, y: target.y + y, z: target.z + z }, distance: Math.hypot(x, y, z), obstructed: fraction < 1 };
+  };
+  let best = clip(orbitPosition(target, yaw, pitch, distance));
+  if (best.distance >= CAMERA.minFramingDistance) return best;
+
+  // Reuse the last usable angle near a corner instead of alternating between sides.
+  if (previousOffset && Math.hypot(previousOffset.x, previousOffset.y, previousOffset.z) <= distance + .5) {
+    const previous = clip({ x: target.x + previousOffset.x, y: target.y + previousOffset.y, z: target.z + previousOffset.z });
+    if (previous.distance >= CAMERA.minFramingDistance) return previous;
+    if (previous.distance > best.distance) best = previous;
+  }
+
+  const raisedPitch = Math.min(CAMERA.maxPitch, Math.max(.65, pitch + .35));
+  for (const [turn, elevation] of [
+    [0, raisedPitch], [.7, raisedPitch], [-.7, raisedPitch],
+    [1.4, raisedPitch], [-1.4, raisedPitch], [0, 1.48],
+    [Math.PI, raisedPitch], [Math.PI, pitch],
+  ]) {
+    const candidate = clip(orbitPosition(target, yaw + turn, elevation, distance));
+    if (candidate.distance >= CAMERA.minFramingDistance) return candidate;
+    if (candidate.distance > best.distance) best = candidate;
+  }
+  return best;
 }

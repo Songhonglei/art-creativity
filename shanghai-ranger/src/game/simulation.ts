@@ -109,6 +109,7 @@ export class Simulation {
   questPhase: Snapshot['questPhase'] = 'tracking'; dead = false; locked = false; paused = false; combat = false;
   saveStatus: Snapshot['saveStatus'] = 'idle';
   attackCooldown = 0; healingCooldown = 0; petCooldown = 0; notifications: Notification[] = [];
+  private dodgeCooldown = 0;
   rescueAvailable = true; rescueTime = 0; death: Snapshot['death'] = null;
   retryOrigin: Point | undefined; recoveryProtection = 0;
   petEffects: PetEffects = emptyPetEffects();
@@ -203,7 +204,7 @@ export class Simulation {
     Object.assign(this.player, point ?? CAMP, { health: this.maxHealth, stamina: 100, invulnerable: RECOVERY.protectionSeconds,
       facing: point ? Math.atan2(origin.x - point.x, origin.z - point.z) : Math.PI,
       attackTime: 0, dodgeTime: 0, knockbackTime: 0, knockbackX: 0, knockbackZ: 0, moving: false, sprinting: false, combo: 0 });
-    this.attackCooldown = this.healingCooldown = this.comboTimer = this.idleHeal = 0; this.pendingStrike = false; this.monsterHit = false;
+    this.attackCooldown = this.healingCooldown = this.dodgeCooldown = this.comboTimer = this.idleHeal = 0; this.pendingStrike = false; this.monsterHit = false;
     this.potions = Math.max(5, this.potions); this.rescueAvailable = true; this.rescueTime = 0;
     this.recoveryProtection = RECOVERY.protectionSeconds;
     for (const m of this.streetEnemies) if (m.health > 0) Object.assign(m, { action: 'idle', timer: 2, attackDone: false, chargeX: 0, chargeZ: 0 });
@@ -293,6 +294,7 @@ export class Simulation {
     this.checkpointTimer += dt;
     if (this.checkpointTimer >= 2) { this.checkpointTimer = 0; this.persist(); }
     this.attackCooldown = Math.max(0, this.attackCooldown - dt); this.healingCooldown = Math.max(0, this.healingCooldown - dt);
+    this.dodgeCooldown = Math.max(0, this.dodgeCooldown - dt);
     this.petCooldown = Math.max(0, this.petCooldown - dt * (this.weather === '晴夜' ? 1.15 : 1));
     p.attackTime = Math.max(0, p.attackTime - dt);
     if (this.pendingStrike && p.attackDuration - p.attackTime >= p.attackImpact) { this.pendingStrike = false; this.resolveStrike(); }
@@ -533,10 +535,15 @@ export class Simulation {
   }
   dodge() {
     const p = this.player;
-    if (this.paused || this.dead || this.rescueTime > 0 || p.dodgeTime > 0 || p.stamina < this.staminaCost(23)) return false;
+    if (this.paused || this.dead || this.rescueTime > 0 || p.dodgeTime > 0 || this.dodgeCooldown > 0 || p.stamina < this.staminaCost(23)) return false;
     const route = chooseDodge(p, p.facing, this.colliders, this.boxColliders);
-    if (!route) { this.notify('没有闪避空间', '左右后方都被挡住了，先挪开一步。', 'warning'); return false; }
+    if (!route) {
+      this.dodgeCooldown = DODGE.blockedRetry;
+      if (!this.notifications.some(n => n.title === '没有闪避空间')) this.notify('没有闪避空间', '左右后方都被挡住了，先挪开一步。', 'warning');
+      return false;
+    }
     p.stamina -= this.staminaCost(23); p.dodgeTime = p.dodgeDuration = Math.min(DODGE.duration, route.clearance / DODGE.speed); p.dodgeSide = route.side; p.invulnerable = Math.max(p.invulnerable, p.dodgeTime + .24); p.attackTime = 0;
+    this.dodgeCooldown = p.dodgeDuration + DODGE.recovery;
     this.pendingStrike = false; this.dodgeDirection = route;
     this.event({ type: 'dodge' }); return true;
   }
@@ -789,7 +796,7 @@ export class Simulation {
     this.monster = { x: 8, z: -12, facing: -0.85, health: 0, maxHealth: 0, action: 'idle', timer: 4, enraged: false, chargeX: 0, chargeZ: 0, attackCount: 0, kind: this.monster.kind };
     this.setMonsterForHunt(this.progress.hunts);
     this.potions = 5; this.dead = false; this.combat = false; this.mainCombat = false; this.streetEngaged = false; this.locked = false; this.questPhase = 'tracking'; this.tracked = 0;
-    this.time = 0; this.weatherTime = 0; this.weather = '晴夜'; this.attackCooldown = 0; this.healingCooldown = 0; this.petCooldown = 0; this.comboTimer = 0;
+    this.time = 0; this.weatherTime = 0; this.weather = '晴夜'; this.attackCooldown = 0; this.healingCooldown = 0; this.dodgeCooldown = 0; this.petCooldown = 0; this.comboTimer = 0;
     this.monsterHit = false; this.idleHeal = 0; this.dodgeDirection = { x: 0, z: 1 };
     this.notifications = []; this.noticeTimes.clear(); this.rescueNoticeId = null; this.resetResources();
     for (let slot = 0; slot < STREET_SLOTS; slot++) this.resetStreetEnemy(slot, true);

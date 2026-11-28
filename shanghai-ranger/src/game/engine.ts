@@ -6,7 +6,7 @@ import type { Materials } from './materials';
 import { createMonster, createHunter, createPet } from './creatures';
 import { World } from './world';
 import { resolveCircle, hasLineOfSight } from './collision';
-import { CAMERA, CameraGesture, orbitPosition, cameraSafeFraction } from './camera';
+import { CAMERA, CameraGesture, frameCamera, cameraSafeFraction } from './camera';
 import { GameAudio } from './audio';
 import { routeFootprints } from './petNavigation';
 import { PetFollower } from './petFollower';
@@ -354,19 +354,26 @@ export class Engine {
     this.hudTimer += dt; if (this.hudTimer > .1) { this.publish(); this.hudTimer = 0; }
   };
   private updateCamera(dt: number, instant = false) {
-    const p = this.simulation.player, m = this.simulation.monster;
+    const { player: p, monster: m, boxColliders, colliders } = this.simulation;
     if (this.simulation.locked && m.health > 0) this.orbit.followLock(Math.atan2(p.x - m.x, p.z - m.z), dt);
+    const previousOffset = !instant && !this.orbit.active ? {
+      x: this.camera.position.x - this.target.x, y: this.camera.position.y - this.target.y, z: this.camera.position.z - this.target.z,
+    } : undefined;
     const y = groundHeight(p.x, p.z);
     this.target.set(p.x, y + 1.55, p.z);
-    const position = orbitPosition(this.target, this.yaw, this.pitch, this.cameraDistance + (p.sprinting ? .45 : 0));
+    const frame = frameCamera(this.target, this.yaw, this.pitch, this.cameraDistance + (p.sprinting ? .45 : 0),
+      boxColliders, colliders, groundHeight, previousOffset);
+    const { position } = frame;
     this.desiredCamera.set(position.x, position.y, position.z);
-    const fraction = cameraSafeFraction(this.target, this.desiredCamera, this.simulation.boxColliders, this.simulation.colliders, groundHeight);
-    this.desiredCamera.lerp(this.target, 1 - fraction);
-    const blend = instant || fraction < 1 ? 1 : 1 - Math.exp(-dt * 7);
+    const blend = instant || frame.obstructed ? 1 : 1 - Math.exp(-dt * 7);
     this.camera.position.lerp(this.desiredCamera, blend);
     if (!this.settings.reducedMotion && !this.systemReducedMotion.matches && this.shake > 0) { this.camera.position.x += (Math.random() - .5) * this.shake; this.camera.position.y += (Math.random() - .5) * this.shake; }
-    const safe = cameraSafeFraction(this.target, this.camera.position, this.simulation.boxColliders, this.simulation.colliders, groundHeight);
+    const safe = cameraSafeFraction(this.target, this.camera.position, boxColliders, colliders, groundHeight);
     this.camera.position.lerp(this.target, 1 - safe);
+    if (this.camera.position.distanceTo(this.target) < CAMERA.minFramingDistance && frame.distance >= CAMERA.minFramingDistance) {
+      this.camera.position.copy(this.desiredCamera);
+    }
+    this.hunter.root.visible = this.camera.position.distanceToSquared(this.target) >= 2 ** 2;
     this.shake = Math.max(0, this.shake - dt * .5);
     this.camera.lookAt(this.target);
   }

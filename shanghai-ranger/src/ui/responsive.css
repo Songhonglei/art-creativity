@@ -1179,21 +1179,20 @@
     right:calc(14px + var(--ui-safe-right));
     bottom:calc(18px + var(--ui-safe-bottom));
     display:grid;
-    grid-gap:8px;
     justify-items:end;
   }
   .game-shell .touch-utilities{
+    grid-area:1 / 1;
     position:relative;
-    --quick-arc-rise:24px;
     width:194px;
-    height:calc(44px + var(--quick-arc-rise));
+    height:198px;
   }
   .game-shell .touch-utilities .equipment-hud{
     position:static;
     width:auto;
     transform:none;
   }
-  .game-shell .touch-utilities .camera-tools{position:absolute;top:auto;right:auto;bottom:0;left:0}
+  .game-shell .touch-utilities .camera-tools{position:absolute;top:auto;right:150px;bottom:70px;left:auto}
   .game-shell .touch-utilities .quick-items{position:static}
   .game-shell .touch-utilities .quick-item,.game-shell .touch-utilities .camera-tools button{
     width:44px;
@@ -1207,9 +1206,9 @@
   }
   .game-shell .touch-utilities .quick-item{position:absolute}
   .game-shell .touch-utilities .camera-tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
-  .game-shell .touch-utilities .quick-pet{left:50px;bottom:var(--quick-arc-rise)}
-  .game-shell .touch-utilities .quick-lock{right:50px;bottom:var(--quick-arc-rise)}
-  .game-shell .touch-utilities .quick-heal{right:0;bottom:0}
+  .game-shell .touch-utilities .quick-pet{right:112px;bottom:126px}
+  .game-shell .touch-utilities .quick-lock{right:62px;bottom:146px}
+  .game-shell .touch-utilities .quick-heal{right:7px;bottom:154px}
   .game-shell .touch-utilities button svg{width:18px;height:18px}
   .game-shell .touch-utilities .quick-label,.game-shell .touch-utilities .camera-tools button>span{font-size:10px!important}
   .game-shell .touch-utilities .item-count{
@@ -1224,6 +1223,8 @@
   }
   .game-shell .touch-utilities .quick-item.selected::after{display:none}
   .game-shell .action-dock>.touch-actions{
+    grid-area:1 / 1;
+    align-self:end;
     display:grid;
     grid-template-columns:56px 66px;
     grid-template-rows:54px 66px;
@@ -1278,4 +1279,5 @@
 }
 @media(max-width:360px){
   .game-shell:not(.is-welcome) .touch-nav button>span{display:none}
+  .game-shell .touch-utilities .camera-tools{right:132px}
 }

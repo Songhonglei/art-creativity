@@ -18,7 +18,7 @@ export function chooseDodge(position: Point, facing: number, circles: CircleColl
     return { x, z, side, clearance };
   });
   const best = Math.max(...routes.map(r => r.clearance));
-  const candidates = routes.filter(r => r.clearance >= .85 && r.clearance >= best * .7);
+  const candidates = routes.filter(r => r.clearance >= DODGE.minClearance && r.clearance >= best * .7);
   if (!candidates.length) return null;
   const total = candidates.reduce((n, r) => n + r.clearance ** 2, 0);
   let roll = Math.max(0, Math.min(.999999, random())) * total;

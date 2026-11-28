@@ -50,7 +50,7 @@ export function attackPose(weapon: Weapon, heavy: boolean, combo: number, elapse
   return pose;
 }
 
-export const DODGE = { duration: .36, distance: 3.25, speed: 3.25 / .36 };
+export const DODGE = { duration: .36, distance: 3.25, speed: 3.25 / .36, minClearance: 1.2, recovery: .16, blockedRetry: .3 };
 export function dodgePose(remaining: number, side: number, duration = DODGE.duration) {
   const pulse = Math.sin(Math.max(0, Math.min(1, 1 - remaining / duration)) * Math.PI);
   return { lean: .14 * pulse, roll: -.16 * side * pulse, crouch: -.16 * pulse, stride: .55 * pulse };

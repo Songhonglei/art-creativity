@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAMERA, CameraGesture, cameraSafeFraction, orbitPosition } from './camera';
+import { CAMERA, CameraGesture, cameraSafeFraction, frameCamera, orbitPosition } from './camera';
 import { rotatedBoxBounds } from './collision';
 
 const touch = (id: number, x = 100, y = 100) => ({ id, x, y, type: 'touch', button: 0 });
@@ -104,6 +104,19 @@ describe('球面轨道与三维遮挡', () => {
     const desired = { x: 0, y: 2, z: 10 };
     expect(cameraSafeFraction(origin, desired, [wall], [], floor) * 10).toBeLessThan(.75);
     expect(cameraSafeFraction(origin, { ...desired, z: -10 }, [wall], [], floor)).toBe(1);
+  });
+  it('墙把首选轨道挤到角色身上时选用安全视角，离墙后恢复首选轨道', () => {
+    const wall = { x: 0, z: 2, halfWidth: 3, halfDepth: 1, minY: 0, maxY: 5 };
+    expect(cameraSafeFraction(origin, orbitPosition(origin, 0, .2, 8.2), [wall], [], floor) * 8.2).toBeLessThan(1);
+    const frame = frameCamera(origin, 0, .2, 8.2, [wall], [], floor);
+    expect(frame.distance).toBeGreaterThanOrEqual(CAMERA.minFramingDistance);
+    expect(cameraSafeFraction(origin, frame.position, [wall], [], floor)).toBe(1);
+    const target = { ...origin, x: .1 };
+    const previousOffset = { x: frame.position.x - origin.x, y: frame.position.y - origin.y, z: frame.position.z - origin.z };
+    const next = frameCamera(target, 0, .2, 8.2, [wall], [], floor, previousOffset);
+    expect(next.position.x - target.x).toBeCloseTo(previousOffset.x);
+    expect(next.position.y - target.y).toBeCloseTo(previousOffset.y);
+    expect(frameCamera(target, 0, .2, 8.2, [], [], floor, previousOffset).position).toEqual(orbitPosition(target, 0, .2, 8.2));
   });
   it('低矮柜台上方可通过，低角度则被同一个柜台挡住', () => {
     const counter = { x: 0, z: 3, halfWidth: 1.7, halfDepth: .7, minY: 0, maxY: 1.5 };
