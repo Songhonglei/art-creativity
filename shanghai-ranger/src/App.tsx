@@ -16,7 +16,7 @@ import type { GameStorage, MiniToolHost } from './game/storage';
 import { version as APP_VERSION } from '../package.json';
 import { RecoveryEffects, useDeathFeedback } from './components/RecoveryEffects';
 import { RECOVERY, availableRecoveryUpgrade } from './game/recovery';
-import { useContainerInsets } from './ui/useContainerInsets';
+import { TOUCH_HUD_WIDTH, useContainerInsets } from './ui/useContainerInsets';
 
 export type ModalName = 'map' | 'guide' | 'forge' | 'settings' | 'help' | 'pets' | 'wardrobe' | 'menu' | 'status';
 const DEFAULT_SETTINGS: Settings = { autoQuality: true, sound: false, volume: .45, soundscape: 'neon', quality: 'balanced', sensitivity: 1, reducedMotion: false, enemyHealthBars: true };
@@ -124,12 +124,14 @@ export default function App() {
   const upgradeReady = (snapshot.progress.level < HERO_MAX_LEVEL && snapshot.progress.parts >= upgradeCost.parts && snapshot.progress.cash >= upgradeCost.cash) || availableRecoveryUpgrade(snapshot.progress) === 'weapon';
   const currentTarget = ROSTER[snapshot.hunt % ROSTER.length];
   return <main className={`game-shell ${host ? 'in-minitool' : ''} ${ready ? 'is-ready' : ''} ${welcome ? 'is-welcome' : ''} ${error ? 'has-error' : ''} ${settings.reducedMotion ? 'reduced-motion' : ''} ${snapshot.dead ? 'is-fallen' : ''} ${reviving ? 'is-reviving' : ''}`}
-    style={insets ? {
-      '--ui-safe-top': `${insets.top}px`,
-      '--host-safe-left': insets.left ? `${insets.left}px` : undefined,
-      '--host-safe-right': insets.right ? `${insets.right}px` : undefined,
-      '--host-safe-bottom': insets.bottom ? `${insets.bottom}px` : undefined,
-    } as CSSProperties : undefined}>
+    style={{
+      '--touch-hud-width': `${TOUCH_HUD_WIDTH}px`,
+      '--ui-safe-top': insets ? `${insets.top}px` : undefined,
+      '--host-hud-top': insets ? `${insets.hudTop}px` : undefined,
+      '--host-safe-left': insets?.left ? `${insets.left}px` : undefined,
+      '--host-safe-right': insets?.right ? `${insets.right}px` : undefined,
+      '--host-safe-bottom': insets?.bottom ? `${insets.bottom}px` : undefined,
+    } as CSSProperties}>
     <div className="scene-container" ref={sceneRef} />
     <div className="cinematic-shade" />
     <header className="topbar" inert={snapshot.dead || reviving || Boolean(error)}>
@@ -146,10 +148,10 @@ export default function App() {
     {ready && !error && !result && !reviving && <div className="touch-header" inert={Boolean(modal)} aria-hidden={Boolean(modal)}>
       {!welcome && <div className="touch-vitals" role="group" aria-label="侠客状态"><HunterVitals s={snapshot} /></div>}
       <nav className="touch-nav" aria-label="夜巡入口">
-        <button type="button" aria-label="菜单" aria-haspopup="dialog" onClick={() => open('menu')}><List size={18} /><span>菜单</span></button>
-        {!welcome && <button type="button" aria-label="状态" aria-haspopup="dialog" onClick={() => open('status')}><Heart size={17} /><span>状态</span></button>}
+        <button type="button" aria-label="菜单" title="菜单" aria-haspopup="dialog" onClick={() => open('menu')}><List size={20} /></button>
+        {!welcome && <button type="button" aria-label="状态" title="状态" aria-haspopup="dialog" onClick={() => open('status')}><Heart size={20} /></button>}
         <button type="button" className="touch-sound" role="switch" aria-label="游戏声音" aria-checked={settings.sound} title={settings.sound ? '关闭声音' : '开启声音'} onClick={toggleSound}>
-          {settings.sound ? <SpeakerHigh size={19} /> : <SpeakerSlash size={19} />}
+          {settings.sound ? <SpeakerHigh size={20} /> : <SpeakerSlash size={20} />}
         </button>
       </nav>
     </div>}
