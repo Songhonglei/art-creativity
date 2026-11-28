@@ -531,7 +531,7 @@
   border-color:var(--gold);
   color:var(--gold)
 }
-.game-shell .nightwatch-notes>span{
+.game-shell .nightwatch-briefing>span{
   font-size:12px;
   color:var(--gold)
 }

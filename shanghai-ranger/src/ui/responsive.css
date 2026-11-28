@@ -405,7 +405,7 @@
   font-size:24px;
   margin:8px 0
 }
-.game-shell .nightwatch-notes>p:first-of-type{
+.game-shell .nightwatch-briefing>p{
   font-size:14px;
   margin:8px 0
 }
@@ -724,7 +724,7 @@
 .game-shell .nightwatch-start h1 br{
   display:block
 }
-.game-shell .nightwatch-notes>span,.game-shell .nightwatch-notes>p:first-of-type{
+.game-shell .nightwatch-briefing>span,.game-shell .nightwatch-briefing>p{
   display:none
 }
 .game-shell .nightwatch-start h2{
@@ -957,7 +957,7 @@
   }
 }
 
-@media(max-width:600px) and (orientation:portrait), (max-height:380px) and (min-width:600px) and (orientation:landscape){
+@media(max-width:600px) and (orientation:portrait), (max-height:430px) and (min-width:600px) and (orientation:landscape){
   .game-shell .hunter-status{
     width:166px;
     max-width:48vw;
@@ -975,6 +975,9 @@
   .game-shell .vital-line>span{font-size:10px;white-space:nowrap}
   .game-shell .companion-status{display:none}
   .game-shell .save-indicator{margin-top:2px}
+}
+
+@media(max-width:600px) and (orientation:portrait), (max-height:380px) and (min-width:600px) and (orientation:landscape){
   .game-shell .quick-items{gap:6px}
   .game-shell .quick-item{width:44px;min-width:44px;height:48px;min-height:48px;padding:3px}
   .game-shell .quick-item svg{width:18px;height:18px}
@@ -982,7 +985,32 @@
 
 @media(max-width:600px) and (orientation:portrait){
   .game-shell .topbar{height:calc(100px + var(--ui-safe-top))}
-  .game-shell .nightwatch-start{top:calc(110px + var(--ui-safe-top))}
+  .game-shell .nightwatch-start{
+    top:calc(110px + var(--ui-safe-top));
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+  .game-shell .nightwatch-page{flex:none}
+  .game-shell .nightwatch-notes{
+    display:flex;
+    flex:1;
+    flex-direction:column;
+    min-height:0;
+    padding:0 0 12px;
+  }
+  .game-shell .nightwatch-briefing{
+    flex:1;
+    min-height:0;
+    overflow-y:auto;
+    padding:16px 20px 12px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .game-shell .nightwatch-notes>.primary-button{
+    flex:none;
+    width:calc(100% - 40px);
+    margin:8px 20px 0;
+  }
   .game-shell .hunter-status{top:calc(108px + var(--ui-safe-top))}
   .game-shell .quest-tracker{
     top:calc(200px + var(--ui-safe-top));

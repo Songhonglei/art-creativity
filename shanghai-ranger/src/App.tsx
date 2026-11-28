@@ -144,14 +144,16 @@ export default function App() {
         <div className="nightwatch-seal">夜巡<br />档</div>
       </div>
       <div className="nightwatch-notes">
-        <span>街坊委托 · 今晚的目标</span>
-        <h2>准备夜巡</h2>
-        <p>循着线索制伏祸害，带上你的伙伴出发。</p>
-        <div className="target-card"><PawPrint size={15} /><span>{snapshot.questDistrict} · {snapshot.monsterElite ? '精英夜' : '街坊委托'}<strong>{currentTarget.title} · 悬赏 {snapshot.questReward} 元</strong></span></div>
-        <div className="gender-select" role="radiogroup" aria-label="选择主角性别"><span className="selection-label">主角外观</span><div className="gender-picker">{(['male', 'female'] as Gender[]).map(value => <button key={value} role="radio" aria-checked={gender === value} disabled={!engineRef.current?.simulation.canChangeAppearance && value !== snapshot.progress.gender} className={gender === value ? 'active' : ''} onClick={() => setGender(value)}><HeroPortrait skin={snapshot.progress.skin} gender={value}/><span>{value === 'male' ? '男' : '女'}</span>{gender === value && <Check size={17}/>}</button>)}</div></div>
-        <div className="pet-select" role="radiogroup" aria-label="选择你的江湖宠物">
-          <span className="pet-select-label"><PawPrint size={13} />选一只宠物陪你夜巡</span>
-          <div className="pet-picker">{PETS.map(p => <button key={p.id} role="radio" disabled={snapshot.combat && p.id !== snapshot.progress.pet} aria-checked={pet === p.id} className={pet === p.id ? 'active' : ''} onClick={() => setPet(p.id)}><span className={`pet-face pet-${p.id}`} /><span>{p.name}</span><small>{p.desc}</small></button>)}</div>
+        <div className="nightwatch-briefing">
+          <span>街坊委托 · 今晚的目标</span>
+          <h2>准备夜巡</h2>
+          <p>循着线索制伏祸害，带上你的伙伴出发。</p>
+          <div className="target-card"><PawPrint size={15} /><span>{snapshot.questDistrict} · {snapshot.monsterElite ? '精英夜' : '街坊委托'}<strong>{currentTarget.title} · 悬赏 {snapshot.questReward} 元</strong></span></div>
+          <div className="gender-select" role="radiogroup" aria-label="选择主角性别"><span className="selection-label">主角外观</span><div className="gender-picker">{(['male', 'female'] as Gender[]).map(value => <button key={value} role="radio" aria-checked={gender === value} disabled={!engineRef.current?.simulation.canChangeAppearance && value !== snapshot.progress.gender} className={gender === value ? 'active' : ''} onClick={() => setGender(value)}><HeroPortrait skin={snapshot.progress.skin} gender={value}/><span>{value === 'male' ? '男' : '女'}</span>{gender === value && <Check size={17}/>}</button>)}</div></div>
+          <div className="pet-select" role="radiogroup" aria-label="选择你的江湖宠物">
+            <span className="pet-select-label"><PawPrint size={13} />选一只宠物陪你夜巡</span>
+            <div className="pet-picker">{PETS.map(p => <button key={p.id} role="radio" disabled={snapshot.combat && p.id !== snapshot.progress.pet} aria-checked={pet === p.id} className={pet === p.id ? 'active' : ''} onClick={() => setPet(p.id)}><span className={`pet-face pet-${p.id}`} /><span>{p.name}</span><small>{p.desc}</small></button>)}</div>
+          </div>
         </div>
         <button className="primary-button" onClick={() => { if (engineRef.current && gender !== engineRef.current.simulation.progress.gender) engineRef.current.setGender(gender); if (engineRef.current && pet !== engineRef.current.simulation.progress.pet) engineRef.current.setPet(pet); setWelcome(false); engineRef.current?.audio.unlock(); }}>{snapshot.time > 0 || snapshot.tracked > 0 ? '继续夜巡' : '开始夜巡'} <ArrowRight size={18} /></button>
         <p className="nightwatch-controls">WASD 移动 · J 攻击 · 空格 闪避 · E 交互 · C 宠物技</p>
