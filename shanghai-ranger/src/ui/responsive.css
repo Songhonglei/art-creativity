@@ -1035,3 +1035,187 @@
   .game-shell .touch-joystick{width:96px;min-width:96px;height:96px;flex-basis:96px}
 }
 .game-shell .minimap-button .world-map>text{font-size:26px}
+
+.game-shell .touch-header{display:none}
+.game-shell .action-dock>.touch-actions{display:none}
+.game-shell .action-dock{
+  position:absolute;
+  top:0;
+  right:0;
+  bottom:0;
+  left:0;
+  pointer-events:none;
+}
+.game-shell .modal-menu{max-width:460px}
+.game-shell .modal-status{max-width:640px}
+.game-shell .touch-menu-list,.game-shell .status-content{
+  display:grid;
+  grid-gap:10px;
+  padding:14px;
+}
+.game-shell .touch-menu-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+.game-shell .touch-menu-list button{
+  display:flex;
+  align-items:center;
+  min-height:48px;
+  padding:8px 10px;
+  border:1px solid #d7b56d55;
+  border-radius:5px;
+  background:#182b37;
+  text-align:left;
+}
+.game-shell .touch-menu-list button svg{flex:none;margin-right:8px;color:var(--gold)}
+.game-shell .touch-menu-list button small{margin-left:auto;color:var(--gold)}
+.game-shell .status-content>section{
+  position:static;
+  width:auto;
+  max-width:none;
+  padding:10px 12px;
+  border:1px solid #d7b56d45;
+  border-radius:4px;
+  background:#182b37;
+}
+.game-shell .status-content .hunter-status,.game-shell .status-content .companion-status{display:flex}
+.game-shell .status-content .weather-widget,.game-shell .status-content .quest-tracker{display:block}
+.game-shell .status-content .vital{flex:1;min-width:0}
+.game-shell .status-content .vital-line>span{flex:none}
+.game-shell .status-content .quest-steps{width:auto;margin-top:6px}
+.game-shell .status-content .quest-steps>div{display:flex}
+.game-shell .status-content .quest-tracker .quest-details{display:inline-flex}
+.game-shell .status-content .next-expedition{display:none}
+.game-shell .status-content .quest-tracker h1,.game-shell .status-content .quest-subtitle,.game-shell .status-content .weather-meta,.game-shell .status-content .weather-timeline{display:none}
+@media(min-width:660px){
+  .game-shell .status-content{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .game-shell .status-content .quest-tracker{grid-column:1 / -1}
+  .game-shell .status-content .quest-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+@media(max-width:800px),(pointer:coarse),(max-height:560px) and (min-width:600px){
+  .game-shell .topbar,.game-shell .hud .hunter-status,.game-shell .hud .quest-tracker,.game-shell .hud .monster-status{
+    display:none;
+  }
+  .game-shell .touch-header{
+    position:absolute;
+    display:flex;
+    z-index:5;
+    top:calc(8px + var(--ui-safe-top));
+    left:calc(12px + var(--ui-safe-left));
+  }
+  .game-shell .touch-header button{
+    display:flex;
+    align-items:center;
+    padding:0 9px;
+    border:1px solid #d7b56d60;
+    border-radius:6px;
+    background:rgba(17,29,42,.83);
+    font-size:13px;
+  }
+  .game-shell .touch-header button svg{margin-right:5px;color:var(--gold)}
+  .game-shell .touch-header button+button{margin-left:8px}
+  .game-shell .nightwatch-start{top:calc(62px + var(--ui-safe-top))}
+  .game-shell>.save-warning{top:calc(58px + var(--ui-safe-top))}
+  .game-shell .modal-menu .modal-header,.game-shell .modal-status .modal-header{
+    padding:8px 14px;
+    min-height:58px;
+  }
+
+  .game-shell .mobile-controls{
+    right:auto;
+    left:calc(16px + var(--ui-safe-left));
+    bottom:calc(18px + var(--ui-safe-bottom));
+  }
+  .game-shell .touch-joystick{
+    width:100px;
+    min-width:100px;
+    height:100px;
+    flex-basis:100px;
+    background:rgba(17,35,43,.64);
+    touch-action:none;
+  }
+  .game-shell .touch-joystick small{display:none}
+
+  .game-shell .action-dock{
+    top:auto;
+    left:auto;
+    right:calc(14px + var(--ui-safe-right));
+    bottom:calc(18px + var(--ui-safe-bottom));
+    display:grid;
+    grid-gap:10px;
+    justify-items:end;
+  }
+  .game-shell .touch-utilities{display:flex;align-items:center}
+  .game-shell .touch-utilities .camera-tools,.game-shell .touch-utilities .equipment-hud{
+    position:static;
+    width:auto;
+    transform:none;
+  }
+  .game-shell .touch-utilities .camera-tools{margin-right:6px}
+  .game-shell .touch-utilities .quick-items{display:grid;grid-auto-flow:column;grid-gap:6px}
+  .game-shell .touch-utilities .quick-item,.game-shell .touch-utilities .camera-tools button{
+    width:44px;
+    height:44px;
+    min-width:44px;
+    min-height:44px;
+    padding:2px;
+    margin-left:0;
+    border-radius:8px;
+    box-shadow:none;
+  }
+  .game-shell .touch-utilities .camera-tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+  .game-shell .touch-utilities button svg{width:18px;height:18px}
+  .game-shell .touch-utilities .quick-label,.game-shell .touch-utilities .camera-tools button>span{font-size:10px!important}
+  .game-shell .touch-utilities .item-count{font-size:10px;top:0;right:0}
+  .game-shell .touch-utilities .quick-heal{order:1}
+  .game-shell .action-dock>.touch-actions{
+    display:grid;
+    grid-template-columns:56px 66px;
+    grid-template-rows:54px 66px;
+    grid-gap:6px 9px;
+    align-items:end;
+    justify-items:center;
+  }
+  .game-shell .touch-actions>button{
+    width:52px;
+    height:52px;
+    min-width:52px;
+    min-height:52px;
+    margin:0;
+    background:rgba(23,45,64,.82);
+    touch-action:none;
+  }
+  .game-shell .touch-actions button.primary-action{width:66px;height:66px}
+  .game-shell .touch-actions button[aria-label=闪避]{width:56px;height:56px}
+  .game-shell .touch-actions button[aria-label=重击]{justify-self:start}
+  .game-shell .touch-actions .touch-interact{justify-self:end}
+
+  .game-shell .hud .notifications{
+    top:auto;
+    left:calc(12px + var(--ui-safe-left));
+    right:auto;
+    bottom:calc(128px + var(--ui-safe-bottom));
+    width:130px;
+    transform:none;
+  }
+  .game-shell .hud .notice{padding:6px 8px}
+  .game-shell .hud .notice:not(:last-child),.game-shell .hud .notice p,.game-shell .hud .notice-icon{display:none}
+  .game-shell .hud .monster-status.battle-warning{
+    display:block;
+    top:auto;
+    left:calc(12px + var(--ui-safe-left));
+    bottom:calc(128px + var(--ui-safe-bottom));
+    width:auto;
+    max-width:140px;
+    transform:none;
+    padding:4px 8px;
+  }
+  .game-shell .hud .monster-status.battle-warning>div,.game-shell .hud .battle-warning~.notifications{display:none}
+  .game-shell .hud .monster-status.battle-warning>p{margin:0;font-size:12px}
+  .game-shell .hud .pet-buff-status{bottom:calc(200px + var(--ui-safe-bottom))}
+  .game-shell .hud .pet-rescue-toast{bottom:calc(200px + var(--ui-safe-bottom))}
+}
+
+@media(max-width:360px),(max-height:380px) and (orientation:landscape){
+  .game-shell .touch-joystick{width:88px;height:88px;min-width:88px;flex-basis:88px}
+  .game-shell .action-dock>.touch-actions{grid-template-columns:52px 60px;grid-template-rows:52px 60px}
+  .game-shell .touch-actions button.primary-action{width:60px;height:60px}
+}

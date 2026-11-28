@@ -2,9 +2,9 @@ import { Wardrobe } from './Wardrobe';
 import { ActionIcon } from './ActionIcon';
 import { HERO_MAX_LEVEL, heroUpgradeCost, heroUpgradeReward } from '../game/heroProgress';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, BookOpen, Check, Coins, Compass, Crosshair, Diamond, GearSix, Hammer, Heart, LockSimple, MapPin, MoonStars, PawPrint, Shield, SpeakerHigh, Star, Sword, TShirt, Umbrella, Wrench, Wind, CloudFog, CloudRain, WarningCircle, X } from '@phosphor-icons/react';
+import { ArrowRight, BookOpen, Check, Coins, Compass, Crosshair, Diamond, GearSix, Hammer, Heart, List, LockSimple, MapPin, MapTrifold, MoonStars, PawPrint, Question, Shield, SpeakerHigh, Star, Sword, TShirt, Umbrella, Wrench, Wind, CloudFog, CloudRain, WarningCircle, X } from '@phosphor-icons/react';
 import { Emblem, MonsterGlyph, WeaponArt } from './Emblem';
-import { Key } from './Hud';
+import { Key, StatusContent } from './Hud';
 import { WorldMap } from './WorldMap';
 import { PetContent } from './PetContent';
 import { ROSTER, WEAPONS, monsterBehavior, weaponUnlocked } from '../game/simulation';
@@ -14,9 +14,18 @@ import type { Engine } from '../game/engine';
 import type { ModalName } from '../App';
 import { availableRecoveryUpgrade, recoveryHint } from '../game/recovery';
 
-type Props = { saveWarning?: ReactNode; modal: ModalName; s: Snapshot; engine: Engine | null; settings: Settings; setSettings: (s: Settings) => void; close: () => void; open: (m: ModalName) => void; retry?: () => void };
+type Props = { saveWarning?: ReactNode; modal: ModalName; s: Snapshot; engine: Engine | null; settings: Settings; setSettings: (s: Settings) => void; close: () => void; open: (m: ModalName) => void; retry?: () => void; upgradeReady: boolean };
 
-export function Modal({ modal, s, engine, settings, setSettings, close, open, saveWarning, retry }: Props) {
+const menuItems = [
+  { modal: 'map', label: '街区地图', icon: MapTrifold },
+  { modal: 'guide', label: '夜巡手册', icon: BookOpen },
+  { modal: 'forge', label: '强化所', icon: Wrench },
+  { modal: 'pets', label: '江湖宠物', icon: PawPrint },
+  { modal: 'settings', label: '设置', icon: GearSix },
+  { modal: 'help', label: '玩法说明', icon: Question },
+] as const;
+
+export function Modal({ modal, s, engine, settings, setSettings, close, open, saveWarning, retry, upgradeReady }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -34,12 +43,12 @@ export function Modal({ modal, s, engine, settings, setSettings, close, open, sa
     };
     document.addEventListener('keydown', trap); return () => { document.removeEventListener('keydown', trap); previous?.focus(); };
   }, [modal]);
-  const titles = { map: '街区一览', guide: '夜巡手册', forge: '侠客强化所', wardrobe: '侠客衣橱', settings: '夜巡设置', help: '夜行指南', pets: '江湖宠物' };
-  const labels = { map: '上海街区地图', guide: '街坊委托', forge: '强化所', wardrobe: '试穿与换装', settings: '夜巡设置', help: '侠客手册', pets: '伙伴成长' };
-  const icons = { map: Compass, guide: BookOpen, forge: Wrench, wardrobe: TShirt, settings: GearSix, help: Sword, pets: PawPrint }; const Icon = icons[modal];
+  const titles = { map: '街区一览', guide: '夜巡手册', forge: '侠客强化所', wardrobe: '侠客衣橱', settings: '夜巡设置', help: '夜行指南', pets: '江湖宠物', menu: '夜巡菜单', status: '夜巡状态' };
+  const labels = { map: '上海街区地图', guide: '街坊委托', forge: '强化所', wardrobe: '试穿与换装', settings: '夜巡设置', help: '侠客手册', pets: '伙伴成长', menu: '', status: '' };
+  const icons = { map: Compass, guide: BookOpen, forge: Wrench, wardrobe: TShirt, settings: GearSix, help: Sword, pets: PawPrint, menu: List, status: Heart }; const Icon = icons[modal];
   return <div className="modal-backdrop" onPointerDown={e => { if (e.target === e.currentTarget) close(); }}>
     <div className={`modal-panel modal-${modal}`} role="dialog" aria-modal="true" aria-labelledby="modal-title" tabIndex={-1} ref={ref}>
-      <div className="modal-header"><div><span className="eyebrow gold"><Icon size={14} />{labels[modal]}</span><h2 id="modal-title">{titles[modal]}</h2></div><button className="close-button" onClick={close} aria-label="关闭菜单"><X size={20} /><Key>ESC</Key></button></div>
+      <div className="modal-header"><div>{labels[modal] && <span className="eyebrow gold"><Icon size={14} />{labels[modal]}</span>}<h2 id="modal-title">{titles[modal]}</h2></div><button className="close-button" onClick={close} aria-label="关闭菜单"><X size={20} /><Key>ESC</Key></button></div>
       <div className="modal-scroll">
         {saveWarning}
         {modal === 'map' && <MapContent s={s} engine={engine} close={close} />}
@@ -48,6 +57,10 @@ export function Modal({ modal, s, engine, settings, setSettings, close, open, sa
         {modal === 'settings' && <SettingsContent settings={settings} setSettings={setSettings} open={open} engine={engine} s={s} />}
         {modal === 'help' && <HelpContent />}
         {modal === 'pets' && <PetContent s={s} engine={engine} />}
+        {modal === 'menu' && <div className="touch-menu-list">{menuItems.map(({ modal: target, label, icon: ItemIcon }) =>
+          <button key={target} type="button" onClick={() => open(target)}><ItemIcon size={20} />{label}{target === 'forge' && upgradeReady && <small>可强化</small>}</button>
+        )}</div>}
+        {modal === 'status' && <StatusContent s={s} engine={engine} open={open} />}
         <div className="modal-footer"><span><span className="tiny-dot" />夜巡已暂停</span>{s.dead ? <button className="primary-button recovery-forge-retry" onClick={retry}>再试一次<ArrowRight size={16}/></button> : s.questPhase === 'complete' ? <button className="text-button" onClick={() => { engine?.reset(); close(); }}>下一轮夜巡 <ArrowRight size={13} /></button> : <span>上海 · 夜色街区 <Diamond size={8} /></span>}</div>
       </div>
     </div>

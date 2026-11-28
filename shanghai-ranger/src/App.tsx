@@ -2,7 +2,7 @@ import { HERO_MAX_LEVEL, heroUpgradeCost } from './game/heroProgress';
 import { HeroPortrait } from './components/HeroPortrait';
 import { Check } from '@phosphor-icons/react';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ArrowRight, BookOpen, Compass, GearSix, MapTrifold, PawPrint, Question, SpeakerHigh, SpeakerSlash, Wrench } from '@phosphor-icons/react';
+import { ArrowRight, BookOpen, Compass, GearSix, Heart, List, MapTrifold, PawPrint, Question, SpeakerHigh, SpeakerSlash, Wrench } from '@phosphor-icons/react';
 import { Engine } from './game/engine';
 import type { Shortcut } from './game/engine';
 import { Simulation, PETS, ROSTER } from './game/simulation';
@@ -18,7 +18,7 @@ import { RecoveryEffects, useDeathFeedback } from './components/RecoveryEffects'
 import { RECOVERY, availableRecoveryUpgrade } from './game/recovery';
 import { useContainerTop } from './ui/useContainerTop';
 
-export type ModalName = 'map' | 'guide' | 'forge' | 'settings' | 'help' | 'pets' | 'wardrobe';
+export type ModalName = 'map' | 'guide' | 'forge' | 'settings' | 'help' | 'pets' | 'wardrobe' | 'menu' | 'status';
 const DEFAULT_SETTINGS: Settings = { autoQuality: true, sound: false, volume: .45, soundscape: 'neon', quality: 'balanced', sensitivity: 1, reducedMotion: false, enemyHealthBars: true };
 const SETTINGS_KEY = 'nightwatch-settings';
 function loadSettings(raw: string | null): Settings {
@@ -41,7 +41,6 @@ export default function App() {
   const [reviving, setReviving] = useState(false);
   const recoveryReadyRef = useRef(false), recoveryPending = useRef(false), recoveryTimers = useRef<number[]>([]);
   recoveryReadyRef.current = deathFeedbackComplete;
-  const [compactHud, setCompactHud] = useState(false);
   const [gender, setGender] = useState<Gender>('male');
   const [pet, setPet] = useState<Pet>(snapshot.progress.pet);
   const settingsRef = useRef(settings); settingsRef.current = settings; modalRef.current = modal;
@@ -118,7 +117,7 @@ export default function App() {
   const upgradeCost = heroUpgradeCost(snapshot.progress.level);
   const upgradeReady = (snapshot.progress.level < HERO_MAX_LEVEL && snapshot.progress.parts >= upgradeCost.parts && snapshot.progress.cash >= upgradeCost.cash) || availableRecoveryUpgrade(snapshot.progress) === 'weapon';
   const currentTarget = ROSTER[snapshot.hunt % ROSTER.length];
-  return <main className={`game-shell ${host ? 'in-minitool' : ''} ${ready ? 'is-ready' : ''} ${welcome ? 'is-welcome' : ''} ${error ? 'has-error' : ''} ${settings.reducedMotion ? 'reduced-motion' : ''} ${compactHud ? 'hud-compact' : ''} ${snapshot.dead ? 'is-fallen' : ''} ${reviving ? 'is-reviving' : ''}`}
+  return <main className={`game-shell ${host ? 'in-minitool' : ''} ${ready ? 'is-ready' : ''} ${welcome ? 'is-welcome' : ''} ${error ? 'has-error' : ''} ${settings.reducedMotion ? 'reduced-motion' : ''} ${snapshot.dead ? 'is-fallen' : ''} ${reviving ? 'is-reviving' : ''}`}
     style={containerTop === null ? undefined : { '--ui-safe-top': `${containerTop}px` } as CSSProperties}>
     <div className="scene-container" ref={sceneRef} />
     <div className="cinematic-shade" />
@@ -131,9 +130,13 @@ export default function App() {
         <button className={modal === 'forge' ? 'active' : ''} onClick={() => open('forge')} aria-label="强化所"><Wrench size={16} /><span>强化所</span><Key>F</Key>{upgradeReady && <i className="forge-ready-dot" />}</button>
         <button className={modal === 'pets' ? 'active' : ''} onClick={() => open('pets')} aria-label="江湖宠物"><PawPrint size={16} /><span>宠物</span><Key>P</Key></button>
       </nav>
-      <div className="top-actions"><button className="hud-toggle" onClick={() => setCompactHud(value => !value)} aria-label={compactHud ? '显示完整状态界面' : '精简状态界面'} aria-pressed={compactHud}>{compactHud ? '完整' : '精简'}</button><span className="solo-label"><span />v{APP_VERSION}</span><button onClick={() => { const sound = !settings.sound; engineRef.current?.audio.setVolume(settings.volume, sound); if (sound) engineRef.current?.audio.unlock(); setSettings({ ...settings, sound }); }} aria-label={settings.sound ? '关闭声音' : '开启声音'} title={settings.sound ? '关闭声音' : '开启声音'}>{settings.sound ? <SpeakerHigh size={19} /> : <SpeakerSlash size={19} />}</button><span className="action-divider" /><button onClick={() => open('settings')} aria-label="打开设置" title="设置"><GearSix size={20} /></button></div>
+      <div className="top-actions"><span className="solo-label"><span />v{APP_VERSION}</span><button onClick={() => { const sound = !settings.sound; engineRef.current?.audio.setVolume(settings.volume, sound); if (sound) engineRef.current?.audio.unlock(); setSettings({ ...settings, sound }); }} aria-label={settings.sound ? '关闭声音' : '开启声音'} title={settings.sound ? '关闭声音' : '开启声音'}>{settings.sound ? <SpeakerHigh size={19} /> : <SpeakerSlash size={19} />}</button><span className="action-divider" /><button onClick={() => open('settings')} aria-label="打开设置" title="设置"><GearSix size={20} /></button></div>
     </header>
-    {ready && !error && <Hud s={snapshot} engine={engineRef.current} open={open} settings={settings} paused={Boolean(modal) || welcome || result || !ready} />}
+    {ready && !error && !result && !reviving && <nav className="touch-header" aria-label="夜巡入口" inert={Boolean(modal)}>
+      <button type="button" aria-haspopup="dialog" onClick={() => open('menu')}><List size={18} />菜单</button>
+      {!welcome && <button type="button" aria-haspopup="dialog" onClick={() => open('status')}><Heart size={17} />状态</button>}
+    </nav>}
+    {ready && !error && <Hud s={snapshot} engine={engineRef.current} open={open} settings={settings} paused={Boolean(modal) || welcome || result || reviving || !ready} />}
 
     {ready && welcome && !modal && !result && !error && <section className="nightwatch-start">
       <div className="nightwatch-page">
@@ -162,7 +165,7 @@ export default function App() {
 
     <button className="help-corner" disabled={snapshot.dead || reviving || Boolean(error)} onClick={() => open('help')} aria-label="玩法说明"><Question size={17} /></button>
     <RecoveryEffects dead={snapshot.dead} complete={deathFeedbackComplete} reviving={reviving} protection={snapshot.recoveryProtection}/>
-    {modal && !reviving && !error && <Modal key={modal} modal={modal} s={snapshot} engine={engineRef.current} settings={settings} setSettings={setSettings} saveWarning={saveWarning} close={() => setModal(null)} open={open} retry={retryEncounter} />}
+    {modal && !reviving && !error && <Modal key={modal} modal={modal} s={snapshot} engine={engineRef.current} settings={settings} setSettings={setSettings} saveWarning={saveWarning} close={() => setModal(null)} open={open} retry={retryEncounter} upgradeReady={upgradeReady} />}
     {result && !modal && !reviving && !error && (!snapshot.dead || deathFeedbackComplete) && <ResultOverlay s={snapshot} saveWarning={saveWarning} retry={snapshot.dead ? retryEncounter : reset} forge={() => { setDismissedResult(true); setModal('forge'); }} continueHunt={() => setDismissedResult(true)} />}
     {!ready && !error && <div className="loading-screen"><div className="loading-brand"><Emblem /><span className="eyebrow">沪上游侠</span><h1>夜巡</h1><p>一座等你守护的夜色街区。</p><div className="loading-track"><span style={{ transform: `scaleX(${loading / 100})` }} /></div><div className="loading-caption"><span>正在进入上海夜色街区</span><span>{loading}%</span></div><small>江湖路远，一碗馄饨热。</small></div></div>}
     {error && <div className="loading-screen"><div className="error-content" aria-labelledby="error-title"><Emblem /><h2 id="error-title">暂时无法进入夜巡</h2><p role="alert">{error}</p>{saveWarning}
