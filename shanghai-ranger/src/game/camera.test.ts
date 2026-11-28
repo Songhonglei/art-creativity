@@ -139,6 +139,17 @@ describe('球面轨道与三维遮挡', () => {
     const f = cameraSafeFraction(origin, p, [], [], floor);
     expect(origin.y + (p.y - origin.y) * f).toBeGreaterThanOrEqual(CAMERA.radius);
   });
+  it('河岸或桥面挡住低轨道时抬高原朝向并保留取景距离', () => {
+    const bank = (_x: number, z: number) => z >= 4 && z <= 6 ? 2.2 : 0;
+    const preferred = orbitPosition(origin, 0, .08, 8.2);
+    expect(cameraSafeFraction(origin, preferred, [], [], bank)).toBeLessThan(1);
+    const raised = frameCamera(origin, 0, .08, 8.2, [], [], bank);
+    expect(raised.distance).toBeCloseTo(8.2);
+    expect(raised.position.x).toBe(0);
+    expect(raised.position.y).toBeGreaterThan(preferred.y);
+    expect(raised.position.y).toBeLessThan(orbitPosition(origin, 0, .65, 8.2).y);
+    expect(cameraSafeFraction(origin, raised.position, [], [], bank)).toBe(1);
+  });
   it('平滑插值后的对角位置也必须重新避障', () => {
     const wall = { x: 3, z: 3, halfWidth: 1, halfDepth: 1, minY: 0, maxY: 6 };
     expect(cameraSafeFraction(origin, { x: 8, y: 2, z: 0 }, [wall], [], floor)).toBe(1);

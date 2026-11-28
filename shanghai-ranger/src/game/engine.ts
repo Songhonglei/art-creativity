@@ -31,6 +31,7 @@ export class Engine {
   audio = new GameAudio();
   settings: Settings;
   private orbit = new CameraGesture();
+  private sprintZoom = 0;
   get yaw() { return this.orbit.yaw; }
   set yaw(value: number) { this.orbit.yaw = value; }
   get pitch() { return this.orbit.pitch; }
@@ -280,7 +281,8 @@ export class Engine {
       const right = (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) - (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0) + this.touch.x;
       const forward = (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) - (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0) - this.touch.z;
       const input = { x: right * Math.cos(this.yaw) - forward * Math.sin(this.yaw), z: -right * Math.sin(this.yaw) - forward * Math.cos(this.yaw), sprint: this.touch.sprint || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') };
-      for (let remaining = dt; remaining > 0; remaining -= .025) sim.tick(Math.min(.025, remaining), input);
+      const steps = Math.ceil(dt / .025);
+      for (let step = 0; step < steps; step++) sim.tick(dt / steps, input);
       this.stepTimer += dt; if (sim.player.moving && this.stepTimer > (sim.player.sprinting ? .29 : .43)) { this.audio.play({ type: 'step' }); this.stepTimer = 0; }
     }
     const visualDt = sim.paused ? 0 : dt, t = this.elapsed;
@@ -361,7 +363,9 @@ export class Engine {
     } : undefined;
     const y = groundHeight(p.x, p.z);
     this.target.set(p.x, y + 1.55, p.z);
-    const frame = frameCamera(this.target, this.yaw, this.pitch, this.cameraDistance + (p.sprinting ? .45 : 0),
+    const sprintZoom = p.sprinting ? .45 : 0;
+    this.sprintZoom = instant ? sprintZoom : THREE.MathUtils.lerp(this.sprintZoom, sprintZoom, 1 - Math.exp(-dt * 8));
+    const frame = frameCamera(this.target, this.yaw, this.pitch, this.cameraDistance + this.sprintZoom,
       boxColliders, colliders, groundHeight, previousOffset);
     const { position } = frame;
     this.desiredCamera.set(position.x, position.y, position.z);

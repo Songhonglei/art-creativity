@@ -1267,6 +1267,11 @@
     min-height:44px;
     justify-self:end;
   }
+  .game-shell .touch-actions .touch-interact:disabled{
+    background:rgba(23,45,64,.82);
+    border-color:rgba(154,198,213,.4);
+    opacity:.52;
+  }
 
   .game-shell .hud .notifications{
     top:auto;

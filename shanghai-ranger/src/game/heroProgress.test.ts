@@ -87,6 +87,22 @@ describe('主角真实关节与资源预算', () => {
     let visibleCalls = 0; const countVisible = (o: THREE.Object3D) => { if (!o.visible) return; if (o instanceof THREE.Mesh) visibleCalls++; o.children.forEach(countVisible); }; countVisible(model.root); expect(visibleCalls).toBeLessThanOrEqual(40); void calls;
     disposeHero(model.root);
   });
+  it('跑步转步行保留步态相位和身体倾斜的连续性', () => {
+    const model = createHunter(null, 'nightwatch'), sim = fixture(1);
+    try {
+      sim.player.moving = sim.player.sprinting = true;
+      for (let frame = 0; frame <= 60; frame++) model.update(sim, frame / 60, 1 / 60);
+      const leg = model.root.getObjectByName('leftLeg')!, body = model.root.getObjectByName('hunterBody')!;
+      const before = { stride: leg.rotation.x, lean: body.rotation.x };
+      sim.player.sprinting = false;
+      model.update(sim, 61 / 60, 1 / 60);
+      expect(Math.abs(leg.rotation.x - before.stride)).toBeLessThan(.13);
+      expect(body.rotation.x).toBeGreaterThan(.07);
+      expect(body.rotation.x).toBeLessThan(before.lean);
+    } finally {
+      disposeHero(model.root);
+    }
+  });
   it('高级服装类别逐级保留，10级包含7级和4级的全部类别', () => {
     const models = SKINS.slice(3).map(skin => createHunter(null, skin.id));
     const parts = models.map(m => (m.root.userData.designParts as string[]).filter(part => !['wutong-leaf-pin', 'river-crest'].includes(part)));

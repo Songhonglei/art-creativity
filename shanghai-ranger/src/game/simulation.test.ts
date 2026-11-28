@@ -66,10 +66,44 @@ describe('游侠移动与动作', () => {
   it('斜向移动归一化，暂停时整个模拟冻结', () => {
     const sim = new Simulation(), start = { ...sim.player };
     sim.tick(.05, { x: 1, z: 1, sprint: false });
-    expect(distance(start, sim.player)).toBeCloseTo(4.5 * .05, 5);
+    expect(distance(start, sim.player)).toBeCloseTo(5.6 * .05, 5);
     const before = sim.snapshot(); sim.paused = true; sim.tick(.05, { x: 1, z: 0, sprint: true });
     expect(sim.snapshot()).toEqual(before);
     expect(sim.attack()).toBe(false); expect(sim.dodge()).toBe(false); expect(sim.interact()).toBe(false);
+  });
+  it('直线疾跑每秒移动 9.6 单位，体力耗尽后先走到恢复阈值', () => {
+    const sim = new Simulation(), start = sim.player.x;
+    const input = { x: 1, z: 0, sprint: true };
+    for (let i = 0; i < 60; i++) sim.tick(1 / 60, input);
+    expect(sim.player.x - start).toBeCloseTo(9.6, 5);
+
+    sim.player.stamina = 2;
+    const walkingStart = sim.player.x;
+    for (let i = 0; i < 40; i++) {
+      sim.tick(1 / 60, input);
+      expect(sim.player.sprinting).toBe(false);
+      expect(sim.player.moving).toBe(true);
+    }
+    expect(sim.player.x - walkingStart).toBeCloseTo(5.6 * 40 / 60, 5);
+    for (let i = 0; i < 18; i++) sim.tick(1 / 60, input);
+    expect(sim.player.sprinting).toBe(true);
+  });
+  it('顶墙疾跑停止步态和体力消耗，斜向沿墙仍能疾跑', () => {
+    const sim = new Simulation();
+    sim.player.z = 20.34;
+    sim.player.stamina = 60;
+    sim.boxColliders = [{ x: 0, z: 19, halfWidth: 4, halfDepth: 1 }];
+    for (let i = 0; i < 30; i++) {
+      sim.tick(1 / 60, { x: 0, z: -1, sprint: true });
+      expect(sim.player.z).toBeCloseTo(20.34, 5);
+      expect(sim.player.moving).toBe(false);
+      expect(sim.player.sprinting).toBe(false);
+    }
+    expect(sim.player.stamina).toBeGreaterThan(60);
+    sim.tick(1 / 60, { x: 1, z: -1, sprint: true });
+    expect(sim.player.x).toBeGreaterThan(.1);
+    expect(sim.player.z).toBeCloseTo(20.34, 5);
+    expect(sim.player.sprinting).toBe(true);
   });
   it('闪避消耗体力，无敌帧内免伤', () => {
     const sim = new Simulation(); sim.setPet('corgi');

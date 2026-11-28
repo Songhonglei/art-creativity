@@ -19,6 +19,10 @@ export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 export const angleDelta = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 export const WEATHER_DURATION = 100;
 export const SAVE_KEY = 'shanghai-night-watch-v1';
+const WALK_SPEED = 5.6;
+const SPRINT_SPEED = 9.6;
+const SPRINT_STAMINA_MIN = 2;
+const SPRINT_STAMINA_RESUME = 18;
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 export const ROSTER: { kind: MonsterKind; name: string; title: string; hp: number }[] = [
@@ -94,6 +98,7 @@ export interface StreetEnemy {
 export const STREET_SLOTS = 3;
 
 export class Simulation {
+  private sprintExhausted = false;
   player = { x: 0, z: 20, facing: Math.PI, health: 100, stamina: 100, attackTime: 0, attackHeavy: false, attackWeapon: 'crowbar' as Weapon, attackDuration: 0, attackImpact: 0, dodgeTime: 0, dodgeDuration: DODGE.duration, dodgeSide: 1, invulnerable: 0, sprinting: false, moving: false, combo: 0, knockbackTime: 0, knockbackX: 0, knockbackZ: 0 };
   monster = { x: 8, z: -12, facing: -0.85, health: 640, maxHealth: 640, action: 'idle' as MonsterAction, timer: 4, enraged: false, chargeX: 0, chargeZ: 0, attackCount: 0, kind: 'cat' as MonsterKind };
   progress: Progress;
@@ -301,19 +306,26 @@ export class Simulation {
     p.invulnerable = Math.max(0, p.invulnerable - dt);
     this.comboTimer = Math.max(0, this.comboTimer - dt); if (!this.comboTimer) p.combo = 0;
     const length = Math.hypot(input.x, input.z);
-    p.moving = length > 0.05; p.sprinting = input.sprint && p.moving && p.stamina > 2 && !p.attackTime && p.dodgeTime <= 0;
+    const steering = length > .05 && p.dodgeTime <= 0 && p.knockbackTime <= 0;
+    if (p.stamina <= SPRINT_STAMINA_MIN) this.sprintExhausted = true;
+    if (p.stamina >= SPRINT_STAMINA_RESUME) this.sprintExhausted = false;
+    const wantsSprint = input.sprint && steering && !this.sprintExhausted && !p.attackTime;
     const movement = { x: 0, z: 0 };
     if (p.dodgeTime > 0) {
       const step = Math.min(dt, p.dodgeTime); p.dodgeTime = Math.max(0, p.dodgeTime - dt); movement.x = this.dodgeDirection.x * DODGE.speed * step; movement.z = this.dodgeDirection.z * DODGE.speed * step;
     } else if (p.knockbackTime > 0) {
       p.knockbackTime = Math.max(0, p.knockbackTime - dt);
       movement.x = p.knockbackX * dt; movement.z = p.knockbackZ * dt;
-    } else if (p.moving) {
-      const speed = (p.sprinting ? 7.8 : 4.5) * (p.attackTime ? 0.35 : 1);
+    } else if (steering) {
+      const speed = (wantsSprint ? SPRINT_SPEED : WALK_SPEED) * (p.attackTime ? 0.35 : 1);
       movement.x = input.x / Math.max(1, length) * speed * dt; movement.z = input.z / Math.max(1, length) * speed * dt;
       if (!this.locked) p.facing += angleDelta(p.facing, Math.atan2(input.x, input.z)) * Math.min(1, dt * 14);
     }
     const moved = moveCircle(p, movement, .34, this.colliders, this.boxColliders);
+    // Corrections at a wall are not forward movement. A slide along it still counts.
+    const forwardTravel = length > .05 ? ((moved.x - p.x) * input.x + (moved.z - p.z) * input.z) / length : 0;
+    p.moving = steering && forwardTravel > dt * .1;
+    p.sprinting = wantsSprint && p.moving;
     p.x = moved.x; p.z = moved.z;
     if (this.locked && this.monster.health > 0) p.facing += angleDelta(p.facing, Math.atan2(this.monster.x - p.x, this.monster.z - p.z)) * Math.min(1, dt * 15);
     if (p.sprinting) p.stamina = Math.max(0, p.stamina - dt * this.staminaCost(13));

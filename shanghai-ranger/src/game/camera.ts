@@ -141,7 +141,21 @@ export function frameCamera(
     const x = (point.x - target.x) * fraction, y = (point.y - target.y) * fraction, z = (point.z - target.z) * fraction;
     return { position: { x: target.x + x, y: target.y + y, z: target.z + z }, distance: Math.hypot(x, y, z), obstructed: fraction < 1 };
   };
-  let best = clip(orbitPosition(target, yaw, pitch, distance));
+  const preferred = orbitPosition(target, yaw, pitch, distance);
+  let best = clip(preferred);
+  const raisedPitch = Math.min(CAMERA.maxPitch, Math.max(.65, pitch + .35));
+  // On a riverbank or bridge slope, find the smallest rise that clears the terrain.
+  // Keep the orbit radius when the higher path also clears city obstacles.
+  if (best.obstructed && raisedPitch > pitch && cameraSafeFraction(target, preferred, [], [], floor) < 1) {
+    let low = pitch, high = raisedPitch;
+    for (let step = 0; step < 5; step++) {
+      const mid = (low + high) / 2;
+      if (cameraSafeFraction(target, orbitPosition(target, yaw, mid, distance), [], [], floor) < 1) low = mid;
+      else high = mid;
+    }
+    const raised = clip(orbitPosition(target, yaw, Math.min(raisedPitch, high + .04), distance));
+    if (!raised.obstructed) return raised;
+  }
   if (best.distance >= CAMERA.minFramingDistance) return best;
 
   // Reuse the last usable angle near a corner instead of alternating between sides.
@@ -151,7 +165,6 @@ export function frameCamera(
     if (previous.distance > best.distance) best = previous;
   }
 
-  const raisedPitch = Math.min(CAMERA.maxPitch, Math.max(.65, pitch + .35));
   for (const [turn, elevation] of [
     [0, raisedPitch], [.7, raisedPitch], [-.7, raisedPitch],
     [1.4, raisedPitch], [-1.4, raisedPitch], [0, 1.48],

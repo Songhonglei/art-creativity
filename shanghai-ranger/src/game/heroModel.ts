@@ -262,15 +262,21 @@ export function createHunter(_materials: Materials | null, skin: Skin = 'nightwa
     if (object instanceof THREE.Mesh) { if (!object.geometry.boundingBox) object.geometry.computeBoundingBox(); pieceBounds.copy(object.geometry.boundingBox!).applyMatrix4(object.matrixWorld); floorBounds.union(pieceBounds); }
     object.children.forEach(collectFloorBounds);
   };
+  let gaitPhase = 0, gaitWeight = 0, runWeight = 0;
   root.scale.setScalar(1.04);
   return {
     root,
     update(sim: Simulation, t: number, dt: number, recovery?: { death: number; rise: number; reducedMotion: boolean }) {
       const p = sim.player, reduced = recovery?.reducedMotion ?? false;
       root.position.x = p.x; root.position.z = p.z; root.rotation.y = p.facing;
-      body.position.set(0, p.moving ? Math.abs(Math.sin(t * 8)) * .025 : 0, 0); body.rotation.set(p.sprinting ? .12 : 0, 0, 0);
-      const stride = p.moving ? .48 : 0, rate = p.sprinting ? 12 : 8;
-      legs.forEach((l, i) => { const swing = Math.sin(t * rate + i * Math.PI); l.upper.rotation.set(swing * stride, 0, 0); l.lower.rotation.x = Math.max(0, -swing) * stride * .8; });
+      const gaitBlend = 1 - Math.exp(-Math.min(dt, .05) * 18);
+      gaitWeight += (Number(p.moving) - gaitWeight) * gaitBlend;
+      runWeight += (Number(p.sprinting) - runWeight) * gaitBlend;
+      gaitPhase = (gaitPhase + dt * (9.5 + runWeight * 5.5)) % (2 * Math.PI);
+      body.position.set(0, Math.abs(Math.sin(gaitPhase)) * .025 * gaitWeight, 0);
+      body.rotation.set(runWeight * .12, 0, 0);
+      const stride = .48 * gaitWeight;
+      legs.forEach((l, i) => { const swing = Math.sin(gaitPhase + i * Math.PI); l.upper.rotation.set(swing * stride, 0, 0); l.lower.rotation.x = Math.max(0, -swing) * stride * .8; });
       const dodge = p.dodgeTime > 0 ? dodgePose(p.dodgeTime, p.dodgeSide, p.dodgeDuration) : null;
       if (dodge) { body.rotation.set(dodge.lean, 0, dodge.roll); body.position.y = dodge.crouch; legs.forEach((l, i) => { l.upper.rotation.x = dodge.stride * (i ? 1 : -1) * p.dodgeSide; l.lower.rotation.x = .25; }); }
       const pose = p.attackTime > 0 ? attackPose(p.attackWeapon, p.attackHeavy, p.combo, p.attackDuration - p.attackTime) : null;
@@ -287,7 +293,7 @@ export function createHunter(_materials: Materials | null, skin: Skin = 'nightwa
         }
       }
       weaponRoot.position.copy(solveArm(1, desired));
-      const left = pose && p.attackHeavy ? v(0, -.11, 0).applyEuler(weaponRoot.rotation).add(weaponRoot.position) : v(-.38, 1.00, p.moving ? Math.sin(t * rate) * .1 : .12);
+      const left = pose && p.attackHeavy ? v(0, -.11, 0).applyEuler(weaponRoot.rotation).add(weaponRoot.position) : v(-.38, 1.00, THREE.MathUtils.lerp(.12, Math.sin(gaitPhase) * .1, gaitWeight));
       solveArm(0, left);
       if (pose) { body.rotation.set(pose.bodyX, pose.bodyY * .65, pose.bodyZ); body.position.y += pose.crouch; }
       if (sim.dead || (recovery && recovery.rise < RECOVERY.riseSeconds)) {
@@ -306,7 +312,6 @@ export function createHunter(_materials: Materials | null, skin: Skin = 'nightwa
       floorBounds.makeEmpty(); collectFloorBounds(body);
       const plane = root.position.y + .012;
       if (floorBounds.min.y < plane) body.position.y += (plane - floorBounds.min.y) / root.scale.y;
-      void dt;
     },
   };
 }

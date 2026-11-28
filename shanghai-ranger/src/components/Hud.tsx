@@ -170,7 +170,7 @@ export function Hud({ s, engine, open, paused, settings }: { s: Snapshot; engine
         </section>
       </div>
       <div className="touch-actions">
-        {s.interact && <button className="touch-interact" {...actionHandlers('interact')} aria-label={`交互：${s.interact.label}`}><HandCoins size={20} /><span>交互</span></button>}
+        <button className="touch-interact" disabled={!s.interact} {...actionHandlers('interact')} aria-label={s.interact ? `交互：${s.interact.label}` : '交互：附近没有目标'}><HandCoins size={20} /><span>交互</span></button>
         <button {...actionHandlers('dodge')} aria-label="闪避"><ActionIcon kind="dodge" size={24}/><span>闪避</span></button>
         <button className="primary-action" {...actionHandlers('attack')} aria-label="攻击"><ActionIcon kind="attack" size={28}/><span>攻击</span></button>
         <button {...actionHandlers('heavy')} aria-label="重击"><ActionIcon kind="heavy" size={25}/><span>重击</span></button>
