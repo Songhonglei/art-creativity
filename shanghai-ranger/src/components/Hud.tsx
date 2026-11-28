@@ -1,6 +1,6 @@
 import { HeroPortrait } from './HeroPortrait';
 import { ActionIcon } from './ActionIcon';
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, CaretRight, Check, CircleNotch, Compass, Crosshair, Diamond, Feather, Footprints, HandCoins, Heart, MapTrifold, MoonStars, MouseLeftClick, PawPrint, Skull, Star, Sword, Wrench, Wind, CloudFog, CloudRain } from '@phosphor-icons/react';
 import { MonsterGlyph } from './Emblem';
 import { WorldMap } from './WorldMap';
@@ -12,6 +12,36 @@ import type { ModalName } from '../App';
 
 export const Key = ({ children }: { children: React.ReactNode }) => <kbd>{children}</kbd>;
 const formatTime = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+function QuickMap({ snapshot }: { snapshot: Snapshot }) {
+  const [preview, setPreview] = useState<'visible' | 'fading' | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const previewId = useId();
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const reopen = () => {
+    window.clearTimeout(timer.current);
+    setPreview('visible');
+    timer.current = window.setTimeout(() => {
+      setPreview('fading');
+      timer.current = window.setTimeout(() => setPreview(null), 240);
+    }, 3000);
+  };
+
+  return <>
+    <button type="button" className="quick-map-button" aria-label="地图快览" title="地图快览"
+      aria-expanded={preview !== null} aria-controls={preview ? previewId : undefined}
+      onPointerDown={event => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        event.preventDefault();
+        reopen();
+      }}
+      onClick={event => { if (event.detail === 0) reopen(); }}>
+      <MapTrifold size={20} /><span>地图</span>
+    </button>
+    {preview && <div id={previewId} className={`quick-map-preview ${preview}`}><WorldMap snapshot={snapshot} /></div>}
+  </>;
+}
 
 function CompassStrip({ heading }: { heading: number }) {
   const directions = ['北', '东北', '东', '东南', '南', '西南', '西', '西北'];
@@ -153,6 +183,7 @@ export function Hud({ s, engine, open, paused, settings }: { s: Snapshot; engine
     <div className="mobile-controls">
       <TouchJoystick engine={engine} paused={paused} />
     </div>
+    {!paused && !s.dead && <QuickMap snapshot={s} />}
     <div className="action-dock">
       <div className="touch-utilities">
         <div className="camera-tools"><button onClick={() => engine?.resetCamera()} aria-label="镜头归位" title="镜头归位 (V)" disabled={paused}><Compass size={18} /><span>归位</span></button><small>拖动环顾 · 双指缩放</small></div>

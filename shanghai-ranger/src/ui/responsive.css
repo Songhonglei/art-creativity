@@ -1051,6 +1051,7 @@
 .game-shell .minimap-button .world-map>text{font-size:26px}
 
 .game-shell .touch-header{display:none}
+.game-shell .quick-map-button,.game-shell .quick-map-preview{display:none}
 .game-shell .action-dock>.touch-actions{display:none}
 .game-shell .action-dock{
   position:absolute;
@@ -1105,6 +1106,7 @@
 }
 
 @media(max-width:800px),(pointer:coarse),(max-height:560px) and (min-width:600px){
+  .game-shell{--touch-joystick-size:100px}
   .game-shell .topbar,.game-shell .hud .hunter-status,.game-shell .hud .quest-tracker,.game-shell .hud .monster-status{
     display:none;
   }
@@ -1171,14 +1173,47 @@
     bottom:calc(18px + var(--ui-safe-bottom));
   }
   .game-shell .touch-joystick{
-    width:100px;
-    min-width:100px;
-    height:100px;
-    flex-basis:100px;
+    width:var(--touch-joystick-size);
+    min-width:var(--touch-joystick-size);
+    height:var(--touch-joystick-size);
+    flex-basis:var(--touch-joystick-size);
     background:rgba(17,35,43,.64);
     touch-action:none;
   }
   .game-shell .touch-joystick small{display:none}
+  .game-shell .quick-map-button{
+    position:absolute;
+    left:calc(16px + var(--ui-safe-left) + (var(--touch-joystick-size) - 44px) / 2);
+    bottom:calc(26px + var(--ui-safe-bottom) + var(--touch-joystick-size));
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    width:44px;
+    height:44px;
+    padding:0;
+    border:1px solid #d7b56d60;
+    border-radius:50%;
+    background:rgba(23,45,64,.88);
+    color:var(--gold);
+    font-size:10px;
+    line-height:1;
+    touch-action:manipulation;
+  }
+  .game-shell .quick-map-button>span{margin-top:2px}
+  .game-shell .quick-map-button[aria-expanded=true]{border-color:var(--gold)}
+  .game-shell .quick-map-preview{
+    position:absolute;
+    display:block;
+    top:calc(8px + var(--ui-safe-top));
+    right:calc(12px + var(--ui-safe-right));
+    width:128px;
+    pointer-events:none;
+    transition:opacity 240ms ease-out;
+  }
+  .game-shell .quick-map-preview .world-map{display:block;width:100%;height:auto}
+  .game-shell .quick-map-preview .world-map>text{font-size:25px}
+  .game-shell .quick-map-preview.fading{opacity:0}
 
   .game-shell .action-dock{
     --heavy-right:36px;
@@ -1222,8 +1257,8 @@
   .game-shell .touch-utilities .quick-item{position:absolute}
   .game-shell .touch-utilities .camera-tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
   .game-shell .touch-utilities .quick-pet{right:calc(var(--heavy-right) + 70px);bottom:calc(var(--heavy-bottom) + 25px)}
-  .game-shell .touch-utilities .quick-lock{right:calc(var(--heavy-right) + 24px);bottom:calc(var(--heavy-bottom) + 45px)}
-  .game-shell .touch-utilities .quick-heal{right:calc(var(--heavy-right) - 22px);bottom:calc(var(--heavy-bottom) + 50px)}
+  .game-shell .touch-utilities .quick-lock{right:calc(var(--heavy-right) + 24px);bottom:calc(var(--heavy-bottom) + 37px)}
+  .game-shell .touch-utilities .quick-heal{right:calc(var(--heavy-right) - 22px);bottom:calc(var(--heavy-bottom) + 42px)}
   .game-shell .touch-utilities button svg{width:18px;height:18px}
   .game-shell .touch-utilities .quick-label,.game-shell .touch-utilities .camera-tools button>span{font-size:10px!important}
   .game-shell .touch-utilities .item-count{
@@ -1287,7 +1322,7 @@
     top:auto;
     left:calc(12px + var(--ui-safe-left));
     right:auto;
-    bottom:calc(128px + var(--ui-safe-bottom));
+    bottom:calc(78px + var(--touch-joystick-size) + var(--ui-safe-bottom));
     width:130px;
     transform:none;
   }
@@ -1297,7 +1332,7 @@
     display:block;
     top:auto;
     left:calc(12px + var(--ui-safe-left));
-    bottom:calc(128px + var(--ui-safe-bottom));
+    bottom:calc(78px + var(--touch-joystick-size) + var(--ui-safe-bottom));
     width:auto;
     max-width:140px;
     transform:none;
@@ -1310,10 +1345,14 @@
 }
 
 @media(max-width:360px),(max-height:380px) and (orientation:landscape){
-  .game-shell .touch-joystick{width:88px;height:88px;min-width:88px;flex-basis:88px}
+  .game-shell{--touch-joystick-size:88px}
 }
 @media(orientation:landscape){
   .game-shell .touch-vitals .vital-line>.vital{flex-basis:40%}
+  .game-shell .quick-map-preview{
+    left:calc(24px + var(--ui-safe-left) + var(--touch-hud-width));
+    right:auto;
+  }
 }
 @media(max-height:440px) and (orientation:landscape){
   .game-shell .touch-header{top:calc(4px + var(--ui-hud-top,var(--ui-safe-top)))}
