@@ -1258,7 +1258,17 @@
   }
   .game-shell .touch-actions button:not(.primary-action)>svg{width:24px;height:24px}
   .game-shell .touch-actions button>span{font-size:11px}
-  .game-shell .touch-actions button.primary-action{width:60px;height:60px}
+  .game-shell .touch-actions button[aria-label=闪避]{
+    position:relative;
+    right:24px;
+    bottom:9px;
+  }
+  .game-shell .touch-actions button.primary-action{
+    position:relative;
+    right:29px;
+    width:60px;
+    height:60px;
+  }
   .game-shell .touch-actions button[aria-label=重击]{justify-self:start}
   .game-shell .touch-actions .touch-interact{
     width:44px;
