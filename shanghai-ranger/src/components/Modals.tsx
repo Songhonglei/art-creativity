@@ -2,7 +2,7 @@ import { Wardrobe } from './Wardrobe';
 import { ActionIcon } from './ActionIcon';
 import { HERO_MAX_LEVEL, heroUpgradeCost, heroUpgradeReward } from '../game/heroProgress';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, BookOpen, Check, Coins, Compass, Crosshair, Diamond, GearSix, Hammer, Heart, List, LockSimple, MapPin, MapTrifold, MoonStars, PawPrint, Question, Shield, SpeakerHigh, Star, Sword, TShirt, Umbrella, Wrench, Wind, CloudFog, CloudRain, WarningCircle, X } from '@phosphor-icons/react';
+import { ArrowRight, BookOpen, Check, Coins, Compass, Crosshair, Diamond, Gauge, GearSix, Hammer, Heart, List, LockSimple, MapPin, MapTrifold, MoonStars, PawPrint, Question, Shield, SlidersHorizontal, SpeakerHigh, Star, Sword, TShirt, Umbrella, Waveform, Wrench, Wind, CloudFog, CloudRain, WarningCircle, X } from '@phosphor-icons/react';
 import { Emblem, MonsterGlyph, WeaponArt } from './Emblem';
 import { Key, StatusContent } from './Hud';
 import { WorldMap } from './WorldMap';
@@ -14,7 +14,7 @@ import type { Engine } from '../game/engine';
 import type { ModalName } from '../App';
 import { availableRecoveryUpgrade, recoveryHint } from '../game/recovery';
 
-type Props = { saveWarning?: ReactNode; modal: ModalName; s: Snapshot; engine: Engine | null; settings: Settings; setSettings: (s: Settings) => void; close: () => void; open: (m: ModalName) => void; retry?: () => void; upgradeReady: boolean };
+type Props = { saveWarning?: ReactNode; modal: ModalName; s: Snapshot; engine: Engine | null; settings: Settings; setSettings: (s: Settings) => void; toggleSound: () => void; close: () => void; open: (m: ModalName) => void; retry?: () => void; upgradeReady: boolean };
 
 const menuItems = [
   { modal: 'map', label: '街区地图', icon: MapTrifold },
@@ -25,7 +25,7 @@ const menuItems = [
   { modal: 'help', label: '玩法说明', icon: Question },
 ] as const;
 
-export function Modal({ modal, s, engine, settings, setSettings, close, open, saveWarning, retry, upgradeReady }: Props) {
+export function Modal({ modal, s, engine, settings, setSettings, toggleSound, close, open, saveWarning, retry, upgradeReady }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -44,17 +44,23 @@ export function Modal({ modal, s, engine, settings, setSettings, close, open, sa
     document.addEventListener('keydown', trap); return () => { document.removeEventListener('keydown', trap); previous?.focus(); };
   }, [modal]);
   const titles = { map: '街区一览', guide: '夜巡手册', forge: '侠客强化所', wardrobe: '侠客衣橱', settings: '夜巡设置', help: '夜行指南', pets: '江湖宠物', menu: '夜巡菜单', status: '夜巡状态' };
-  const labels = { map: '上海街区地图', guide: '街坊委托', forge: '强化所', wardrobe: '试穿与换装', settings: '夜巡设置', help: '侠客手册', pets: '伙伴成长', menu: '', status: '' };
+  const labels = { map: '上海街区地图', guide: '街坊委托', forge: '强化所', wardrobe: '试穿与换装', settings: '', help: '侠客手册', pets: '伙伴成长', menu: '', status: '' };
   const icons = { map: Compass, guide: BookOpen, forge: Wrench, wardrobe: TShirt, settings: GearSix, help: Sword, pets: PawPrint, menu: List, status: Heart }; const Icon = icons[modal];
   return <div className="modal-backdrop" onPointerDown={e => { if (e.target === e.currentTarget) close(); }}>
     <div className={`modal-panel modal-${modal}`} role="dialog" aria-modal="true" aria-labelledby="modal-title" tabIndex={-1} ref={ref}>
-      <div className="modal-header"><div>{labels[modal] && <span className="eyebrow gold"><Icon size={14} />{labels[modal]}</span>}<h2 id="modal-title">{titles[modal]}</h2></div><button className="close-button" onClick={close} aria-label="关闭菜单"><X size={20} /><Key>ESC</Key></button></div>
+      <div className="modal-header">
+        <div>
+          {labels[modal] && <span className="eyebrow gold"><Icon size={14} />{labels[modal]}</span>}
+          <h2 id="modal-title">{modal === 'settings' && <Icon size={22} weight="light" aria-hidden="true" />}{titles[modal]}</h2>
+        </div>
+        <button className="close-button" onClick={close} aria-label="关闭菜单"><X size={20} /><Key>ESC</Key></button>
+      </div>
       <div className="modal-scroll">
         {saveWarning}
         {modal === 'map' && <MapContent s={s} engine={engine} close={close} />}
         {modal === 'guide' && <GuideContent s={s} />}
         {(modal === 'forge' || modal === 'wardrobe') && <ForgeContent s={s} engine={engine} open={open} settings={settings} initialTab={modal === 'wardrobe' ? 'skins' : undefined} />}
-        {modal === 'settings' && <SettingsContent settings={settings} setSettings={setSettings} open={open} engine={engine} s={s} />}
+        {modal === 'settings' && <SettingsContent settings={settings} setSettings={setSettings} toggleSound={toggleSound} open={open} engine={engine} />}
         {modal === 'help' && <HelpContent />}
         {modal === 'pets' && <PetContent s={s} engine={engine} />}
         {modal === 'menu' && <div className="touch-menu-list">{menuItems.map(({ modal: target, label, icon: ItemIcon }) =>
@@ -112,7 +118,19 @@ function TrainingContent({ s, engine, open }: { s: Snapshot; engine: Engine | nu
   return <div className="training-content"><section className="training-card"><Sword size={34} weight="light"/><h4>兵器精修 {s.progress.weaponLevel}/3</h4><p>每级攻击伤害 +5，对全部兵器有效；当前加成 +{s.progress.weaponLevel * 5}。</p><div className="training-cost"><span><Diamond/>{cost.parts} 零件</span><span><Coins/>{cost.cash} 元</span></div><button className="primary-button" disabled={!canWeapon} onClick={()=>{engine?.simulation.refineWeapon();engine?.publish();}}><Hammer size={17}/>{s.progress.weaponLevel>=3?'精修已满级':canWeapon?'精修兵器':'材料不足'}</button></section><button className="settings-help" onClick={()=>open('pets')}><span><strong>宠物成长</strong><small>伙伴通过夜巡获得经验，升级不消耗材料。</small></span><ArrowRight size={17}/></button></div>;
 }
 
-function SettingsContent({ settings, setSettings, open, engine }: { settings: Settings; setSettings: (s: Settings) => void; open: (m: ModalName) => void; engine: Engine | null; s: Snapshot }) {
+function SettingSwitch({ label, checked, onChange }: { label: string; checked: boolean; onChange: () => void }) {
+  return <button type="button" className="settings-switch" role="switch" aria-label={label} aria-checked={checked} onClick={onChange}>
+    <span className="settings-switch-track" aria-hidden="true">
+      <span className="settings-switch-thumb" />
+      <span className="settings-switch-state">{checked ? '开' : '关'}</span>
+    </span>
+  </button>;
+}
+
+function SettingsContent({ settings, setSettings, toggleSound, open, engine }: {
+  settings: Settings; setSettings: (s: Settings) => void; toggleSound: () => void;
+  open: (m: ModalName) => void; engine: Engine | null;
+}) {
   const [backup, setBackup] = useState('');
   const soundscapes = [
     { id: 'neon', name: '电子夜脉', detail: '霓虹合成器' },
@@ -120,13 +138,64 @@ function SettingsContent({ settings, setSettings, open, engine }: { settings: Se
     { id: 'river', name: '江畔氛围', detail: '水岸空灵' },
     { id: 'radio', name: '老城电台', detail: '复古旋律' },
   ] as const;
-  return <div className="settings-content"><div className="settings-row"><div><SpeakerHigh size={21} /><span><strong>城市之声</strong><small>音乐、战斗与按场景触发的环境音。</small></span></div><button className={`toggle ${settings.sound ? 'on' : ''}`} role="switch" aria-checked={settings.sound} aria-label="游戏声音" onClick={() => { const sound = !settings.sound; engine?.audio.setVolume(settings.volume, sound); if (sound) engine?.audio.unlock(); setSettings({ ...settings, sound }); }}><span /></button></div><label className="settings-row"><div><span><strong>主音量</strong><small>{Math.round(settings.volume * 100)}%</small></span></div><input aria-label="主音量" type="range" min="0" max="1" step=".05" value={settings.volume} onChange={e => { const volume = Number(e.target.value); engine?.audio.setVolume(volume, settings.sound); engine?.audio.unlock(); setSettings({ ...settings, volume }); }} /></label><div className="settings-row soundscape-row"><div><SpeakerHigh size={21} /><span><strong>城市声景</strong><small>{settings.sound ? '清爽音乐，环境音按场景间歇出现。' : '声音已关闭，开启后播放所选声景。'}</small></span></div><div className="soundscape-picker">{soundscapes.map(item => <button key={item.id} className={settings.soundscape === item.id ? 'active' : ''} aria-pressed={settings.soundscape === item.id} onClick={() => { engine?.audio.setSoundscape(item.id); engine?.audio.unlock(); setSettings({ ...settings, soundscape: item.id }); }}><strong>{item.name}</strong><small>{item.detail}</small></button>)}</div></div><div className="settings-row"><div><Compass size={21} /><span><strong>画质</strong><small>根据设备性能选择。</small></span></div><div className="segmented"><button className={settings.quality === 'low' ? 'active' : ''} onClick={() => setSettings({ ...settings, quality: 'low' })}>流畅</button><button className={settings.quality === 'balanced' ? 'active' : ''} onClick={() => setSettings({ ...settings, quality: 'balanced' })}>均衡</button><button className={settings.quality === 'high' ? 'active' : ''} onClick={() => setSettings({ ...settings, quality: 'high' })}>高</button></div></div><label className="settings-row"><div><span><strong>镜头灵敏度</strong><small>{settings.sensitivity.toFixed(1)}× · 拖动环顾</small></span></div><input aria-label="镜头灵敏度" type="range" min=".3" max="2" step=".1" value={settings.sensitivity} onChange={e => setSettings({ ...settings, sensitivity: Number(e.target.value) })} /></label><div className="settings-row"><div><Wind size={21} /><span><strong>稳定镜头</strong><small>减少战斗中的镜头晃动。</small></span></div><button className={`toggle ${settings.reducedMotion ? 'on' : ''}`} role="switch" aria-checked={settings.reducedMotion} aria-label="稳定镜头" onClick={() => setSettings({ ...settings, reducedMotion: !settings.reducedMotion })}><span /></button></div>
-    <div className="settings-row"><div><Crosshair size={21} /><span><strong>怪物血条</strong><small>显示附近目标的头顶血条与战斗血量。</small></span></div><button className={`toggle ${settings.enemyHealthBars ? 'on' : ''}`} role="switch" aria-checked={settings.enemyHealthBars} aria-label="怪物血条" onClick={() => setSettings({ ...settings, enemyHealthBars: !settings.enemyHealthBars })}><span /></button></div>
-    <div className="settings-row"><div><Compass size={21}/><span><strong>自动调节画质</strong><small>画面持续变慢时降低细节，流畅后逐步恢复。</small></span></div><button className={`toggle ${settings.autoQuality !== false ? 'on' : ''}`} role="switch" aria-checked={settings.autoQuality !== false} aria-label="自动调节画质" onClick={() => setSettings({ ...settings, autoQuality: settings.autoQuality === false })}><span/></button></div>
-    <button className="settings-help" onClick={()=>open('pets')}><span><strong>江湖宠物</strong><small>查看成长、属性、特性与等级皮肤。</small></span><ArrowRight size={17}/></button>
-    <button className="settings-help" onClick={() => open('help')}><span><strong>需要温习操作？</strong><small>打开夜行指南看看键位。</small></span><ArrowRight size={17} /></button>
-    <details className="save-backup"><summary>备份存档</summary><button className="secondary-button" onClick={() => setBackup(engine?.exportProgress() ?? '')}>生成备份</button>{backup && <label>选中文本留存，异常时可粘贴恢复。<textarea aria-label="存档备份内容" readOnly value={backup} onFocus={event => event.target.select()}/></label>}</details>
-    <p className="local-save-note"><Heart size={13} />进度保存在{engine?.storageLabel ?? '本机'}，不会跨设备同步。</p></div>;
+  const qualities = [
+    { id: 'low', label: '流畅' }, { id: 'balanced', label: '均衡' }, { id: 'high', label: '高画质' },
+  ] as const;
+  return <div className="settings-content">
+    <div className="settings-row">
+      <div><SpeakerHigh size={20} /><span><strong>游戏声音</strong><small>播放音乐、战斗音效和街区环境音。</small></span></div>
+      <SettingSwitch label="游戏声音" checked={settings.sound} onChange={toggleSound} />
+    </div>
+    <label className="settings-row">
+      <div><SlidersHorizontal size={20} /><span><strong>主音量</strong><small>{Math.round(settings.volume * 100)}%</small></span></div>
+      <input aria-label="主音量" type="range" min="0" max="1" step=".05" value={settings.volume} onChange={e => {
+        const volume = Number(e.target.value);
+        engine?.audio.setVolume(volume, settings.sound);
+        engine?.audio.unlock();
+        setSettings({ ...settings, volume });
+      }} />
+    </label>
+    <div className="settings-row soundscape-row">
+      <div><Waveform size={20} /><span><strong>城市声景</strong><small>{settings.sound ? '选择夜巡时的背景音乐。' : '开启声音后播放所选声景。'}</small></span></div>
+      <div className="soundscape-picker" role="group" aria-label="城市声景">
+        {soundscapes.map(item => <button key={item.id} type="button" className={settings.soundscape === item.id ? 'active' : ''} aria-pressed={settings.soundscape === item.id} onClick={() => {
+          engine?.audio.setSoundscape(item.id);
+          engine?.audio.unlock();
+          setSettings({ ...settings, soundscape: item.id });
+        }}><strong>{item.name}</strong><small>{item.detail}</small></button>)}
+      </div>
+    </div>
+    <div className="settings-row quality-row">
+      <div><Gauge size={20} /><span><strong>画质</strong><small>根据设备性能选择。</small></span></div>
+      <div className="segmented" role="group" aria-label="画质">
+        {qualities.map(({ id, label }) => <button key={id} type="button" className={settings.quality === id ? 'active' : ''} aria-pressed={settings.quality === id} onClick={() => setSettings({ ...settings, quality: id })}>{label}</button>)}
+      </div>
+    </div>
+    <label className="settings-row">
+      <div><Compass size={20} /><span><strong>镜头灵敏度</strong><small>{settings.sensitivity.toFixed(1)}× · 拖动环顾</small></span></div>
+      <input aria-label="镜头灵敏度" type="range" min=".3" max="2" step=".1" value={settings.sensitivity} onChange={e => setSettings({ ...settings, sensitivity: Number(e.target.value) })} />
+    </label>
+    <div className="settings-row">
+      <div><Wind size={20} /><span><strong>稳定镜头</strong><small>减少战斗中的镜头晃动。</small></span></div>
+      <SettingSwitch label="稳定镜头" checked={settings.reducedMotion} onChange={() => setSettings({ ...settings, reducedMotion: !settings.reducedMotion })} />
+    </div>
+    <div className="settings-row">
+      <div><Crosshair size={20} /><span><strong>怪物血条</strong><small>显示附近目标的头顶血条和战斗血量。</small></span></div>
+      <SettingSwitch label="怪物血条" checked={settings.enemyHealthBars} onChange={() => setSettings({ ...settings, enemyHealthBars: !settings.enemyHealthBars })} />
+    </div>
+    <div className="settings-row">
+      <div><SlidersHorizontal size={20} /><span><strong>自动调节画质</strong><small>画面变慢时降低细节，流畅后逐步恢复。</small></span></div>
+      <SettingSwitch label="自动调节画质" checked={settings.autoQuality !== false} onChange={() => setSettings({ ...settings, autoQuality: settings.autoQuality === false })} />
+    </div>
+    <button type="button" className="settings-help" onClick={() => open('pets')}><span><strong>江湖宠物</strong><small>查看伙伴的成长、特性和皮肤。</small></span><ArrowRight size={17} /></button>
+    <button type="button" className="settings-help" onClick={() => open('help')}><span><strong>玩法说明</strong><small>查看触屏操作和键位。</small></span><ArrowRight size={17} /></button>
+    <details className="save-backup">
+      <summary>备份存档</summary>
+      <button type="button" className="secondary-button" onClick={() => setBackup(engine?.exportProgress() ?? '')}>生成备份</button>
+      {backup && <label>选中文本留存，异常时可粘贴恢复。<textarea aria-label="存档备份内容" readOnly value={backup} onFocus={event => event.target.select()} /></label>}
+    </details>
+    <p className="local-save-note"><Heart size={13} />进度保存在{engine?.storageLabel ?? '本机'}，不会跨设备同步。</p>
+  </div>;
 }
 
 function HelpContent() {

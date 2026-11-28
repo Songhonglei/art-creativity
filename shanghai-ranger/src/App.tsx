@@ -105,6 +105,12 @@ export default function App() {
     });
   };
   const reset = () => { setDismissedResult(false); setModal(null); engineRef.current?.reset(); };
+  const toggleSound = () => {
+    const sound = !settings.sound;
+    engineRef.current?.audio.setVolume(settings.volume, sound);
+    if (sound) engineRef.current?.audio.unlock();
+    setSettings({ ...settings, sound });
+  };
   const retryEncounter = () => {
     if (!engineRef.current?.simulation.dead || !deathFeedbackComplete || recoveryPending.current) return;
     recoveryPending.current = true; setReviving(true); setModal(null);
@@ -135,13 +141,16 @@ export default function App() {
         <button className={modal === 'forge' ? 'active' : ''} onClick={() => open('forge')} aria-label="强化所"><Wrench size={16} /><span>强化所</span><Key>F</Key>{upgradeReady && <i className="forge-ready-dot" />}</button>
         <button className={modal === 'pets' ? 'active' : ''} onClick={() => open('pets')} aria-label="江湖宠物"><PawPrint size={16} /><span>宠物</span><Key>P</Key></button>
       </nav>
-      <div className="top-actions"><span className="solo-label"><span />v{APP_VERSION}</span><button onClick={() => { const sound = !settings.sound; engineRef.current?.audio.setVolume(settings.volume, sound); if (sound) engineRef.current?.audio.unlock(); setSettings({ ...settings, sound }); }} aria-label={settings.sound ? '关闭声音' : '开启声音'} title={settings.sound ? '关闭声音' : '开启声音'}>{settings.sound ? <SpeakerHigh size={19} /> : <SpeakerSlash size={19} />}</button><span className="action-divider" /><button onClick={() => open('settings')} aria-label="打开设置" title="设置"><GearSix size={20} /></button></div>
+      <div className="top-actions"><span className="solo-label"><span />v{APP_VERSION}</span><button onClick={toggleSound} aria-label={settings.sound ? '关闭声音' : '开启声音'} title={settings.sound ? '关闭声音' : '开启声音'}>{settings.sound ? <SpeakerHigh size={19} /> : <SpeakerSlash size={19} />}</button><span className="action-divider" /><button onClick={() => open('settings')} aria-label="打开设置" title="设置"><GearSix size={20} /></button></div>
     </header>
     {ready && !error && !result && !reviving && <div className="touch-header" inert={Boolean(modal)} aria-hidden={Boolean(modal)}>
       {!welcome && <div className="touch-vitals" role="group" aria-label="侠客状态"><HunterVitals s={snapshot} /></div>}
       <nav className="touch-nav" aria-label="夜巡入口">
         <button type="button" aria-label="菜单" aria-haspopup="dialog" onClick={() => open('menu')}><List size={18} /><span>菜单</span></button>
         {!welcome && <button type="button" aria-label="状态" aria-haspopup="dialog" onClick={() => open('status')}><Heart size={17} /><span>状态</span></button>}
+        <button type="button" className="touch-sound" role="switch" aria-label="游戏声音" aria-checked={settings.sound} title={settings.sound ? '关闭声音' : '开启声音'} onClick={toggleSound}>
+          {settings.sound ? <SpeakerHigh size={19} /> : <SpeakerSlash size={19} />}
+        </button>
       </nav>
     </div>}
     {ready && !error && <Hud s={snapshot} engine={engineRef.current} open={open} settings={settings} paused={Boolean(modal) || welcome || result || reviving || !ready} />}
@@ -173,7 +182,7 @@ export default function App() {
 
     <button className="help-corner" disabled={snapshot.dead || reviving || Boolean(error)} onClick={() => open('help')} aria-label="玩法说明"><Question size={17} /></button>
     <RecoveryEffects dead={snapshot.dead} complete={deathFeedbackComplete} reviving={reviving} protection={snapshot.recoveryProtection}/>
-    {modal && !reviving && !error && <Modal key={modal} modal={modal} s={snapshot} engine={engineRef.current} settings={settings} setSettings={setSettings} saveWarning={saveWarning} close={() => setModal(null)} open={open} retry={retryEncounter} upgradeReady={upgradeReady} />}
+    {modal && !reviving && !error && <Modal key={modal} modal={modal} s={snapshot} engine={engineRef.current} settings={settings} setSettings={setSettings} toggleSound={toggleSound} saveWarning={saveWarning} close={() => setModal(null)} open={open} retry={retryEncounter} upgradeReady={upgradeReady} />}
     {result && !modal && !reviving && !error && (!snapshot.dead || deathFeedbackComplete) && <ResultOverlay s={snapshot} saveWarning={saveWarning} retry={snapshot.dead ? retryEncounter : reset} forge={() => { setDismissedResult(true); setModal('forge'); }} continueHunt={() => setDismissedResult(true)} />}
     {!ready && !error && <div className="loading-screen"><div className="loading-brand"><Emblem /><span className="eyebrow">沪上游侠</span><h1>夜巡</h1><p>一座等你守护的夜色街区。</p><div className="loading-track"><span style={{ transform: `scaleX(${loading / 100})` }} /></div><div className="loading-caption"><span>正在进入上海夜色街区</span><span>{loading}%</span></div><small>江湖路远，一碗馄饨热。</small></div></div>}
     {error && <div className="loading-screen"><div className="error-content" aria-labelledby="error-title"><Emblem /><h2 id="error-title">暂时无法进入夜巡</h2><p role="alert">{error}</p>{saveWarning}
