@@ -1,8 +1,11 @@
 import { latestWriter, withStorageTimeout } from './latestWriter';
 
-interface Rect { top: number; bottom: number; width: number; height: number }
+interface Rect { top: number; bottom: number; left?: number; right?: number; width: number; height: number }
 export interface MiniToolWindowInfo {
+  windowWidth?: number;
+  windowHeight?: number;
   safeArea?: Rect;
+  gestureArea?: Rect;
   menuButtons?: Partial<Record<'capsule' | 'back' | 'me' | 'share', Rect | null>>;
 }
 interface LaunchOptions { miniToolEnv?: { buildVersion?: number | string; windowInfo?: MiniToolWindowInfo } }

@@ -902,6 +902,18 @@
 .game-shell>.save-warning{top:110px}
 :root{--ui-safe-top:var(--safe-area-inset-top,0px);--ui-safe-bottom:var(--safe-area-inset-bottom,0px);--ui-safe-left:var(--safe-area-inset-left,0px);--ui-safe-right:var(--safe-area-inset-right,0px)}
 @supports(padding-top:env(safe-area-inset-top)){:root{--ui-safe-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--ui-safe-bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--ui-safe-left:var(--safe-area-inset-left,env(safe-area-inset-left,0px));--ui-safe-right:var(--safe-area-inset-right,env(safe-area-inset-right,0px))}}
+.game-shell.in-minitool{
+  --ui-safe-left:var(--host-safe-left,var(--safe-area-inset-left,0px));
+  --ui-safe-right:var(--host-safe-right,var(--safe-area-inset-right,0px));
+  --ui-safe-bottom:var(--host-safe-bottom,var(--safe-area-inset-bottom,0px));
+}
+@supports(padding-left:max(0px,1px)) and (padding-left:env(safe-area-inset-left)){
+  .game-shell.in-minitool{
+    --ui-safe-left:max(var(--host-safe-left,0px),var(--safe-area-inset-left,env(safe-area-inset-left,0px)));
+    --ui-safe-right:max(var(--host-safe-right,0px),var(--safe-area-inset-right,env(safe-area-inset-right,0px)));
+    --ui-safe-bottom:max(var(--host-safe-bottom,0px),var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));
+  }
+}
 @media(max-width:800px),(pointer:coarse),(max-height:560px) and (min-width:600px){
 .game-shell .topbar{height:calc(112px + var(--ui-safe-top));padding-top:calc(8px + var(--ui-safe-top));padding-left:calc(12px + var(--ui-safe-left));padding-right:calc(12px + var(--ui-safe-right))}
 .game-shell .main-nav{left:calc(12px + var(--ui-safe-left));right:calc(12px + var(--ui-safe-right))}
@@ -1097,23 +1109,50 @@
   .game-shell .touch-header{
     position:absolute;
     display:flex;
+    align-items:center;
     z-index:5;
     top:calc(8px + var(--ui-safe-top));
     left:calc(12px + var(--ui-safe-left));
+    pointer-events:none;
   }
-  .game-shell .touch-header button{
+  .game-shell .touch-vitals{
+    width:134px;
+    margin-right:8px;
+    padding:5px 8px;
+    border:1px solid #d7b56d50;
+    border-radius:6px;
+    background:rgba(17,29,42,.82);
+  }
+  .game-shell .touch-vitals .hunter-name{justify-content:space-between}
+  .game-shell .touch-vitals .hunter-name strong{font-size:15px}
+  .game-shell .touch-vitals .hunter-name>span{font-size:10px}
+  .game-shell .touch-vitals .vital-line{width:auto;margin-top:3px;gap:4px}
+  .game-shell .touch-vitals .vital-line>svg{flex:none;width:10px;height:10px}
+  .game-shell .touch-vitals .vital-line>.vital{flex:1;min-width:0;height:5px}
+  .game-shell .touch-vitals .vital-line>span{
+    min-width:23px;
+    text-align:right;
+    font-size:10px;
+    line-height:11px;
+  }
+  .game-shell .touch-vitals .vital-line small{display:none}
+  .game-shell .touch-nav{display:flex}
+  .game-shell .touch-nav button{
     display:flex;
     align-items:center;
+    justify-content:center;
     padding:0 9px;
     border:1px solid #d7b56d60;
     border-radius:6px;
     background:rgba(17,29,42,.83);
     font-size:13px;
+    pointer-events:auto;
   }
-  .game-shell .touch-header button svg{margin-right:5px;color:var(--gold)}
-  .game-shell .touch-header button+button{margin-left:8px}
+  .game-shell .touch-nav button svg{color:var(--gold)}
+  .game-shell .touch-nav button>span{margin-left:5px}
+  .game-shell .touch-nav button+button{margin-left:8px}
   .game-shell .nightwatch-start{top:calc(62px + var(--ui-safe-top))}
-  .game-shell>.save-warning{top:calc(58px + var(--ui-safe-top))}
+  .game-shell>.save-warning{top:calc(74px + var(--ui-safe-top))}
   .game-shell .modal-menu .modal-header,.game-shell .modal-status .modal-header{
     padding:8px 14px;
     min-height:58px;
@@ -1140,17 +1179,22 @@
     right:calc(14px + var(--ui-safe-right));
     bottom:calc(18px + var(--ui-safe-bottom));
     display:grid;
-    grid-gap:10px;
+    grid-gap:8px;
     justify-items:end;
   }
-  .game-shell .touch-utilities{display:flex;align-items:center}
-  .game-shell .touch-utilities .camera-tools,.game-shell .touch-utilities .equipment-hud{
+  .game-shell .touch-utilities{
+    position:relative;
+    --quick-arc-rise:24px;
+    width:194px;
+    height:calc(44px + var(--quick-arc-rise));
+  }
+  .game-shell .touch-utilities .equipment-hud{
     position:static;
     width:auto;
     transform:none;
   }
-  .game-shell .touch-utilities .camera-tools{margin-right:6px}
-  .game-shell .touch-utilities .quick-items{display:grid;grid-auto-flow:column;grid-gap:6px}
+  .game-shell .touch-utilities .camera-tools{position:absolute;top:auto;right:auto;bottom:0;left:0}
+  .game-shell .touch-utilities .quick-items{position:static}
   .game-shell .touch-utilities .quick-item,.game-shell .touch-utilities .camera-tools button{
     width:44px;
     height:44px;
@@ -1158,14 +1202,27 @@
     min-height:44px;
     padding:2px;
     margin-left:0;
-    border-radius:8px;
+    border-radius:50%;
     box-shadow:none;
   }
+  .game-shell .touch-utilities .quick-item{position:absolute}
   .game-shell .touch-utilities .camera-tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+  .game-shell .touch-utilities .quick-pet{left:50px;bottom:var(--quick-arc-rise)}
+  .game-shell .touch-utilities .quick-lock{right:50px;bottom:var(--quick-arc-rise)}
+  .game-shell .touch-utilities .quick-heal{right:0;bottom:0}
   .game-shell .touch-utilities button svg{width:18px;height:18px}
   .game-shell .touch-utilities .quick-label,.game-shell .touch-utilities .camera-tools button>span{font-size:10px!important}
-  .game-shell .touch-utilities .item-count{font-size:10px;top:0;right:0}
-  .game-shell .touch-utilities .quick-heal{order:1}
+  .game-shell .touch-utilities .item-count{
+    top:0;
+    right:0;
+    bottom:auto;
+    min-width:13px;
+    padding:1px 2px;
+    border-radius:7px;
+    font-size:10px;
+    line-height:11px;
+  }
+  .game-shell .touch-utilities .quick-item.selected::after{display:none}
   .game-shell .action-dock>.touch-actions{
     display:grid;
     grid-template-columns:56px 66px;
@@ -1218,4 +1275,7 @@
   .game-shell .touch-joystick{width:88px;height:88px;min-width:88px;flex-basis:88px}
   .game-shell .action-dock>.touch-actions{grid-template-columns:52px 60px;grid-template-rows:52px 60px}
   .game-shell .touch-actions button.primary-action{width:60px;height:60px}
+}
+@media(max-width:360px){
+  .game-shell:not(.is-welcome) .touch-nav button>span{display:none}
 }

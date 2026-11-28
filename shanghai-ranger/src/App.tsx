@@ -9,14 +9,14 @@ import { Simulation, PETS, ROSTER } from './game/simulation';
 import { openSaveRepository, restoreSaveFile, SaveReadError } from './game/saveRepository';
 import type { Gender, Pet, Settings, Snapshot } from './game/types';
 import { Emblem, SkylineArt } from './components/Emblem';
-import { Hud, Key } from './components/Hud';
+import { Hud, HunterVitals, Key } from './components/Hud';
 import { Modal, ResultOverlay } from './components/Modals';
 import { createGameStorage } from './game/storage';
 import type { GameStorage, MiniToolHost } from './game/storage';
 import { version as APP_VERSION } from '../package.json';
 import { RecoveryEffects, useDeathFeedback } from './components/RecoveryEffects';
 import { RECOVERY, availableRecoveryUpgrade } from './game/recovery';
-import { useContainerTop } from './ui/useContainerTop';
+import { useContainerInsets } from './ui/useContainerInsets';
 
 export type ModalName = 'map' | 'guide' | 'forge' | 'settings' | 'help' | 'pets' | 'wardrobe' | 'menu' | 'status';
 const DEFAULT_SETTINGS: Settings = { autoQuality: true, sound: false, volume: .45, soundscape: 'neon', quality: 'balanced', sensitivity: 1, reducedMotion: false, enemyHealthBars: true };
@@ -27,7 +27,7 @@ function loadSettings(raw: string | null): Settings {
 
 export default function App() {
   const host = (window as Window & { xhs?: MiniToolHost }).xhs;
-  const containerTop = useContainerTop(host);
+  const insets = useContainerInsets(host);
   const sceneRef = useRef<HTMLDivElement>(null), engineRef = useRef<Engine | null>(null), modalRef = useRef<ModalName | null>(null);
   const [snapshot, setSnapshot] = useState<Snapshot>(() => new Simulation().snapshot());
   const [modal, setModal] = useState<ModalName | null>(null), [ready, setReady] = useState(false), [error, setError] = useState('');
@@ -118,7 +118,12 @@ export default function App() {
   const upgradeReady = (snapshot.progress.level < HERO_MAX_LEVEL && snapshot.progress.parts >= upgradeCost.parts && snapshot.progress.cash >= upgradeCost.cash) || availableRecoveryUpgrade(snapshot.progress) === 'weapon';
   const currentTarget = ROSTER[snapshot.hunt % ROSTER.length];
   return <main className={`game-shell ${host ? 'in-minitool' : ''} ${ready ? 'is-ready' : ''} ${welcome ? 'is-welcome' : ''} ${error ? 'has-error' : ''} ${settings.reducedMotion ? 'reduced-motion' : ''} ${snapshot.dead ? 'is-fallen' : ''} ${reviving ? 'is-reviving' : ''}`}
-    style={containerTop === null ? undefined : { '--ui-safe-top': `${containerTop}px` } as CSSProperties}>
+    style={insets ? {
+      '--ui-safe-top': `${insets.top}px`,
+      '--host-safe-left': insets.left ? `${insets.left}px` : undefined,
+      '--host-safe-right': insets.right ? `${insets.right}px` : undefined,
+      '--host-safe-bottom': insets.bottom ? `${insets.bottom}px` : undefined,
+    } as CSSProperties : undefined}>
     <div className="scene-container" ref={sceneRef} />
     <div className="cinematic-shade" />
     <header className="topbar" inert={snapshot.dead || reviving || Boolean(error)}>
@@ -132,10 +137,13 @@ export default function App() {
       </nav>
       <div className="top-actions"><span className="solo-label"><span />v{APP_VERSION}</span><button onClick={() => { const sound = !settings.sound; engineRef.current?.audio.setVolume(settings.volume, sound); if (sound) engineRef.current?.audio.unlock(); setSettings({ ...settings, sound }); }} aria-label={settings.sound ? '关闭声音' : '开启声音'} title={settings.sound ? '关闭声音' : '开启声音'}>{settings.sound ? <SpeakerHigh size={19} /> : <SpeakerSlash size={19} />}</button><span className="action-divider" /><button onClick={() => open('settings')} aria-label="打开设置" title="设置"><GearSix size={20} /></button></div>
     </header>
-    {ready && !error && !result && !reviving && <nav className="touch-header" aria-label="夜巡入口" inert={Boolean(modal)}>
-      <button type="button" aria-haspopup="dialog" onClick={() => open('menu')}><List size={18} />菜单</button>
-      {!welcome && <button type="button" aria-haspopup="dialog" onClick={() => open('status')}><Heart size={17} />状态</button>}
-    </nav>}
+    {ready && !error && !result && !reviving && <div className="touch-header" inert={Boolean(modal)} aria-hidden={Boolean(modal)}>
+      {!welcome && <div className="touch-vitals" role="group" aria-label="侠客状态"><HunterVitals s={snapshot} /></div>}
+      <nav className="touch-nav" aria-label="夜巡入口">
+        <button type="button" aria-label="菜单" aria-haspopup="dialog" onClick={() => open('menu')}><List size={18} /><span>菜单</span></button>
+        {!welcome && <button type="button" aria-label="状态" aria-haspopup="dialog" onClick={() => open('status')}><Heart size={17} /><span>状态</span></button>}
+      </nav>
+    </div>}
     {ready && !error && <Hud s={snapshot} engine={engineRef.current} open={open} settings={settings} paused={Boolean(modal) || welcome || result || reviving || !ready} />}
 
     {ready && welcome && !modal && !result && !error && <section className="nightwatch-start">

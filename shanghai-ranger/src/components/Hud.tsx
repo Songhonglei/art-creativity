@@ -56,13 +56,19 @@ function TouchJoystick({ engine, paused }: { engine: Engine | null; paused: bool
   </div>;
 }
 
+export function HunterVitals({ s }: { s: Snapshot }) {
+  return <>
+    <div className="hunter-name"><strong>夜鹰</strong><span>侠义等级 {String(s.progress.level).padStart(2, '0')}</span></div>
+    <div className="vital-line"><Heart size={12} weight="fill" /><div className="vital health" role="progressbar" aria-label="气血" aria-valuenow={Math.round(s.health)} aria-valuemin={0} aria-valuemax={s.maxHealth}><i style={{ transform: `scaleX(${s.health / s.maxHealth})` }} /></div><span>{Math.ceil(s.health)}<small> / {s.maxHealth}</small></span></div>
+    <div className="vital-line stamina-line"><Feather size={12} /><div className="vital stamina" role="progressbar" aria-label="体力" aria-valuenow={Math.round(s.stamina)} aria-valuemin={0} aria-valuemax={100}><i style={{ transform: `scaleX(${s.stamina / 100})` }} /></div><span>{Math.ceil(s.stamina)}</span></div>
+  </>;
+}
+
 function HunterStatus({ s, open }: { s: Snapshot; open: (m: ModalName) => void }) {
   return <section className="hunter-status" aria-label="侠客状态">
     <button className="hunter-sigil" onClick={() => open('wardrobe')} aria-label="打开侠客衣橱"><HeroPortrait skin={s.progress.skin} gender={s.progress.gender}/></button>
     <div className="hunter-details">
-      <div className="hunter-name"><strong>夜鹰</strong><span>侠义等级 {String(s.progress.level).padStart(2, '0')}</span></div>
-      <div className="vital-line"><Heart size={12} weight="fill" /><div className="vital health" role="progressbar" aria-label="气血" aria-valuenow={Math.round(s.health)} aria-valuemin={0} aria-valuemax={s.maxHealth}><i style={{ transform: `scaleX(${s.health / s.maxHealth})` }} /></div><span>{Math.ceil(s.health)}<small> / {s.maxHealth}</small></span></div>
-      <div className="vital-line stamina-line"><Feather size={12} /><div className="vital stamina" role="progressbar" aria-label="体力" aria-valuenow={Math.round(s.stamina)} aria-valuemin={0} aria-valuemax={100}><i style={{ transform: `scaleX(${s.stamina / 100})` }} /></div></div>
+      <HunterVitals s={s} />
       <small className="save-indicator">{s.saveStatus === 'saved' ? '已保存' : s.saveStatus === 'saving' ? '正在保存' : s.saveStatus === 'failed' ? '保存失败' : '自动存档'}</small>
       <button className="companion-status" onClick={() => open('pets')} aria-label="查看宠物成长"><PawPrint size={11} weight="fill" /><span>{PET_NAMES[s.progress.pet]} · Lv.{s.progress.pets[s.progress.pet].level}</span><span className="companion-line" /><small>{s.rescueAvailable ? '救援可用' : '救援已用'}</small></button>
     </div>
@@ -116,7 +122,7 @@ export function Hud({ s, engine, open, paused, settings }: { s: Snapshot; engine
   const weaponName = WEAPONS.find(weapon => weapon.id === s.progress.weapon)?.name ?? '城市战术棍';
   const enemy = s.encounter;
   const battleWarning = enemy?.action === 'windup' || enemy?.action === 'guard';
-  return <div className={`hud ${s.combat ? 'in-combat' : ''}`} inert={s.dead}>
+  return <div className={`hud ${s.combat ? 'in-combat' : ''}`} inert={paused || s.dead} aria-hidden={paused || s.dead}>
     <HunterStatus s={s} open={open} />
     <CompassStrip heading={s.heading} />
     <WeatherStatus s={s} />
@@ -156,7 +162,7 @@ export function Hud({ s, engine, open, paused, settings }: { s: Snapshot; engine
           <div className="quick-items">
             <button className="quick-item quick-heal selected" {...actionHandlers('heal')} title="喝奶茶回血 (R)" aria-label={`喝奶茶，还剩 ${s.potions} 杯`}><span className="item-key">R</span><ActionIcon kind="heal" size={27}/><span className="quick-label">奶茶</span><span className="item-count">{s.potions}</span></button>
             <button className={`quick-item quick-pet ${s.petCooldown <= 0 ? 'selected' : ''}`} disabled={s.petCooldown > 0 || !s.petSkillAvailable || s.rescueTime > 0} {...actionHandlers('pet')} title={`${s.petSkillName} (C)`} aria-label={`${s.petSkillName}，${s.petCooldown > 0 ? `冷却 ${Math.ceil(s.petCooldown)} 秒` : s.petSkillAvailable ? '已就绪' : '无目标'}`}><span className="item-key">C</span><ActionIcon kind={s.progress.pet} size={27}/><span className="quick-label">{s.petSkillName}</span><span className="item-count">{s.petCooldown > 0 ? Math.ceil(s.petCooldown) : s.petSkillAvailable ? '✓' : '—'}</span></button>
-            <button className={`quick-item ${s.locked ? 'selected' : ''}`} {...actionHandlers('lock')} title="锁定目标 (Q)" aria-label="锁定目标" aria-pressed={s.locked}><span className="item-key">Q</span><Crosshair size={27} weight="light" /><span className="quick-label">锁定</span></button>
+            <button className={`quick-item quick-lock ${s.locked ? 'selected' : ''}`} {...actionHandlers('lock')} title="锁定目标 (Q)" aria-label="锁定目标" aria-pressed={s.locked}><span className="item-key">Q</span><Crosshair size={27} weight="light" /><span className="quick-label">锁定</span></button>
             <button className="quick-item quick-forge" onClick={() => open('forge')} title="侠客强化 (F)" aria-label="打开强化所"><span className="item-key">F</span><Wrench size={26} weight="light" /><span className="quick-label">强化</span><span className="item-count">{s.progress.level}</span></button>
             <button className="quick-item quick-guide" onClick={() => open('guide')} title="夜巡手册 (G)" aria-label="打开夜巡手册"><span className="item-key">G</span><BookOpen size={26} weight="light" /><span className="quick-label">手册</span></button>
           </div>
