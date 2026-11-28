@@ -4,13 +4,14 @@ import { ellipsoid, box, taperedTube, batchRigidParts } from './materials';
 import type { Materials } from './materials';
 import type { Pet, MonsterKind } from './types';
 import type { Simulation } from './simulation';
+import { chargeSeconds, windupSeconds } from './enemyProfiles';
 import { petSkin } from './pets';
 import { createCorgiAnatomy, createShibaAnatomy } from './petModels';
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const standard = (color: string, roughness = .82, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 
-interface MonsterModel { root: THREE.Group; update(sim: Simulation, t: number, dt: number, target?: Simulation['monster']): void }
+interface MonsterModel { root: THREE.Group; update(sim: Simulation, t: number, dt: number, target?: Simulation['monster'], flinch?: number): void }
 
 function panel(parent: THREE.Object3D, material: THREE.Material, pos: number[], size: number[], radius = .035) {
   const mesh = new THREE.Mesh(new RoundedBoxGeometry(size[0], size[1], size[2], 2, radius), material);
@@ -22,10 +23,22 @@ function capsule(parent: THREE.Object3D, material: THREE.Material, pos: number[]
   mesh.position.set(pos[0], pos[1], pos[2]); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
 }
 
+function attackPhase(enemy: Simulation['monster']) {
+  const street = 'slot' in enemy;
+  const duration = enemy.action === 'charge' ? chargeSeconds(enemy.kind, street) : windupSeconds(enemy.kind, street, enemy.enraged);
+  return THREE.MathUtils.clamp(1 - enemy.timer / duration, 0, 1);
+}
+
+function plantOnGround(root: THREE.Group, body: THREE.Group, bounds: THREE.Box3) {
+  root.updateMatrixWorld(true);
+  bounds.setFromObject(body);
+  body.position.y += Math.max(0, (root.position.y + .012 - bounds.min.y) / root.scale.y);
+}
+
 function quadruped(m: Materials, color: string, opts: { ears: 'cat' | 'dog'; tail: 'cat' | 'dog'; size: number; mask?: boolean; belly?: string; stripe?: string }): MonsterModel {
   const fur = standard(color, .96), bellyMat = standard(opts.belly ?? '#c6b9a4', .98);
   const stripeMat = standard(opts.stripe ?? color, .98), pink = standard('#d89591', .9), noseMat = standard('#24232a', .42);
-  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const root = new THREE.Group(), body = new THREE.Group(); body.name = 'animalBody'; root.add(body);
   // Three overlapping volumes give a chest, ribcage and hindquarters instead of one pill.
   ellipsoid(body, fur, [0, .73, -.13], [.34, .32, .59]);
   ellipsoid(body, fur, [0, .78, .35], [.32, .37, .34]);
@@ -33,7 +46,7 @@ function quadruped(m: Materials, color: string, opts: { ears: 'cat' | 'dog'; tai
   ellipsoid(body, bellyMat, [0, .56, .23], [.25, .22, .39]);
   ellipsoid(body, fur, [0, .91, .52], [.2, .27, .22]);
   if (opts.stripe) for (let i = 0; i < 4; i++) ellipsoid(body, stripeMat, [0, .98 - Math.abs(i - 1.5) * .035, .3 - i * .24], [.25, .035, .07]);
-  const head = new THREE.Group(); head.position.set(0, 1.02, .68); body.add(head);
+  const head = new THREE.Group(); head.name = 'head'; head.position.set(0, 1.02, .68); body.add(head);
   ellipsoid(head, fur, [0, 0, 0], [.23, .22, .21]);
   ellipsoid(head, bellyMat, [0, -.09, .13], [.16, .11, .13]);
   ellipsoid(head, bellyMat, [-.095, -.055, .17], [.09, .085, .09]);
@@ -49,35 +62,79 @@ function quadruped(m: Materials, color: string, opts: { ears: 'cat' | 'dog'; tai
       const ear = ellipsoid(head, stripeMat, [side * .2, .015, -.015], [.075, .19, .07]); ear.rotation.z = side * .35;
     }
   }
-  if (opts.mask) ellipsoid(head, noseMat, [0, .045, .115], [.21, .12, .13]);
-  const legs: THREE.Group[] = [];
+  if (opts.mask) ellipsoid(head, stripeMat, [0, .03, .118], [.208, .115, .1]);
+  const jaw = new THREE.Group(); jaw.name = 'jaw'; jaw.position.set(0, -.11, .06); head.add(jaw);
+  ellipsoid(jaw, bellyMat, [0, -.035, .094], [.115, .034, .11]);
+  if (opts.ears === 'dog') {
+    const teeth = standard('#e7e1cc', .83);
+    for (const side of [-1, 1]) {
+      const tooth = new THREE.Mesh(new THREE.ConeGeometry(.021, .053, 5), teeth);
+      tooth.position.set(side * .075, -.123, .22); tooth.rotation.x = Math.PI; head.add(tooth);
+    }
+  }
+  const legs: { hip: THREE.Group; knee: THREE.Group; front: boolean; side: number }[] = [];
   for (const sx of [-.24, .24]) for (const sz of [-.43, .36]) {
-    const leg = new THREE.Group(); leg.position.set(sx, .61, sz); body.add(leg); legs.push(leg);
-    capsule(leg, fur, [0, -.18, 0], .075, .24);
-    capsule(leg, fur, [0, -.43, .025], .055, .22);
-    ellipsoid(leg, bellyMat, [0, -.58, .065], [.085, .06, .12]);
+    const hip = new THREE.Group(), knee = new THREE.Group();
+    hip.name = sz > 0 ? 'foreleg' : 'hindleg';
+    hip.position.set(sx, .63, sz); knee.position.set(0, -.30, 0);
+    body.add(hip); hip.add(knee); legs.push({ hip, knee, front: sz > 0, side: Math.sign(sx) });
+    capsule(hip, fur, [0, -.15, 0], .076, .20);
+    capsule(knee, fur, [0, -.15, .025], .055, .20);
+    ellipsoid(knee, bellyMat, [0, -.28, .062], [.085, .053, .12]);
+    batchRigidParts(knee);
   }
   const tail = new THREE.Group(); tail.position.set(0, .85, -.68); body.add(tail);
   tail.add(taperedTube(opts.tail === 'cat' ? [v(0, 0, 0), v(.04, .28, -.25), v(.13, .58, -.28)] : [v(0, 0, 0), v(0, .22, -.28), v(.06, .4, -.36)], [.052, .036, .009], fur, 7, 12));
-  batchRigidParts(body); batchRigidParts(head); legs.forEach(l => batchRigidParts(l));
+  batchRigidParts(body); batchRigidParts(head);
   root.scale.setScalar(opts.size);
+  const floor = new THREE.Box3();
+  let previousX = Number.NaN, previousZ = Number.NaN, gait = 0, gaitWeight = 0;
   return {
     root,
-    update(sim: Simulation, t: number, dt: number, target?: Simulation['monster']) {
-      const s = target ?? sim.monster; root.position.set(s.x, root.position.y, s.z); root.rotation.y = s.facing;
-      const moving = s.action === 'stalk' || s.action === 'charge', rate = s.action === 'charge' ? 14 : 6;
-      legs.forEach((l, j) => { l.rotation.x = moving ? Math.sin(t * rate + j * Math.PI * .5) * .52 : 0; });
-      body.rotation.z = THREE.MathUtils.damp(body.rotation.z, s.action === 'dead' ? -1.35 : 0, 3, dt);
-      body.position.y = s.action === 'dead' ? -.3 : Math.sin(t * 3.2) * .025;
-      head.rotation.x = s.action === 'windup' ? -.35 : Math.sin(t * 1.3) * .05;
-      tail.rotation.y = Math.sin(t * 4.2) * .28;
+    update(sim: Simulation, t: number, dt: number, target?: Simulation['monster'], flinch = 0) {
+      const enemy = target ?? sim.monster;
+      const distance = Math.hypot(enemy.x - previousX, enemy.z - previousZ);
+      previousX = enemy.x; previousZ = enemy.z;
+      root.position.x = enemy.x; root.position.z = enemy.z; root.rotation.y = enemy.facing;
+      const alive = enemy.health > 0 && enemy.action !== 'dead';
+      const walk = alive && enemy.action === 'stalk' && distance > .001 && distance < 2;
+      gaitWeight = THREE.MathUtils.damp(gaitWeight, Number(walk), 18, dt);
+      if (walk) gait = (gait + distance * 3.8) % (2 * Math.PI);
+      const phase = attackPhase(enemy);
+      const windup = alive && enemy.action === 'windup' ? phase : 0;
+      const strike = alive && enemy.action === 'charge';
+      const recover = alive && enemy.action === 'recover';
+      const leap = strike ? Math.sin(Math.PI * phase) : 0;
+      const dog = opts.ears === 'dog';
+      const rear = dog ? (strike ? .93 * leap : windup * .51) : 0;
+      body.rotation.set(-rear + (dog ? 0 : windup * .16 - leap * .24) - (alive ? flinch : 0), 0,
+        alive ? (dog && strike ? .08 * Math.sin(phase * Math.PI * 2) : 0) : -1.32);
+      body.position.y = alive ? Math.abs(Math.sin(gait * 2)) * gaitWeight * .032 - windup * (dog ? .02 : .085) + (dog ? 0 : leap * .72) : -.17;
+      legs.forEach(({ hip, knee, front, side }) => {
+        const swing = Math.sin(gait + ((front === (side > 0)) ? Math.PI : 0));
+        hip.rotation.set(swing * gaitWeight * .48, 0, 0);
+        knee.rotation.x = -Math.max(0, swing) * gaitWeight * .7;
+        if (!alive) { hip.rotation.x = front ? -.37 : .35; knee.rotation.x = -.48; }
+        else if (windup > 0) { hip.rotation.x = (dog && front ? -.68 : .28) * windup; knee.rotation.x = -.38 * windup; }
+        else if (strike) {
+          hip.rotation.x = dog && front ? -.66 - Math.sin(phase * Math.PI * 2 + side * .7) * .5 : (front ? -.89 : .64) * leap;
+          hip.rotation.z = dog && front ? side * .32 * leap : 0;
+          knee.rotation.x = -leap * (front ? .25 : .7);
+        }
+      });
+      head.rotation.x = windup * .16 - leap * .14 + (recover ? .06 : 0);
+      jaw.rotation.x = (dog ? .2 : .08) * windup + leap * (dog ? .65 : .32);
+      tail.rotation.y = alive ? Math.sin(t * 4.2) * (.14 + gaitWeight * .19) : 0;
+      plantOnGround(root, body, floor);
     },
   };
 }
 
-interface HumanoidOpts { jacket: string; helmet?: boolean; hood?: boolean; bat?: boolean; knife?: boolean; belly?: boolean | string; briefcase?: boolean; goldChain?: boolean; stripes?: string; cap?: boolean; tie?: boolean; faceMask?: boolean }
+interface HumanoidOpts { jacket: string; helmet?: boolean; hood?: boolean; bat?: boolean; axe?: boolean; variant?: 'drunk' | 'gangBoss' | 'smallZombie'; rider?: boolean; belly?: boolean | string; briefcase?: boolean; goldChain?: boolean; stripes?: string; cap?: boolean; tie?: boolean; faceMask?: boolean }
 function humanoid(m: Materials, opts: HumanoidOpts): MonsterModel {
-  const jacket = standard(opts.jacket, .88), pants = standard('#293041', .95), skin = standard('#c99372', .88);
+  const variant = opts.variant, zombie = variant === 'smallZombie', boss = variant === 'gangBoss', drunk = variant === 'drunk';
+  const jacket = standard(opts.jacket, .88), pants = standard(zombie ? '#454a38' : '#293041', .95);
+  const skin = standard(zombie ? '#8e9c80' : '#c99372', .88);
   const shirt = standard(opts.belly ? '#ded9ca' : '#7789a0', .88), shoe = standard('#202531', .65);
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const torso = new THREE.Mesh(new THREE.CylinderGeometry(.32, .25, .62, 8), jacket); torso.scale.z = .68; torso.position.set(0, 1.3, 0); torso.castShadow = true; body.add(torso);
@@ -116,33 +173,95 @@ function humanoid(m: Materials, opts: HumanoidOpts): MonsterModel {
     ellipsoid(body, jacket, [0, 1.89, -.085], [.21, .25, .16]);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(.18, .035, 7, 18, Math.PI * 1.45), jacket); rim.position.set(0, 1.86, .04); rim.rotation.z = -.68; body.add(rim);
   }
+  if (variant) {
+    const trim = standard(boss ? '#bd9d62' : drunk ? '#a06b51' : '#596c51', .85);
+    if (boss) {
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 3; i++) panel(body, trim, [side * (.19 + i * .035), 1.31, .191 - i * .01], [.008, .41, .012], .003);
+        for (let i = 0; i < 2; i++) ellipsoid(arms[side > 0 ? 1 : 0], m.gold, [side * .055, -.46 - i * .04, .09], [.024, .022, .014]);
+      }
+      panel(body, standard('#ded2bd', .9), [.18, 1.46, .234], [.12, .045, .025], .006);
+    } else if (drunk) {
+      panel(body, trim, [0, 1.62, .17], [.44, .15, .12]);
+      panel(body, trim, [.12, 1.47, .225], [.12, .32, .06]).rotation.z = -.22;
+      for (const side of [-1, 1]) ellipsoid(body, standard('#b16b55', .92), [side * .081, 1.812, .145], [.048, .032, .008]);
+    } else {
+      for (let i = 0; i < 3; i++) panel(body, trim, [-.17 + i * .13, 1.05 + i * .04, .20], [.13, .115, .025], .015).rotation.z = .4;
+      for (const side of [-1, 1]) ellipsoid(body, standard('#c0c9a1', .58), [side * .054, 1.886, .158], [.017, .014, .009]);
+    }
+  }
   if (opts.goldChain) { const chain = new THREE.Mesh(new THREE.TorusGeometry(.13, .018, 6, 16, Math.PI * 1.35), m.gold); chain.position.set(0, 1.54, .15); chain.rotation.set(1.22, 0, -.55); body.add(chain); }
   if (opts.bat) { const bat = new THREE.Group(); bat.position.set(.04, -.59, .09); bat.rotation.set(.8, 0, -.35); arms[1].add(bat); capsule(bat, standard('#8b5b36', .72), [0, .27, 0], .055, .56); }
-  if (opts.knife) { const knife = panel(arms[1], m.metal, [.02, -.7, .18], [.045, .32, .055], .012); knife.rotation.x = .5; }
+  if (opts.axe) {
+    const axe = new THREE.Group(); axe.name = 'axe'; axe.position.set(.04, -.6, .075); axe.rotation.z = -.24; arms[1].add(axe);
+    capsule(axe, standard('#664832', .85), [0, .24, 0], .038, .63);
+    panel(axe, m.darkMetal, [.11, .54, 0], [.33, .24, .08], .04);
+    panel(axe, m.metal, [.265, .545, .003], [.069, .205, .085], .032);
+    panel(axe, m.gold, [0, .46, 0], [.09, .08, .08], .012);
+    batchRigidParts(axe);
+  }
+  if (drunk) {
+    const bottle = new THREE.Group(); bottle.name = 'bottle'; bottle.position.set(.04, -.56, .11); arms[1].add(bottle);
+    const glass = standard('#476651', .43, .12);
+    capsule(bottle, glass, [0, .12, 0], .069, .18);
+    capsule(bottle, glass, [0, .28, 0], .032, .115);
+    panel(bottle, standard('#e2c17c', .82), [0, .12, .069], [.11, .095, .012], .01);
+  }
   if (opts.briefcase) { panel(body, standard('#573b30', .72), [.48, .68, .03], [.34, .43, .13], .04); const handle = new THREE.Mesh(new THREE.TorusGeometry(.08, .018, 6, 12, Math.PI), m.gold); handle.position.set(.48, .93, .03); body.add(handle); }
   batchRigidParts(body); legs.forEach(j => batchRigidParts(j)); arms.forEach(j => batchRigidParts(j));
+  if (boss) root.scale.setScalar(1.18);
+  if (zombie) root.scale.setScalar(.77);
+  const floor = new THREE.Box3();
   return {
     root,
-    update(sim: Simulation, t: number, dt: number, target?: Simulation['monster']) {
-      const s = target ?? sim.monster; root.position.set(s.x, root.position.y, s.z); root.rotation.y = s.facing;
-      const moving = s.action === 'stalk' || s.action === 'charge', rate = s.action === 'charge' ? 11 : 5.4, stride = moving ? .52 : 0;
-      legs.forEach((leg, i) => { leg.rotation.x = Math.sin(t * rate + i * Math.PI) * stride; });
-      arms.forEach((arm, i) => { arm.rotation.x = moving ? Math.sin(t * rate + i * Math.PI + Math.PI) * stride * .6 : Math.sin(t * 1.2 + i) * .035; });
-      body.position.y = Math.abs(Math.sin(t * rate)) * (moving ? .045 : .006);
-      body.rotation.z = THREE.MathUtils.damp(body.rotation.z, s.action === 'dead' ? 1.45 : 0, 3, dt);
-      body.rotation.x = s.action === 'windup' ? -.22 : 0;
+    update(sim: Simulation, t: number, dt: number, target?: Simulation['monster'], flinch = 0) {
+      const enemy = target ?? sim.monster;
+      root.position.x = enemy.x; root.position.z = enemy.z; root.rotation.y = enemy.facing;
+      const alive = enemy.health > 0 && enemy.action !== 'dead';
+      const moving = alive && (enemy.action === 'stalk' || enemy.action === 'charge');
+      const rate = enemy.action === 'charge' ? 11 : 5.4, stride = moving ? .52 : 0;
+      const phase = attackPhase(enemy), load = enemy.action === 'windup' ? phase : 0;
+      const strike = enemy.action === 'charge';
+      const sweep = strike ? Math.sin(phase * Math.PI) : 0;
+      legs.forEach((leg, i) => {
+        leg.rotation.x = opts.rider ? -.2 : Math.sin(t * rate + i * Math.PI) * stride;
+        leg.rotation.z = opts.rider ? (i ? .14 : -.14) : 0;
+      });
+      arms.forEach((arm, i) => {
+        arm.rotation.set(opts.rider ? -.72 : moving ? Math.sin(t * rate + i * Math.PI + Math.PI) * stride * .6 : Math.sin(t * 1.2 + i) * .035, 0, 0);
+      });
+      body.position.y = opts.rider ? .035 : Math.abs(Math.sin(t * rate)) * (moving ? .045 : .006);
+      const fall = alive ? 0 : THREE.MathUtils.damp(body.rotation.z, 1.45, 9, dt);
+      body.rotation.set(-load * .22 + (strike ? .19 * sweep : 0) - flinch, 0, alive && drunk ? Math.sin(t * 2.5) * .14 : fall);
+      if (zombie && alive) {
+        arms.forEach((arm, i) => { arm.rotation.x = -1.03 - load * .48 - sweep * (.8 + i * .22); arm.rotation.z = (i ? -.18 : .18) * (1 + sweep); });
+        body.rotation.x += .19 + sweep * .22;
+      } else if ((opts.axe || opts.bat || drunk || opts.briefcase) && alive) {
+        if (opts.axe) {
+          if (load > 0) { arms[1].rotation.x = -2.55 * load; arms[1].rotation.z = -.32 * load; arms[0].rotation.x = -1.75 * load; }
+          if (strike) { arms[1].rotation.x = THREE.MathUtils.lerp(-2.55, -.62, phase); arms[0].rotation.x = THREE.MathUtils.lerp(-1.75, -.25, phase); body.rotation.y = -.38 * sweep; }
+        } else {
+          if (load > 0) { arms[1].rotation.set(.9 * load, .3 * load, -.72 * load); body.rotation.y = -.62 * load; }
+          if (strike) { arms[1].rotation.set(-1.26 * sweep - .25, -.45 * sweep, 1.01 * sweep - .24); arms[0].rotation.x = -.51 * sweep; body.rotation.y = .91 * sweep; }
+        }
+      }
+      if (!alive) {
+        plantOnGround(root, body, floor);
+      }
     },
   };
 }
 
-function ebike(m: Materials, neon?: string): MonsterModel {
+function ebike(): MonsterModel {
   const frame = standard('#347b8c', .38, .5), rubber = standard('#181d28', .82), chrome = standard('#a9b6c6', .25, .8);
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const wheelGeo = new THREE.TorusGeometry(.4, .075, 8, 20), wheels: THREE.Mesh[] = [];
+  const wheelGeo = new THREE.TorusGeometry(.4, .075, 8, 20), wheels: THREE.Group[] = [];
   for (const z of [-.72, .72]) {
-    const w = new THREE.Mesh(wheelGeo, rubber); w.position.set(0, .4, z); body.add(w); wheels.push(w);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .07, 12), chrome); hub.rotation.z = Math.PI / 2; hub.position.set(0, .4, z); body.add(hub);
-    for (let i = 0; i < 5; i++) { const spoke = box(body, m.darkMetal, [0, .4, z], [.025, .48, .025]); spoke.rotation.x = i * Math.PI / 5; }
+    const axle = new THREE.Group(); axle.name = 'wheel'; axle.position.set(0, .475, z); body.add(axle); wheels.push(axle);
+    const tire = new THREE.Mesh(wheelGeo, rubber); tire.rotation.y = Math.PI / 2; axle.add(tire);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .07, 12), chrome); hub.rotation.z = Math.PI / 2; axle.add(hub);
+    for (let i = 0; i < 5; i++) { const spoke = box(axle, chrome, [0, 0, 0], [.025, .68, .025]); spoke.rotation.x = i * Math.PI / 5; }
+    batchRigidParts(axle);
   }
   body.add(taperedTube([v(0, .48, -.66), v(0, .75, -.15), v(0, .92, .5)], [.075, .09, .06], frame, 8, 10));
   body.add(taperedTube([v(0, .52, .68), v(0, 1.15, .42)], [.055, .045], frame, 8, 4));
@@ -153,36 +272,55 @@ function ebike(m: Materials, neon?: string): MonsterModel {
   for (const side of [-1, 1]) { panel(body, rubber, [side * .32, 1.19, .43], [.14, .07, .08]); const mirror = ellipsoid(body, chrome, [side * .28, 1.43, .4], [.07, .05, .025]); void mirror; box(body, chrome, [side * .26, 1.32, .4], [.018, .22, .018]); }
   const headlight = panel(body, new THREE.MeshBasicMaterial({ color: '#fff1ba' }), [0, 1.02, .7], [.22, .14, .08], .04); void headlight;
   panel(body, new THREE.MeshBasicMaterial({ color: '#ff4b5f' }), [0, .85, -.92], [.2, .07, .05], .02);
-  if (neon) { const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.1), new THREE.MeshBasicMaterial({ color: neon, transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false })); glow.rotation.x = -Math.PI / 2; glow.position.y = .05; body.add(glow); }
   batchRigidParts(body);
   return {
     root,
-    update(sim: Simulation, _t: number, dt: number, target?: Simulation['monster']) {
-      const s = target ?? sim.monster; root.position.set(s.x, root.position.y, s.z); root.rotation.y = s.facing;
-      const moving = s.action === 'stalk' || s.action === 'charge'; wheels.forEach(w => { w.rotation.x += (moving ? (s.action === 'charge' ? 22 : 8) : 0) * dt; });
-      body.rotation.z = THREE.MathUtils.damp(body.rotation.z, s.action === 'dead' ? 1.2 : 0, 3, dt);
-      body.rotation.x = s.action === 'windup' ? -.16 : 0; body.position.y = s.action === 'dead' ? -.2 : 0;
+    update(sim: Simulation, _t: number, dt: number, target?: Simulation['monster'], flinch = 0) {
+      const enemy = target ?? sim.monster;
+      root.position.x = enemy.x; root.position.z = enemy.z; root.rotation.y = enemy.facing;
+      const phase = attackPhase(enemy);
+      const lift = enemy.action === 'windup' ? .31 * phase : enemy.action === 'charge' ? .32 * (1 - phase ** 2) : 0;
+      wheels.forEach(wheel => { wheel.rotation.x += (enemy.action === 'charge' ? 22 : enemy.action === 'stalk' ? 8 : 0) * dt; });
+      body.rotation.z = THREE.MathUtils.damp(body.rotation.z, enemy.action === 'dead' ? 1.2 : 0, 8, dt);
+      body.rotation.x = -lift - flinch * .55;
+      body.position.y = .72 * Math.sin(lift) + .475 * (1 - Math.cos(lift));
     },
   };
 }
 
 function scooterRacer(m: Materials): MonsterModel {
-  const model = humanoid(m, { jacket: '#344d68', helmet: true, stripes: '#43e1df' });
+  const model = humanoid(m, { jacket: '#344d68', helmet: true, stripes: '#43e1df', rider: true });
   panel(model.root, standard('#28354a', .45, .4), [0, .18, .2], [.34, .1, .95], .04);
-  for (const z of [-.35, .75]) { const wheel = new THREE.Mesh(new THREE.TorusGeometry(.16, .045, 7, 14), m.dark); wheel.position.set(0, .16, z); model.root.add(wheel); }
+  for (const z of [-.35, .75]) { const wheel = new THREE.Mesh(new THREE.TorusGeometry(.16, .045, 7, 14), m.dark); wheel.position.set(0, .19, z); wheel.rotation.y = Math.PI / 2; model.root.add(wheel); }
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .72, 7), m.metal); pole.position.set(0, .52, .68); pole.rotation.x = -.3; model.root.add(pole);
-  return model;
+  const root = new THREE.Group(); root.add(model.root);
+  return {
+    root,
+    update(sim, t, dt, target, flinch) {
+      const enemy = target ?? sim.monster;
+      model.update(sim, t, dt, enemy, flinch);
+      root.position.x = enemy.x; root.position.z = enemy.z; root.rotation.y = enemy.facing;
+      model.root.position.set(0, 0, 0);
+      const phase = attackPhase(enemy);
+      const lift = enemy.action === 'windup' ? .33 * phase : enemy.action === 'charge' ? .33 * (1 - phase ** 2) : 0;
+      model.root.rotation.set(-lift, 0, 0);
+      model.root.position.y = .35 * Math.sin(lift);
+    },
+  };
 }
 
 export function createMonster(kind: MonsterKind, m: Materials): MonsterModel {
   switch (kind) {
     case 'cat': return quadruped(m, '#596274', { ears: 'cat', tail: 'cat', size: 1.02, belly: '#c1c0bd', stripe: '#363c4c' });
     case 'dog': return quadruped(m, '#80654d', { ears: 'dog', tail: 'dog', size: 1.18, mask: true, belly: '#c5ac8c', stripe: '#554338' });
-    case 'ebike': return ebike(m);
+    case 'ebike': return ebike();
     case 'racer': return scooterRacer(m);
     case 'hooligan': return humanoid(m, { jacket: '#83465b', cap: true, bat: true, belly: '#ded9ca', goldChain: true });
-    case 'robber': return humanoid(m, { jacket: '#34453f', hood: true, knife: true, faceMask: true });
+    case 'robber': return humanoid(m, { jacket: '#34453f', hood: true, axe: true, faceMask: true });
     case 'official': return humanoid(m, { jacket: '#3b4d6c', belly: true, tie: true, briefcase: true, goldChain: true });
+    case 'drunk': return humanoid(m, { jacket: '#695064', cap: true, belly: '#a49575', stripes: '#876d68', variant: 'drunk' });
+    case 'gangBoss': return humanoid(m, { jacket: '#292d3b', tie: true, goldChain: true, axe: true, variant: 'gangBoss' });
+    case 'smallZombie': return humanoid(m, { jacket: '#586856', hood: true, variant: 'smallZombie' });
   }
 }
 

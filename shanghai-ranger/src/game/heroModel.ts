@@ -273,15 +273,15 @@ export function createHunter(_materials: Materials | null, skin: Skin = 'nightwa
       gaitWeight += (Number(p.moving) - gaitWeight) * gaitBlend;
       runWeight += (Number(p.sprinting) - runWeight) * gaitBlend;
       gaitPhase = (gaitPhase + dt * (9.5 + runWeight * 5.5)) % (2 * Math.PI);
-      body.position.set(0, Math.abs(Math.sin(gaitPhase)) * .025 * gaitWeight, 0);
-      body.rotation.set(runWeight * .12, 0, 0);
-      const stride = .48 * gaitWeight;
-      legs.forEach((l, i) => { const swing = Math.sin(gaitPhase + i * Math.PI); l.upper.rotation.set(swing * stride, 0, 0); l.lower.rotation.x = Math.max(0, -swing) * stride * .8; });
+      body.position.set(0, Math.abs(Math.sin(gaitPhase)) * (.024 + runWeight * .068) * gaitWeight, 0);
+      body.rotation.set(runWeight * .26, 0, Math.cos(gaitPhase) * runWeight * .035);
+      const stride = (.43 + runWeight * .41) * gaitWeight;
+      legs.forEach((l, i) => { const swing = Math.sin(gaitPhase + i * Math.PI); l.upper.rotation.set(swing * stride, 0, 0); l.lower.rotation.x = Math.max(0, -swing) * stride * (.8 + runWeight * .6); });
       const dodge = p.dodgeTime > 0 ? dodgePose(p.dodgeTime, p.dodgeSide, p.dodgeDuration) : null;
       if (dodge) { body.rotation.set(dodge.lean, 0, dodge.roll); body.position.y = dodge.crouch; legs.forEach((l, i) => { l.upper.rotation.x = dodge.stride * (i ? 1 : -1) * p.dodgeSide; l.lower.rotation.x = .25; }); }
       const pose = p.attackTime > 0 ? attackPose(p.attackWeapon, p.attackHeavy, p.combo, p.attackDuration - p.attackTime) : null;
       weaponRoot.rotation.set(pose?.rotateX ?? .12, pose?.rotateY ?? 0, pose?.rotateZ ?? -.36);
-      const desired = pose ? v(pose.weaponX, pose.weaponY, pose.weaponZ) : v(.43, .98, .20);
+      const desired = pose ? v(pose.weaponX, pose.weaponY, pose.weaponZ) : v(.43, .98 + runWeight * .15, .20 + Math.sin(gaitPhase) * runWeight * .10);
       // A minimum forward clearance keeps a sweeping hand/shaft outside the chest volume.
       if (pose) desired.z = Math.max(.28, desired.z);
       if (pose && p.attackHeavy) {
@@ -293,7 +293,7 @@ export function createHunter(_materials: Materials | null, skin: Skin = 'nightwa
         }
       }
       weaponRoot.position.copy(solveArm(1, desired));
-      const left = pose && p.attackHeavy ? v(0, -.11, 0).applyEuler(weaponRoot.rotation).add(weaponRoot.position) : v(-.38, 1.00, THREE.MathUtils.lerp(.12, Math.sin(gaitPhase) * .1, gaitWeight));
+      const left = pose && p.attackHeavy ? v(0, -.11, 0).applyEuler(weaponRoot.rotation).add(weaponRoot.position) : v(-.38, 1 + runWeight * .22, THREE.MathUtils.lerp(.12, Math.sin(gaitPhase) * (.1 + runWeight * .20), gaitWeight));
       solveArm(0, left);
       if (pose) { body.rotation.set(pose.bodyX, pose.bodyY * .65, pose.bodyZ); body.position.y += pose.crouch; }
       if (sim.dead || (recovery && recovery.rise < RECOVERY.riseSeconds)) {

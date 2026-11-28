@@ -77,7 +77,8 @@ export default function App() {
         if (cancelled || !sceneRef.current) return;
         settingsRef.current = loaded; setSettings(loaded);
         setGender(progress.gender ?? 'male');
-        if (progress.patrol?.dead || progress.patrol?.phase === 'complete' || (progress.patrol?.rescueTime ?? 0) > 0) setWelcome(false);
+        const patrol = progress.patrol;
+        if (patrol && (progress.hunts > 0 || patrol.time > 0 || patrol.tracked > 0 || patrol.phase !== 'tracking' || patrol.dead || patrol.rescueTime > 0)) setWelcome(false);
         engine = new Engine(sceneRef.current, loaded, { snapshot: setSnapshot, ready: () => setReady(true), error: setError, shortcut, progress: setLoading }, { progress, save: p => repository.save(p), label: storage.label });
         engineRef.current = engine;
         if (initializationFailed) { engine.simulation.saveStatus = 'failed'; engine.publish(); }

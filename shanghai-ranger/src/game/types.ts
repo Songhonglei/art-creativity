@@ -5,7 +5,7 @@ export type Gender = 'male' | 'female';
 export type Pet = 'orangeCat' | 'corgi' | 'shiba';
 export type PetAttribute = 'guard' | 'vigor' | 'specialty';
 export interface PetGrowth { level: number; xp: number; attributes: Record<PetAttribute, number>; trait: 'first' | 'second' | null; skin: string }
-export type MonsterKind = 'cat' | 'dog' | 'ebike' | 'racer' | 'hooligan' | 'robber' | 'official';
+export type MonsterKind = 'cat' | 'dog' | 'ebike' | 'racer' | 'hooligan' | 'robber' | 'official' | 'drunk' | 'gangBoss' | 'smallZombie';
 export type MonsterAction = 'idle' | 'stalk' | 'windup' | 'charge' | 'recover' | 'stagger' | 'guard' | 'dead';
 export type ResourceKind = 'clue' | 'snack' | 'parts' | 'event';
 export interface Point { x: number; z: number }
@@ -20,7 +20,7 @@ export interface Progress {
 }
 export interface SavedMonster extends Point {
   facing: number; health: number; maxHealth: number; action: MonsterAction; timer: number;
-  enraged: boolean; chargeX: number; chargeZ: number; attackCount: number; kind: MonsterKind;
+  enraged: boolean; chargeX: number; chargeZ: number; attackCount: number; kind: MonsterKind; attackDone?: boolean;
 }
 export interface SavedStreetEnemy extends SavedMonster { id: number; slot: number; respawn: number; attackDone: boolean }
 export interface PetEffects {
@@ -35,6 +35,7 @@ export interface PatrolCheckpoint {
   resources: Resource[]; potions: number; petCooldown: number; healingCooldown: number;
   rescueAvailable: boolean; rescueTime: number; dead: boolean; death: { source: string; damage: number } | null;
   effects: PetEffects; rewarded: string[];
+  combatState?: { main: boolean; street: boolean; locked: boolean };
   retryOrigin?: Point; recoveryProtection?: number;
 }
 export type Soundscape = 'neon' | 'jazz' | 'river' | 'radio';
@@ -52,7 +53,7 @@ export interface Settings {
 }
 export interface GameEvent {
   type: 'hit' | 'hurt' | 'attack' | 'dodge' | 'gather' | 'roar' | 'victory' | 'weather' | 'heal' | 'forge' | 'step' | 'pet' | 'fall' | 'revive';
-  value?: number; x?: number; z?: number; kind?: MonsterKind; heavy?: boolean; blocked?: boolean; weapon?: Weapon;
+  value?: number; x?: number; z?: number; kind?: MonsterKind; targetId?: number; heavy?: boolean; blocked?: boolean; weapon?: Weapon;
 }
 export interface Notification { id: number; title: string; description: string; kind: 'info' | 'success' | 'warning' }
 export interface Snapshot {

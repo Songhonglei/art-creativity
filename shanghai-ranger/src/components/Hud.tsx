@@ -1,7 +1,7 @@
 import { HeroPortrait } from './HeroPortrait';
 import { ActionIcon } from './ActionIcon';
 import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowRight, BookOpen, CaretDown, CaretRight, CaretUp, Check, CircleNotch, Compass, Crosshair, Diamond, Feather, Footprints, HandCoins, Heart, MapTrifold, MoonStars, MouseLeftClick, PawPrint, Skull, Star, Sword, Wrench, Wind, CloudFog, CloudRain } from '@phosphor-icons/react';
+import { ArrowRight, BookOpen, CaretRight, Check, CircleNotch, Compass, Crosshair, Diamond, Feather, Footprints, HandCoins, Heart, MapTrifold, MoonStars, MouseLeftClick, PawPrint, Skull, Star, Sword, Wrench, Wind, CloudFog, CloudRain } from '@phosphor-icons/react';
 import { MonsterGlyph } from './Emblem';
 import { WorldMap } from './WorldMap';
 import { PET_NAMES, WEAPONS } from '../game/simulation';
@@ -13,35 +13,31 @@ import type { ModalName } from '../App';
 export const Key = ({ children }: { children: React.ReactNode }) => <kbd>{children}</kbd>;
 const formatTime = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-// Secondary touches still work while the first thumb holds the joystick.
-const pressHandlers = (press: () => void) => ({
-  onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
-    event.preventDefault();
-    press();
-  },
-  onClick: (event: React.MouseEvent<HTMLButtonElement>) => { if (event.detail === 0) press(); },
-});
-
-function QuickMap({ snapshot }: { snapshot: Snapshot }) {
+function QuickMap({ snapshot, paused }: { snapshot: Snapshot; paused: boolean }) {
   const [preview, setPreview] = useState<'visible' | 'fading' | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const previewId = useId();
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  const reopen = () => {
+  const toggleMap = () => {
     window.clearTimeout(timer.current);
-    setPreview('visible');
-    timer.current = window.setTimeout(() => {
+    if (preview === 'visible') {
       setPreview('fading');
       timer.current = window.setTimeout(() => setPreview(null), 240);
-    }, 3000);
+    } else setPreview('visible');
   };
+
+  if (paused) return null;
 
   return <>
     <button type="button" className="quick-map-button" aria-label="地图快览" title="地图快览"
-      aria-expanded={preview !== null} aria-controls={preview ? previewId : undefined}
-      {...pressHandlers(reopen)}>
+      aria-expanded={preview === 'visible'} aria-controls={preview ? previewId : undefined}
+      onPointerDown={event => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        event.preventDefault();
+        toggleMap();
+      }}
+      onClick={event => { if (event.detail === 0) toggleMap(); }}>
       <MapTrifold size={20} /><span>地图</span>
     </button>
     {preview && <div id={previewId} className={`quick-map-preview ${preview}`}><WorldMap snapshot={snapshot} /></div>}
@@ -145,21 +141,19 @@ export function StatusContent({ s, engine, open }: { s: Snapshot; engine: Engine
 }
 
 export function Hud({ s, engine, open, paused, settings }: { s: Snapshot; engine: Engine | null; open: (m: ModalName) => void; paused: boolean; settings: Settings }) {
-  const [shortcutsOpen, setShortcutsOpen] = useState(() => window.matchMedia('(orientation: landscape)').matches);
-  const shortcutsId = useId();
-  useEffect(() => {
-    const orientation = window.matchMedia('(orientation: landscape)');
-    const resetShortcuts = (event: MediaQueryListEvent) => setShortcutsOpen(event.matches);
-    orientation.addListener(resetShortcuts);
-    return () => orientation.removeListener(resetShortcuts);
-  }, []);
-  const actionHandlers = (action: Parameters<Engine['action']>[0]) => pressHandlers(() => {
-    if (!paused) engine?.action(action);
+  // Non-primary touch contacts must trigger skills while the first thumb stays on the joystick.
+  // Pointer press handles mouse/touch; only keyboard-generated clicks take the click path.
+  const actionHandlers = (action: Parameters<Engine['action']>[0]) => ({
+    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault(); if (!paused) engine?.action(action);
+    },
+    onClick: (e: React.MouseEvent<HTMLButtonElement>) => { if (!paused && e.detail === 0) engine?.action(action); },
   });
   const weaponName = WEAPONS.find(weapon => weapon.id === s.progress.weapon)?.name ?? '城市战术棍';
   const enemy = s.encounter;
   const battleWarning = enemy?.action === 'windup' || enemy?.action === 'guard';
-  return <div className={`hud ${s.combat ? 'in-combat' : ''}`} data-shortcuts-open={shortcutsOpen} inert={paused || s.dead} aria-hidden={paused || s.dead}>
+  return <div className={`hud ${s.combat ? 'in-combat' : ''}`} inert={paused || s.dead} aria-hidden={paused || s.dead}>
     <HunterStatus s={s} open={open} />
     <CompassStrip heading={s.heading} />
     <WeatherStatus s={s} />
@@ -190,13 +184,9 @@ export function Hud({ s, engine, open, paused, settings }: { s: Snapshot; engine
     <div className="mobile-controls">
       <TouchJoystick engine={engine} paused={paused} />
     </div>
-    {!paused && !s.dead && shortcutsOpen && <QuickMap snapshot={s} />}
+    {!s.dead && <QuickMap snapshot={s} paused={paused} />}
     <div className="action-dock">
-      <button type="button" className="shortcuts-toggle" aria-label={shortcutsOpen ? '收起操作' : '展开操作'}
-        aria-expanded={shortcutsOpen} aria-controls={shortcutsId} {...pressHandlers(() => setShortcutsOpen(open => !open))}>
-        {shortcutsOpen ? <CaretDown size={19} /> : <CaretUp size={19} />}<span>{shortcutsOpen ? '收起' : '更多'}</span>
-      </button>
-      <div className="touch-utilities" id={shortcutsId}>
+      <div className="touch-utilities">
         <div className="camera-tools"><button onClick={() => engine?.resetCamera()} aria-label="镜头归位" title="镜头归位 (V)" disabled={paused}><Compass size={18} /><span>归位</span></button><small>拖动环顾 · 双指缩放</small></div>
         <section className="equipment-hud" aria-label="装备栏">
           <div className="weapon-label"><Sword size={21} weight="light" /><div><small>随身兵器</small><strong>{weaponName}</strong></div><span className="weapon-tier">{s.progress.weaponLevel ? `精修 ${s.progress.weaponLevel}` : '未精修'}</span></div>

@@ -53,11 +53,14 @@ describe('v1 侠义与换装', () => {
   it('6级以后死亡页仅推荐有效的兵器精修，不推荐外观升级', () => {
     for (const level of [5, 6, 10]) { const p = fixture(level).progress; expect(availableRecoveryUpgrade(p)).toBe('weapon'); p.weaponLevel = 3; expect(availableRecoveryUpgrade(p)).toBe(null); }
   });
-  it('5/6/10级街头目标、护甲减伤、读档血上限一致', () => {
+  it('街头目标随等级加强，5/6/10级主角护甲和读档血上限一致', () => {
     const sims = [5, 6, 10].map(fixture);
     sims.forEach(s => { s.player.health = 999; s.persist(); });
     expect(sims.map(s => readProgress(JSON.stringify(s.progress)).patrol?.player.health)).toEqual([172, 172, 172]);
-    expect(sims.map(s => s.streetEnemies.map(e => e.maxHealth))).toEqual([sims[0].streetEnemies.map(e => e.maxHealth), sims[0].streetEnemies.map(e => e.maxHealth), sims[0].streetEnemies.map(e => e.maxHealth)]);
+    for (let slot = 0; slot < sims[0].streetEnemies.length; slot++) {
+      expect(sims[1].streetEnemies[slot].maxHealth).toBeGreaterThan(sims[0].streetEnemies[slot].maxHealth);
+      expect(sims[2].streetEnemies[slot].maxHealth).toBeGreaterThan(sims[1].streetEnemies[slot].maxHealth);
+    }
     sims.forEach(s => { s.player.health = 172; s.hurt(40); }); expect(sims.map(s => s.player.health)).toEqual([147,147,147]);
   });
 });
@@ -96,8 +99,8 @@ describe('主角真实关节与资源预算', () => {
       const before = { stride: leg.rotation.x, lean: body.rotation.x };
       sim.player.sprinting = false;
       model.update(sim, 61 / 60, 1 / 60);
-      expect(Math.abs(leg.rotation.x - before.stride)).toBeLessThan(.13);
-      expect(body.rotation.x).toBeGreaterThan(.07);
+      expect(Math.abs(leg.rotation.x - before.stride)).toBeLessThan(.24);
+      expect(body.rotation.x).toBeGreaterThan(.17);
       expect(body.rotation.x).toBeLessThan(before.lean);
     } finally {
       disposeHero(model.root);

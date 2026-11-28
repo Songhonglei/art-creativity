@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Simulation, DEFAULT_PROGRESS, readProgress, ROSTER, WEATHER_DURATION, distance, huntSite, monsterBehavior } from './simulation';
-import { followPet, resolveCircle } from './collision';
+import { followPet, resolveCircle, PLAYER_RADIUS } from './collision';
 import { CHUNK_SIZE, LAYOUT_CACHE_LIMIT, chunkCoordinate, districtKind, districtLayout, districtLayoutCacheSize, districtName, nearbyChunkKeys } from './districts';
 import { riverX } from './materials';
 import { cameraSafeFraction } from './camera';
+import { commissionHealth, enemyDamage, isRareEnemy, nextStreetKind, streetHealth } from './enemyProfiles';
 
 const idle = { x: 0, z: 0, sprint: false };
 function advance(sim: Simulation, seconds: number) { for (let i = 0; i < Math.ceil(seconds * 60); i++) sim.tick(1 / 60, idle); }
@@ -90,19 +91,19 @@ describe('游侠移动与动作', () => {
   });
   it('顶墙疾跑停止步态和体力消耗，斜向沿墙仍能疾跑', () => {
     const sim = new Simulation();
-    sim.player.z = 20.34;
+    sim.player.z = 20 + PLAYER_RADIUS;
     sim.player.stamina = 60;
     sim.boxColliders = [{ x: 0, z: 19, halfWidth: 4, halfDepth: 1 }];
     for (let i = 0; i < 30; i++) {
       sim.tick(1 / 60, { x: 0, z: -1, sprint: true });
-      expect(sim.player.z).toBeCloseTo(20.34, 5);
+      expect(sim.player.z).toBeCloseTo(20 + PLAYER_RADIUS, 5);
       expect(sim.player.moving).toBe(false);
       expect(sim.player.sprinting).toBe(false);
     }
     expect(sim.player.stamina).toBeGreaterThan(60);
     sim.tick(1 / 60, { x: 1, z: -1, sprint: true });
     expect(sim.player.x).toBeGreaterThan(.1);
-    expect(sim.player.z).toBeCloseTo(20.34, 5);
+    expect(sim.player.z).toBeCloseTo(20 + PLAYER_RADIUS, 5);
     expect(sim.player.sprinting).toBe(true);
   });
   it('闪避消耗体力，无敌帧内免伤', () => {
@@ -298,7 +299,7 @@ describe('城中祸害遭遇战', () => {
     expect(sim.levelUp()).toBe(false);
     sim.newHunt();
     expect(sim.progress.level).toBe(2);
-    expect(sim.monster.health).toBe(ROSTER[1].hp + 60);
+    expect(sim.monster.health).toBe(Math.round((ROSTER[1].hp + 60) * 1.045));
     expect(sim.monster.kind).toBe('dog');
     expect(sim.questPhase).toBe('tracking');
     expect(sim.player.health).toBe(sim.maxHealth);
@@ -475,5 +476,85 @@ describe('持续街区夜巡', () => {
       expect(sim.boxColliders.some(b => Math.abs(enemy.x - b.x) < b.halfWidth && Math.abs(enemy.z - b.z) < b.halfDepth)).toBe(false);
     });
     advance(sim, 30); expect(sim.streetEnemies).toHaveLength(3);
+  });
+});
+
+describe('巡逻交锋与恢复', () => {
+  it('角色肩宽碰撞半径在建筑转角连续冲刺和闪避中生效', () => {
+    const sim = new Simulation();
+    sim.streetEnemies = [];
+    const wall = { x: 1, z: 19, halfWidth: 1, halfDepth: 1 };
+    sim.boxColliders = [wall];
+    sim.player.x = -.7; sim.player.z = 22;
+    const check = () => {
+      const dx = Math.max(0, Math.abs(sim.player.x - wall.x) - wall.halfWidth);
+      const dz = Math.max(0, Math.abs(sim.player.z - wall.z) - wall.halfDepth);
+      expect(Math.hypot(dx, dz)).toBeGreaterThanOrEqual(PLAYER_RADIUS - 1e-6);
+    };
+    for (let i = 0; i < 45; i++) { sim.tick(1 / 60, { x: .85, z: -1, sprint: true }); check(); }
+    sim.player.facing = 0;
+    sim.dodge();
+    for (let i = 0; i < 30; i++) { sim.tick(1 / 60, idle); check(); }
+  });
+  it('受伤后脱战等待五秒再缓慢回血，十级恢复更快且最多回满', () => {
+    const results = [1, 10].map(level => {
+      const sim = new Simulation({ ...DEFAULT_PROGRESS, level });
+      sim.streetEnemies = [];
+      sim.player.x = -18; sim.player.z = 31;
+      sim.hurt(55);
+      const damaged = sim.player.health;
+      advance(sim, 4.8);
+      expect(sim.player.health).toBe(damaged);
+      advance(sim, 2.2);
+      const healed = sim.player.health - damaged;
+      expect(healed).toBeGreaterThan(0);
+      advance(sim, 70);
+      expect(sim.player.health).toBe(sim.maxHealth);
+      return healed;
+    });
+    expect(results[1]).toBeGreaterThan(results[0]);
+  });
+  it('高等级提高普通与稀有敌人的最大气血、实战伤害及逼近速度', () => {
+    expect(commissionHealth(0, 10)).toBeGreaterThan(commissionHealth(0, 1));
+    expect(streetHealth('cat', 10)).toBeGreaterThan(streetHealth('cat', 1));
+    expect(streetHealth('gangBoss', 10)).toBeGreaterThan(streetHealth('robber', 10));
+    expect(enemyDamage('gangBoss', 10, 0, true)).toBeGreaterThan(enemyDamage('robber', 10, 0, true));
+    const hit = (level: number) => {
+      const sim = new Simulation({ ...DEFAULT_PROGRESS, level });
+      sim.player.x = 0; sim.player.z = 0; sim.streetEnemies.splice(1);
+      const target = sim.streetEnemies[0];
+      Object.assign(target, { kind: 'dog', action: 'charge', timer: .4, x: 0, z: 1.1, chargeX: 0, chargeZ: -1 });
+      sim.tick(.02, idle);
+      return sim.maxHealth - sim.player.health;
+    };
+    expect(hit(10)).toBeGreaterThan(hit(1));
+  });
+  it('稀有街敌按等级概率出现，现存档保留类型、受伤和攻击命中状态', () => {
+    const sample = (level: number) => Array.from({ length: 1000 }, (_, i) => nextStreetKind(i, i % 3, level, true)).filter(isRareEnemy);
+    expect(sample(3)).toHaveLength(0);
+    expect(new Set(sample(10))).toEqual(new Set(['drunk', 'gangBoss', 'smallZombie']));
+    expect(sample(10).length / 1000).toBeGreaterThan(.10);
+    expect(sample(4).length).toBeLessThan(sample(10).length);
+    expect(isRareEnemy(nextStreetKind(12, 2, 10, false))).toBe(false);
+
+    const sim = new Simulation({ ...DEFAULT_PROGRESS, level: 10 });
+    const enemy = sim.streetEnemies[0], maxHealth = streetHealth('smallZombie', 10);
+    Object.assign(enemy, { kind: 'smallZombie', health: maxHealth - 20, maxHealth, action: 'charge', timer: .24, attackDone: true });
+    sim.persist();
+    const resumed = new Simulation(readProgress(JSON.stringify(sim.progress)));
+    expect(resumed.streetEnemies[0]).toMatchObject({ kind: 'smallZombie', health: maxHealth - 20, action: 'charge', attackDone: true });
+  });
+  it('受伤的猫狗能沿墙角绕行，并继续追近角色', () => {
+    for (const kind of ['cat', 'dog'] as const) {
+      const sim = new Simulation();
+      sim.streetEnemies.splice(1);
+      sim.player.x = 0; sim.player.z = 19;
+      sim.boxColliders = [{ x: 0, z: 22, halfWidth: 1, halfDepth: 1 }];
+      const enemy = sim.streetEnemies[0];
+      Object.assign(enemy, { x: 0, z: 24, kind, action: 'stalk', timer: 10, health: 35 });
+      advance(sim, 4.5);
+      expect(enemy.z).toBeLessThan(21);
+      expect(distance(enemy, sim.player)).toBeLessThan(2.6);
+    }
   });
 });

@@ -6,6 +6,7 @@ import { facadeTexture } from './facade';
 import { appendUrbanBuilding, createUrbanBuckets } from './architecture';
 import type { UrbanSurface } from './architecture';
 import type { BoxCollider, CircleCollider } from './collision';
+import { makeRiverStrip, RIVER_CORE_EXTENT } from './river';
 import type { Simulation } from './simulation';
 import type { Point, Settings } from './types';
 
@@ -39,15 +40,10 @@ export class DistrictStreamer {
   private barkMaterial = new THREE.MeshStandardMaterial({ color: '#716c60', roughness: .98 });
   private leafMaterials = ['#365c48', '#4d7452', '#2b4c40'].map(color => new THREE.MeshStandardMaterial({ color, roughness: .96, flatShading: true }));
   private lampMaterial = new THREE.MeshStandardMaterial({ color: '#ffdb9b', emissive: '#ffc66d', emissiveIntensity: 1.25 });
-  private waterMaterial = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { uTime: { value: 0 } },
-    vertexShader: 'varying vec3 vPos;uniform float uTime;void main(){vec3 p=position;p.y+=sin(p.x*.7+p.z*.4+uTime*1.8)*.035;vPos=p;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
-    fragmentShader: 'varying vec3 vPos;uniform float uTime;void main(){float w=sin(vPos.z*4.+uTime*3.+sin(vPos.x*2.))*.5+.5;float g=pow(w,18.);vec3 c=mix(vec3(.025,.07,.12),vec3(.09,.2,.25),w*.25)+vec3(.22,.42,.5)*g*.3;gl_FragColor=vec4(c,.88);}',
-  });
   private radius = 2;
   private detail: Settings['quality'] = 'high';
 
-  constructor(private root: THREE.Group, private simulation: Simulation) {
+  constructor(private root: THREE.Group, private simulation: Simulation, private waterMaterial: THREE.ShaderMaterial) {
     const pavement = pavementTexture(); pavement.repeat.set(6, 6);
     this.groundMaterial = new THREE.MeshStandardMaterial({ map: pavement, roughness: .97, vertexColors: true });
     this.buildingMaterials = ([
@@ -63,11 +59,10 @@ export class DistrictStreamer {
       glass: this.buildingMaterials[0], residence: this.buildingMaterials[1], stone: this.buildingMaterials[2], brick: this.buildingMaterials[3],
       trim: this.trimMaterial, dark: this.darkMaterial, roof: this.roofMaterial, glow: this.glowMaterial, accent: this.accentMaterial,
     };
-    this.materials = [this.groundMaterial, ...this.buildingMaterials, this.roadMaterial, this.trimMaterial, this.darkMaterial, this.roofMaterial, this.glowMaterial, this.accentMaterial, this.paintMaterial, this.barkMaterial, ...this.leafMaterials, this.lampMaterial, this.waterMaterial];
+    this.materials = [this.groundMaterial, ...this.buildingMaterials, this.roadMaterial, this.trimMaterial, this.darkMaterial, this.roofMaterial, this.glowMaterial, this.accentMaterial, this.paintMaterial, this.barkMaterial, ...this.leafMaterials, this.lampMaterial];
   }
 
   get stats() { return { loaded: this.active.size, pending: this.pending.length + (this.job ? 1 : 0), lastWorkMs: this.lastWorkMs, maxWorkMs: this.maxWorkMs, detail: this.detail, center: `${this.lastX},${this.lastZ}` }; }
-  updateTime(time: number) { this.waterMaterial.uniforms.uTime.value = time; }
 
   setQuality(quality: Settings['quality'], software: boolean) {
     if (this.detail !== quality) { this.job?.iterator.return(undefined); this.job = null; }
@@ -124,7 +119,7 @@ export class DistrictStreamer {
     const group = new THREE.Group(); group.name = `district:${key}`;
     const layout = this.layouts.get(key)!, circles: CircleCollider[] = [], boxes: BoxCollider[] = [];
     const urban = createUrbanBuckets(), trim: THREE.BufferGeometry[] = [], paint: THREE.BufferGeometry[] = [];
-    const bark: THREE.BufferGeometry[] = [], leaves: THREE.BufferGeometry[][] = [[], [], []], poles: THREE.BufferGeometry[] = [], lamps: THREE.BufferGeometry[] = [], water: THREE.BufferGeometry[] = [];
+    const bark: THREE.BufferGeometry[] = [], leaves: THREE.BufferGeometry[][] = [[], [], []], poles: THREE.BufferGeometry[] = [], lamps: THREE.BufferGeometry[] = [];
 
     let complete = false;
     try {
@@ -213,8 +208,11 @@ export class DistrictStreamer {
         const rack = new THREE.TorusGeometry(.32, .035, 5, 12, Math.PI); rack.rotateY(Math.PI / 2); rack.translate(x, y + .34, z); geometry(rack, trim);
       }
     }
-    for (let z = centerZ - CHUNK_SIZE / 2; z < centerZ + CHUNK_SIZE / 2; z += 6) {
-      addBox(water, riverX(z + 3), -.48, z + 3, 12.4, .025, 6.15);
+    if (cx === chunkCoordinate(riverX(centerZ)) && Math.abs(centerZ) + CHUNK_SIZE / 2 > RIVER_CORE_EXTENT) {
+      const from = Math.max(centerZ - CHUNK_SIZE / 2, centerZ > 0 ? RIVER_CORE_EXTENT : -Infinity);
+      const to = Math.min(centerZ + CHUNK_SIZE / 2, centerZ < 0 ? -RIVER_CORE_EXTENT : Infinity);
+      const water = new THREE.Mesh(makeRiverStrip(from, to, 4, Math.ceil((to - from) / 4)), this.waterMaterial);
+      water.name = 'river-chunk'; group.add(water);
     }
 
     const batch = (geos: THREE.BufferGeometry[], material: THREE.Material, shadows = true) => {
@@ -226,12 +224,12 @@ export class DistrictStreamer {
     for (const surface of Object.keys(urban) as UrbanSurface[]) { batch(urban[surface], this.urbanMaterials[surface], surface !== 'glow'); yield; }
     batch(roadGeos, this.roadMaterial, false); batch(trim, this.trimMaterial); batch(paint, this.paintMaterial, false);
     batch(bark, this.barkMaterial); leaves.forEach((geos, i) => batch(geos, this.leafMaterials[i]));
-    batch(poles, this.trimMaterial); batch(lamps, this.lampMaterial, false); batch(water, this.waterMaterial, false);
+    batch(poles, this.trimMaterial); batch(lamps, this.lampMaterial, false);
     const previous = this.active.get(key); if (previous) this.unload(previous, false);
     this.root.add(group); this.active.set(key, { key, group, detail: this.detail }); complete = true;
     } finally {
       if (!complete) {
-        for (const list of [...Object.values(urban), trim, paint, bark, ...leaves, poles, lamps, water]) list.forEach(g => g.dispose());
+        for (const list of [...Object.values(urban), trim, paint, bark, ...leaves, poles, lamps]) list.forEach(g => g.dispose());
         group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
       }
     }

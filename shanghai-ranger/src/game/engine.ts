@@ -1,6 +1,7 @@
 import { disposeHero } from './heroModel';
 import * as THREE from 'three';
-import { Simulation, SAVE_KEY, readProgress, clamp, ROSTER } from './simulation';
+import { Simulation, SAVE_KEY, readProgress, clamp } from './simulation';
+import { enemyName, isRareEnemy } from './enemyProfiles';
 import { groundHeight, makeMaterials, canvasTexture } from './materials';
 import type { Materials } from './materials';
 import { createMonster, createHunter, createPet } from './creatures';
@@ -70,7 +71,7 @@ export class Engine {
   private slash: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   private hitBurst: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   private hitLife = 0; private hitDuration = .2; private hitHeavy = false;
-  private hitReactions: { x: number; z: number; life: number; heavy: boolean }[] = [];
+  private hitReactions: { targetId: number; life: number; strength: number }[] = [];
   private enemyBars: HTMLDivElement[] = [];
   private loading = false;
   private dirty = true;
@@ -255,9 +256,16 @@ export class Engine {
       this.hitHeavy = Boolean(e.heavy); this.hitDuration = e.heavy ? .26 : .17; this.hitLife = this.hitDuration;
       this.hitBurst.position.set(e.x ?? 0, groundHeight(e.x ?? 0, e.z ?? 0) + height * .65, e.z ?? 0);
       this.hitBurst.material.color.set(e.blocked ? '#b4d5ff' : e.heavy ? '#ffc773' : '#def9ff');
-      this.hitReactions.push({ x: e.x ?? 0, z: e.z ?? 0, life: .2, heavy: Boolean(e.heavy) }); this.hitReactions = this.hitReactions.slice(-4);
+      if (e.targetId !== undefined) {
+        this.hitReactions = this.hitReactions.filter(hit => hit.targetId !== e.targetId);
+        this.hitReactions.push({ targetId: e.targetId, life: .2, strength: e.heavy ? .24 : .11 });
+      }
     }
     if (e.type === 'weather') this.audio.setWeather(this.simulation.weather);
+  }
+  private enemyFlinch(targetId: number) {
+    const hit = this.hitReactions.find(reaction => reaction.targetId === targetId);
+    return hit ? hit.strength * Math.max(0, hit.life / .2) : 0;
   }
   private lastFrameForQuality = 0;
   private loop = (now: number) => {
@@ -301,7 +309,9 @@ export class Engine {
     this.audio.updateCity(dt);
     const reducedMotion = this.settings.reducedMotion || this.systemReducedMotion.matches;
     this.hunter.root.position.y = groundHeight(sim.player.x, sim.player.z);
-    this.hunter.update(sim, t, visualDt, { death: this.deathElapsed, rise: this.riseElapsed, reducedMotion }); this.monster.update(sim, t, visualDt);
+    this.hunter.update(sim, t, visualDt, { death: this.deathElapsed, rise: this.riseElapsed, reducedMotion });
+    this.monster.root.position.y = groundHeight(sim.monster.x, sim.monster.z);
+    this.monster.update(sim, t, visualDt, undefined, this.enemyFlinch(-1));
     this.recoveryRing.visible = !sim.dead && !reducedMotion && sim.recoveryProtection > 0;
     this.recoveryRing.position.set(sim.player.x, groundHeight(sim.player.x, sim.player.z) + .07, sim.player.z);
     this.recoveryRing.scale.setScalar(1 + Math.min(1, this.riseElapsed / RECOVERY.riseSeconds) * .65);
@@ -316,19 +326,13 @@ export class Engine {
         this.streetSlots[slot] = model; this.streetKinds[slot] = enemy.kind;
       }
       const model = this.streetSlots[slot]!;
-      model.update(sim, t, visualDt, enemy);
       model.root.position.y = groundHeight(enemy.x, enemy.z);
+      model.update(sim, t, visualDt, enemy, this.enemyFlinch(enemy.id));
       model.root.visible = enemy.health > 0 || enemy.respawn > 0;
     });
-    this.hitReactions.forEach(hit => {
-      const actor = Math.hypot(sim.monster.x - hit.x, sim.monster.z - hit.z) < 1 ? this.monster
-        : this.streetSlots[sim.streetEnemies.findIndex(enemy => Math.hypot(enemy.x - hit.x, enemy.z - hit.z) < 1)];
-      if (actor?.root.children[0]) actor.root.children[0].rotation.x -= hit.life / .2 * (hit.heavy ? .25 : .1);
-      hit.life -= visualDt;
-    });
+    this.hitReactions.forEach(hit => { hit.life -= visualDt; });
     this.hitReactions = this.hitReactions.filter(hit => hit.life > 0);
     if (this.contactShadows.length > 1) this.contactShadows[1].visible = sim.targetRevealed;
-    this.monster.root.position.y = groundHeight(sim.monster.x, sim.monster.z);
     this.syncCompanion();
     this.trimActorCaches();
     const petBefore = { x: this.companion.position.x, z: this.companion.position.z };
@@ -400,7 +404,8 @@ export class Engine {
       const visible = this.settings.enemyHealthBars && !sim.dead && enemy.health > 0 && (!main || sim.targetRevealed) && distance < 30 && this.projected.z > -1 && this.projected.z < 1 && Math.abs(this.projected.x) < .9 && Math.abs(this.projected.y) < .7 && hasLineOfSight(sim.player, enemy, sim.boxColliders);
       setStyle(bar, 'display', visible ? 'flex' : 'none'); if (!visible) return;
       setStyle(bar, 'transform', `translate(${(this.projected.x * .5 + .5) * width}px,${(-this.projected.y * .5 + .5) * height}px) translate(-50%,-100%)`);
-      setText(bar.children[0], main ? sim.monsterName : (ROSTER.find(entry => entry.kind === enemy.kind)?.name ?? '游荡目标'));
+      bar.classList.toggle('rare-enemy', isRareEnemy(enemy.kind));
+      setText(bar.children[0], main ? sim.monsterName : enemyName(enemy.kind));
       setStyle(bar.children[1].children[0] as HTMLElement, 'transform', `scaleX(${enemy.health / enemy.maxHealth})`);
       setAttribute(bar, 'aria-label', `${bar.children[0].textContent}气血`); setAttribute(bar, 'aria-valuemax', String(enemy.maxHealth)); setAttribute(bar, 'aria-valuenow', String(Math.ceil(enemy.health)));
     });

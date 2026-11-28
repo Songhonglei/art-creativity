@@ -7,6 +7,7 @@ import { facadeTexture } from './facade';
 import { appendUrbanBuilding, createUrbanBuckets } from './architecture';
 import type { UrbanKind, UrbanSurface } from './architecture';
 import { DistrictStreamer } from './streaming';
+import { makeRiverMaterial, makeRiverStrip, RIVER_CORE_EXTENT } from './river';
 import { SceneryBatches } from './scenery';
 import { createCityLife } from './cityLife';
 import type { Settings } from './types';
@@ -132,23 +133,8 @@ export class World {
     this.createStreetLamps(simulation);
     for (const [x, z] of [[-28, -29], [-34, 5], [38, -49], [43, 17], [-19, -51], [-60, -20], [62, -26], [-41, 31], [7, -77], [51, 54], [-10, 14], [13, 7], [-12, -8], [12, 32]]) simulation.colliders.push({ x, z, radius: .4 });
     this.grass = this.createGrass(); this.baseGrassCount = this.grass.count; this.root.add(this.grass);
-    this.water = new THREE.Mesh(this.makeWater('balanced'), new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, uniforms: { uTime: { value: 0 }, uStorm: { value: 0 } },
-      vertexShader: `varying vec3 vPos;uniform float uTime;void main(){vec3 p=position;float ripple=sin(p.x*.72+p.y*.31+uTime*1.7)*.055+sin(p.y*1.1-uTime*2.2)*.025;p.z+=ripple;vec4 world=modelMatrix*vec4(p,1.);vPos=world.xyz;gl_Position=projectionMatrix*viewMatrix*world;}`,
-      fragmentShader: `varying vec3 vPos;uniform float uTime;uniform float uStorm;void main(){
-        float river=25.+8.*sin(vPos.z*.033)+3.*sin(vPos.z*.082);float d=abs(vPos.x-river);if(d>6.2)discard;
-        float wave=sin(vPos.x*7.+vPos.z*3.+uTime*1.8)*sin(vPos.z*9.-uTime)*.5+.5;
-        float flow=sin(vPos.z*4.2+uTime*3.1+sin(vPos.x*2.3+uTime)*1.4)*.5+.5;
-        float crossWave=sin(vPos.x*11.-vPos.z*2.4-uTime*2.6)*.5+.5;
-        float glint=pow(wave,18.);float streak=pow(flow,22.)*pow(crossWave,3.);
-        vec3 col=mix(vec3(.025,.065,.105),vec3(.075,.17,.21),wave*.32+flow*.12);
-        col+=glint*.16+vec3(.25,.52,.58)*streak*.32;col+=vec3(.4,.18,.32)*glint*.25;
-        float shore=smoothstep(4.7,5.7,d)*(1.-smoothstep(5.7,6.2,d));col+=vec3(.25,.38,.4)*shore*(.25+flow*.45);
-        float a=(1.-smoothstep(5.5,6.2,d))*.88;gl_FragColor=vec4(col*(1.-uStorm*.25),a);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-    })); this.water.rotation.x = -Math.PI / 2; this.water.position.y = -.55; this.root.add(this.water);
+    this.water = new THREE.Mesh(this.makeWater('balanced'), makeRiverMaterial());
+    this.water.name = 'river-core'; this.root.add(this.water);
     this.scoutPositions = new Float32Array(70 * 3);
     const scoutGeo = new THREE.BufferGeometry(); scoutGeo.setAttribute('position', new THREE.BufferAttribute(this.scoutPositions, 3));
     const particle = canvasTexture(ctx => { const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,250,230,1)'); g.addColorStop(.12, 'rgba(255,220,150,.9)'); g.addColorStop(.5, 'rgba(255,190,90,.13)'); g.addColorStop(1, 'rgba(255,190,90,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64); }, 64);
@@ -164,7 +150,7 @@ export class World {
     this.campFire = this.createCamp(materials, simulation);
     this.createWildlife();
     this.cityLife = createCityLife(this.root, simulation);
-    this.streaming = new DistrictStreamer(this.root, simulation);
+    this.streaming = new DistrictStreamer(this.root, simulation, this.water.material);
     this.scenery = new SceneryBatches(this.root, [...this.resourceModels.values(), ...this.birds, ...this.animals, ...this.cityLife.dynamicRoots, this.ground, ...this.architectureLods.reduce<THREE.Object3D[]>((list, lod) => list.concat(lod.full, lod.far), [])]);
     this.streaming.update(simulation.player);
     await yieldStage(92);
@@ -184,10 +170,8 @@ export class World {
   }
   private makeWater(quality: Settings['quality']) {
     const cached = this.waterCache.get(quality); if (cached) return cached;
-    // Fit the river itself instead of shading a huge plane and discarding its banks.
-    const geometry = new THREE.PlaneGeometry(12.4, 280, quality === 'low' ? 4 : 8, quality === 'high' ? 88 : 64), p = geometry.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + riverX(-p.getY(i)));
-    geometry.computeVertexNormals(); geometry.computeBoundingSphere(); this.waterCache.set(quality, geometry); return geometry;
+    const geometry = makeRiverStrip(-RIVER_CORE_EXTENT, RIVER_CORE_EXTENT, quality === 'low' ? 4 : 8, quality === 'high' ? 88 : 64);
+    this.waterCache.set(quality, geometry); return geometry;
   }
   updateStreaming(player: { x: number; z: number }, immediate = false) { this.streaming.update(player, immediate); }
   get streamingStats() { return this.streaming.stats; }
@@ -616,8 +600,8 @@ export class World {
     this.sun.intensity = 3.05 - w * 1.8; this.ambient.intensity = 3.05 - w * .65;
     this.sun.position.set(sim.player.x - 48, 65, sim.player.z + 35); this.sun.target.position.set(sim.player.x, 0, sim.player.z);
     if (this.grassShader) { this.grassShader.uniforms.uTime.value = this.reducedMotion ? 0 : t; this.grassShader.uniforms.uWind.value = this.reducedMotion ? .25 : 1 + w * 3; }
-    this.water.material.uniforms.uTime.value = t; this.water.material.uniforms.uStorm.value = w;
-    this.cityLife.update(t); this.streaming.updateTime(this.reducedMotion ? t * .25 : t);
+    this.water.material.uniforms.uTime.value = this.reducedMotion ? t * .25 : t; this.water.material.uniforms.uStorm.value = w;
+    this.cityLife.update(t);
     const next = sim.resources.find(r => r.kind === 'clue' && !r.collected);
     const end = next && sim.questPhase === 'tracking' ? next : sim.targetRevealed ? sim.monster : sim.player;
     for (let i = 0; i < 70; i++) {

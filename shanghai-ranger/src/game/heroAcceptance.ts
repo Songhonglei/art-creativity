@@ -20,7 +20,18 @@ export async function renderEvidence() {
     const model = createHunter(null, skin.id, gender); scene.add(model.root); sim.progress.weapon = 'crowbar'; sim.dead = false; sim.player.moving = sim.player.sprinting = false; sim.player.attackTime = sim.player.dodgeTime = 0;
     for (const angle of [0, Math.PI / 2, Math.PI]) { setCamera(); sim.player.facing = angle; model.update(sim, 0, 1 / 60); renderer.render(scene, camera); overview.put(ov++, `${skin.id} ${gender} ${Math.round(angle * 180 / Math.PI)}°`); if (angle === 0) files.push({ name: `outfit-${skin.id}-${gender}.png`, data: renderer.domElement.toDataURL('image/png') }); }
     // Portraits are frozen renders of this same model, avoiding a third runtime WebGL context.
-    setCamera(true); renderer.setClearColor('#172d40', 0); sim.player.facing = -.12; model.update(sim, 0, 1 / 60); renderer.render(scene, camera); files.push({ name: `portrait-${skin.id}-${gender}.png`, data: renderer.domElement.toDataURL('image/png') }); renderer.setClearColor('#172832');
+    setCamera(true); renderer.setClearColor('#172d40', 0);
+    sim.player.facing = -.12;
+    if (gender === 'female') {
+      camera.aspect = 1;
+      camera.position.set(0, 1.78, 1.76);
+      camera.lookAt(-.12, 1.69, 0);
+      camera.updateProjectionMatrix();
+      sim.player.facing = .92;
+    }
+    model.update(sim, 0, 1 / 60); renderer.render(scene, camera);
+    files.push({ name: `portrait-${skin.id}-${gender}.png`, data: renderer.domElement.toDataURL('image/png') });
+    renderer.setClearColor('#172832');
     if (gender === 'female' || skin.id === 'neon') {
       const close = sheet(3, 1, 240, 266);
       for (const [index, angle] of [0, Math.PI / 4, Math.PI / 2].entries()) { setCamera(true); sim.player.facing = angle; model.update(sim, 0, 1 / 60); renderer.render(scene, camera); close.put(index, `${skin.name} · ${gender} · ${index * 45}°`); }

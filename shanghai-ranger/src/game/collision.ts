@@ -1,5 +1,7 @@
 import type { Point } from './types';
 
+export const PLAYER_RADIUS = .62;
+
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -89,8 +91,7 @@ export function pathClear(from: Point, to: Point, circles: CircleCollider[], box
 }
 
 /** Choose a visible corner when the direct route is blocked, then move with the same wall rules. */
-export function petFollowRoute(current: Point, desired: Point, circles: CircleCollider[], boxes: BoxCollider[]): Point[] {
-  const radius = .3;
+export function petFollowRoute(current: Point, desired: Point, circles: CircleCollider[], boxes: BoxCollider[], radius = .3): Point[] {
   if (!pathClear(current, desired, circles, boxes, radius)) {
     const routeBoxes = boxes.filter(box =>
       (Math.abs(box.x - current.x) <= box.halfWidth + 28 && Math.abs(box.z - current.z) <= box.halfDepth + 28) ||

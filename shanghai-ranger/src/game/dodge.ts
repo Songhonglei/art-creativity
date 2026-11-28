@@ -1,4 +1,4 @@
-import { moveCircle } from './collision';
+import { moveCircle, PLAYER_RADIUS } from './collision';
 import type { BoxCollider, CircleCollider } from './collision';
 import { DODGE } from './combat';
 import type { Point } from './types';
@@ -10,7 +10,7 @@ export function chooseDodge(position: Point, facing: number, circles: CircleColl
     let end = { ...position };
     for (let traveled = 0; traveled < DODGE.distance - 1e-6; traveled += .12) {
       const step = Math.min(.12, DODGE.distance - traveled), expected = { x: end.x + x * step, z: end.z + z * step };
-      const next = moveCircle(end, { x: x * step, z: z * step }, .34, circles, boxes);
+      const next = moveCircle(end, { x: x * step, z: z * step }, PLAYER_RADIUS, circles, boxes);
       if (Math.hypot(next.x - expected.x, next.z - expected.z) > .015) break;
       end = next;
     }
