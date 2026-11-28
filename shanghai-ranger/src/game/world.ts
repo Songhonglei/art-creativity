@@ -11,7 +11,7 @@ import { makeRiverMaterial, makeRiverStrip, RIVER_CORE_EXTENT } from './river';
 import { SceneryBatches } from './scenery';
 import { createCityLife } from './cityLife';
 import { BridgeOcclusion } from './bridgeOcclusion';
-import type { Settings } from './types';
+import type { Resource, Settings } from './types';
 
 const vertexSky = `varying vec3 vWorld; void main(){vec4 w=modelMatrix*vec4(position,1.0);vWorld=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const fragmentSky = `
@@ -56,6 +56,7 @@ export class World {
   readonly bridgeOcclusion = new BridgeOcclusion();
   root = new THREE.Group();
   private scenery!: SceneryBatches;
+  private materials: Materials;
   private architectureLods: { full: THREE.Group; far: THREE.Group; bounds: THREE.Box3; instances: { mesh: THREE.InstancedMesh; index: number; matrix: THREE.Matrix4 }[] }[] = [];
   private lodPoint = new THREE.Vector3();
   private hiddenInstance = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -93,7 +94,7 @@ export class World {
   private disposed = false;
 
   constructor(scene: THREE.Scene, materials: Materials, simulation: Simulation, _loader: THREE.TextureLoader, onProgress: (n: number) => void = () => {}) {
-    this.scene = scene; scene.add(this.root);
+    this.scene = scene; this.materials = materials; scene.add(this.root);
     const yieldStage = async (progress: number) => { onProgress(progress); await new Promise<void>(resolve => setTimeout(resolve, 0)); if (this.disposed) throw Error('街区加载已取消'); };
     this.ready = (async () => {
     await yieldStage(12);
@@ -502,43 +503,46 @@ export class World {
   }
 
   private createResources(sim: Simulation, m: Materials) {
-    for (const r of sim.resources) {
-      const group = new THREE.Group(); group.position.set(r.x, groundHeight(r.x, r.z) + .025, r.z); this.root.add(group); this.resourceModels.set(r.id, group);
-      if (r.kind === 'clue') {
-        // 可疑痕迹: dusty footprints + a dropped cigarette butt.
-        const trackMaterial = new THREE.MeshBasicMaterial({ color: '#8d8262', transparent: true, opacity: .7, depthWrite: false });
-        for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
-          const toe = new THREE.Mesh(new THREE.CircleGeometry(.12, 10), trackMaterial); toe.rotation.x = -Math.PI / 2; toe.scale.set(.65, 1.5, 1); toe.position.set(side * .29 + (i - 1) * .15, .005, (side === 1 ? .3 : 0) + Math.abs(i - 1) * .13); group.add(toe);
-        }
-        const butt = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .16, 6), new THREE.MeshStandardMaterial({ color: '#e8e2d4', roughness: .8 }));
-        butt.rotation.z = Math.PI / 2; butt.rotation.y = .7; butt.position.set(.5, .03, -.3); group.add(butt);
-        const ember = new THREE.Mesh(new THREE.SphereGeometry(.022, 6, 4), new THREE.MeshBasicMaterial({ color: '#ff7a3c' })); ember.position.set(.58, .03, -.34); group.add(ember);
-      } else if (r.kind === 'snack') {
-        // 奶茶补给: boba cup with dome lid and straw.
-        const cup = new THREE.Mesh(new THREE.CylinderGeometry(.16, .12, .42, 12), new THREE.MeshStandardMaterial({ color: '#e8e2d4', roughness: .55 }));
-        cup.position.y = .24; cup.castShadow = true; group.add(cup);
-        const tea = new THREE.Mesh(new THREE.CylinderGeometry(.145, .145, .1, 12), new THREE.MeshStandardMaterial({ color: '#c9925a', roughness: .4 }));
-        tea.position.y = .4; group.add(tea);
-        const dome = new THREE.Mesh(new THREE.SphereGeometry(.155, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#cfd6e4', roughness: .25, transparent: true, opacity: .85 }));
-        dome.position.y = .45; group.add(dome);
-        const straw = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .34, 6), new THREE.MeshStandardMaterial({ color: '#ff4fd8', roughness: .5 }));
-        straw.position.set(.06, .6, 0); straw.rotation.z = -.18; group.add(straw);
-      } else if (r.kind === 'event') {
-        // 街坊求助：遗落的手提包与一盏暖色求助灯。
-        box(group, m.leather, [0, .28, 0], [.52, .5, .25]);
-        const handle = new THREE.Mesh(new THREE.TorusGeometry(.16, .025, 6, 14, Math.PI), m.gold);
-        handle.position.set(0, .57, 0); group.add(handle);
-        const beacon = new THREE.Mesh(new THREE.TorusGeometry(.48, .025, 6, 28), new THREE.MeshBasicMaterial({ color: '#8fd8ce', transparent: true, opacity: .72 }));
-        beacon.rotation.x = -Math.PI / 2; beacon.position.y = .035; group.add(beacon);
-      } else {
-        box(group, m.darkMetal, [0, .14, 0], [.5, .28, .4]);
-        for (let i = 0; i < 5; i++) {
-          const bolt = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .18, 6), m.metal);
-          bolt.position.set((this.rng() - .5) * .7, .32, (this.rng() - .5) * .5); bolt.rotation.set(this.rng() * 1.2, 0, this.rng()); group.add(bolt);
-        }
-        const gear = new THREE.Mesh(new THREE.TorusGeometry(.14, .05, 6, 12), m.gold); gear.position.set(.2, .38, .1); gear.rotation.x = Math.PI / 2; group.add(gear);
+    for (const resource of sim.resources) this.createResource(resource, m);
+  }
+
+  private createResource(r: Resource, m: Materials) {
+    const group = new THREE.Group(); group.position.set(r.x, groundHeight(r.x, r.z) + .025, r.z); this.root.add(group); this.resourceModels.set(r.id, group);
+    if (r.kind === 'clue') {
+      // 可疑痕迹: dusty footprints + a dropped cigarette butt.
+      const trackMaterial = new THREE.MeshBasicMaterial({ color: '#8d8262', transparent: true, opacity: .7, depthWrite: false });
+      for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+        const toe = new THREE.Mesh(new THREE.CircleGeometry(.12, 10), trackMaterial); toe.rotation.x = -Math.PI / 2; toe.scale.set(.65, 1.5, 1); toe.position.set(side * .29 + (i - 1) * .15, .005, (side === 1 ? .3 : 0) + Math.abs(i - 1) * .13); group.add(toe);
       }
+      const butt = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .16, 6), new THREE.MeshStandardMaterial({ color: '#e8e2d4', roughness: .8 }));
+      butt.rotation.z = Math.PI / 2; butt.rotation.y = .7; butt.position.set(.5, .03, -.3); group.add(butt);
+      const ember = new THREE.Mesh(new THREE.SphereGeometry(.022, 6, 4), new THREE.MeshBasicMaterial({ color: '#ff7a3c' })); ember.position.set(.58, .03, -.34); group.add(ember);
+    } else if (r.kind === 'snack') {
+      // 奶茶补给: boba cup with dome lid and straw.
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(.16, .12, .42, 12), new THREE.MeshStandardMaterial({ color: '#e8e2d4', roughness: .55 }));
+      cup.position.y = .24; cup.castShadow = true; group.add(cup);
+      const tea = new THREE.Mesh(new THREE.CylinderGeometry(.145, .145, .1, 12), new THREE.MeshStandardMaterial({ color: '#c9925a', roughness: .4 }));
+      tea.position.y = .4; group.add(tea);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(.155, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#cfd6e4', roughness: .25, transparent: true, opacity: .85 }));
+      dome.position.y = .45; group.add(dome);
+      const straw = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .34, 6), new THREE.MeshStandardMaterial({ color: '#ff4fd8', roughness: .5 }));
+      straw.position.set(.06, .6, 0); straw.rotation.z = -.18; group.add(straw);
+    } else if (r.kind === 'event') {
+      // 街坊求助：遗落的手提包与一盏暖色求助灯。
+      box(group, m.leather, [0, .28, 0], [.52, .5, .25]);
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(.16, .025, 6, 14, Math.PI), m.gold);
+      handle.position.set(0, .57, 0); group.add(handle);
+      const beacon = new THREE.Mesh(new THREE.TorusGeometry(.48, .025, 6, 28), new THREE.MeshBasicMaterial({ color: '#8fd8ce', transparent: true, opacity: .72 }));
+      beacon.rotation.x = -Math.PI / 2; beacon.position.y = .035; group.add(beacon);
+    } else {
+      box(group, m.darkMetal, [0, .14, 0], [.5, .28, .4]);
+      for (let i = 0; i < 5; i++) {
+        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .18, 6), m.metal);
+        bolt.position.set((this.rng() - .5) * .7, .32, (this.rng() - .5) * .5); bolt.rotation.set(this.rng() * 1.2, 0, this.rng()); group.add(bolt);
+      }
+      const gear = new THREE.Mesh(new THREE.TorusGeometry(.14, .05, 6, 12), m.gold); gear.position.set(.2, .38, .1); gear.rotation.x = Math.PI / 2; group.add(gear);
     }
+    return group;
   }
 
   /** 城隍庙夜市大排档 — the night-market stall that acts as base camp. */
@@ -606,19 +610,20 @@ export class World {
     this.water.material.uniforms.uTime.value = this.reducedMotion ? t * .25 : t; this.water.material.uniforms.uStorm.value = w;
     this.cityLife.update(t);
     const next = sim.resources.find(r => r.kind === 'clue' && !r.collected);
-    const end = next && sim.questPhase === 'tracking' ? next : sim.targetRevealed ? sim.monster : sim.player;
+    const end = next ?? sim.player;
     for (let i = 0; i < 70; i++) {
       const f = ((i / 70 + t * .032) % 1), x = THREE.MathUtils.lerp(sim.player.x, end.x, f) + Math.sin(t * 2 + i * 3.7) * .3, z = THREE.MathUtils.lerp(sim.player.z, end.z, f) + Math.cos(t * 1.4 + i * 2.1) * .35;
       this.scoutPositions[i * 3] = x; this.scoutPositions[i * 3 + 1] = groundHeight(x, z) + .3 + Math.sin(i * .31 + t) * .17; this.scoutPositions[i * 3 + 2] = z;
     }
     this.amberMotes.geometry.attributes.position.needsUpdate = true;
-    this.amberMotes.visible = !sim.combat && sim.questPhase !== 'complete' && (sim.questPhase === 'tracking' ? Boolean(next) : sim.targetRevealed);
+    this.amberMotes.visible = !sim.combat && sim.questPhase === 'tracking' && Boolean(next);
     this.motes.rotation.y = t * .004;
     this.rain.visible = w > .6; (this.rain.material as THREE.LineBasicMaterial).opacity = Math.max(0, w - .6) * .68;
     this.rain.position.set(sim.player.x, 0, sim.player.z);
     if (w > .6) { for (let i = 0; i < 850; i++) { const n = i * 6; this.rainPositions[n + 1] -= dt * 20; this.rainPositions[n + 4] -= dt * 20; if (this.rainPositions[n + 1] < 0) { this.rainPositions[n + 1] = 26; this.rainPositions[n + 4] = 25; } } this.rain.geometry.attributes.position.needsUpdate = true; }
+    for (const [id, model] of this.resourceModels) if (id.startsWith('drop-')) model.visible = false;
     for (const r of sim.resources) {
-      const model = this.resourceModels.get(r.id);
+      const model = this.resourceModels.get(r.id) ?? (!r.collected ? this.createResource(r, this.materials) : undefined);
       if (model) { model.visible = !r.collected; model.position.set(r.x, groundHeight(r.x, r.z) + .025, r.z); }
     }
     this.campFire.intensity = 5 + Math.sin(t * 13) * .8 + Math.sin(t * 21) * .5;

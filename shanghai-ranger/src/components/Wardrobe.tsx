@@ -17,7 +17,7 @@ export function Wardrobe({ s, engine, settings, upgrade }: { s: Snapshot; engine
       </button>)}</div>
       <div className="wardrobe-equip"><button className="primary-button" disabled={equipped || !unlocked || restricted} onClick={() => engine?.setSkin(selected)}><TShirt size={19}/>{equipped ? '当前穿戴' : !unlocked ? `侠义 ${definition.level} 级解锁` : restricted ? '暂时不能换装' : '穿戴'}</button>
         {!unlocked && <button className="text-button" onClick={upgrade}>提升侠义等级<ArrowRight size={16}/></button>}
-        <p role="status">{restricted ? s.dead || s.rescueTime > 0 || s.recoveryProtection > 0 ? '恢复结束后可换装。' : '交战或出招时不能换装。' : equipped ? s.saveStatus === 'saving' ? '外观正在保存…' : s.saveStatus === 'failed' ? '外观未保存，请重试保存。' : s.saveStatus === 'saved' ? '外观已保存。' : '当前外观。' : '试穿不保存，穿戴后自动存档。'}</p>
+        <p role="status">{restricted ? s.dead || s.rescueTime > 0 || s.recoveryProtection > 0 ? '恢复结束后可换装' : '交战或出招时不能换装' : equipped ? s.saveStatus === 'saving' ? '外观正在保存…' : s.saveStatus === 'failed' ? '外观未保存，请重试保存' : s.saveStatus === 'saved' ? '外观已保存' : '当前外观' : '穿戴后自动保存'}</p>
       </div>
     </section>
   </div>;

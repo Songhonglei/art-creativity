@@ -35,6 +35,9 @@ export default function App() {
   const [saveRecovery, setSaveRecovery] = useState<SaveReadError | null>(null), [restoring, setRestoring] = useState(false);
   const [recoveryText, setRecoveryText] = useState(''), [showOriginal, setShowOriginal] = useState(false);
   const storageRef = useRef<GameStorage | null>(null), settingsRevision = useRef(0);
+  const repositoryRef = useRef<Awaited<ReturnType<typeof openSaveRepository>> | null>(null);
+  const replacingSave = useRef(false);
+  const [saveGeneration, setSaveGeneration] = useState(0);
   const [settingsSaved, setSettingsSaved] = useState(true);
   const [welcome, setWelcome] = useState(true), [dismissedResult, setDismissedResult] = useState(false);
   const deathFeedbackComplete = useDeathFeedback(snapshot.dead, ready);
@@ -59,6 +62,18 @@ export default function App() {
     try { await storageRef.current.set(SETTINGS_KEY, JSON.stringify(value)); if (revision === settingsRevision.current) setSettingsSaved(true); }
     catch { if (revision === settingsRevision.current) setSettingsSaved(false); }
   }, []);
+  const importSave = async (raw: string) => {
+    if (!repositoryRef.current || replacingSave.current) throw Error('暂时无法加载存档');
+    replacingSave.current = true;
+    try {
+      await repositoryRef.current.restore(raw);
+      setReady(false); setWelcome(true); setModal(null); setDismissedResult(false);
+      setSaveGeneration(value => value + 1);
+    } catch (error) {
+      replacingSave.current = false;
+      throw error;
+    }
+  };
   useEffect(() => {
     if (!sceneRef.current) return;
     let engine: Engine | undefined, cancelled = false;
@@ -79,15 +94,16 @@ export default function App() {
         setGender(progress.gender ?? 'male');
         const patrol = progress.patrol;
         if (patrol && (progress.hunts > 0 || patrol.time > 0 || patrol.tracked > 0 || patrol.phase !== 'tracking' || patrol.dead || patrol.rescueTime > 0)) setWelcome(false);
-        engine = new Engine(sceneRef.current, loaded, { snapshot: setSnapshot, ready: () => setReady(true), error: setError, shortcut, progress: setLoading }, { progress, save: p => repository.save(p), label: storage.label });
+        replacingSave.current = false; repositoryRef.current = repository;
+        engine = new Engine(sceneRef.current, loaded, { snapshot: setSnapshot, ready: () => setReady(true), error: setError, shortcut, progress: setLoading }, { progress, save: p => replacingSave.current ? undefined : repository.save(p), label: storage.label });
         engineRef.current = engine;
         if (initializationFailed) { engine.simulation.saveStatus = 'failed'; engine.publish(); }
         if (repository.notice) { engine.simulation.notify('存档已恢复', repository.notice, 'success'); engine.publish(); }
         if (import.meta.env.DEV) (window as unknown as { __nightwatch: Engine | undefined }).__nightwatch = engine;
       } catch (e) { if (!cancelled) { if (e instanceof SaveReadError) setSaveRecovery(e); setError(e instanceof Error && e.message.includes('WebGL') ? '3D 画面暂不可用。请使用支持 WebGL 2 的浏览器，重新加载后再试。' : e instanceof Error ? e.message : '暂时无法读取本地存档，请重新加载后重试。'); } }
     })();
-    return () => { cancelled = true; engine?.dispose(); engineRef.current = null; storageRef.current = null; if (import.meta.env.DEV) delete (window as unknown as { __nightwatch?: Engine }).__nightwatch; };
-  }, [host, shortcut]);
+    return () => { cancelled = true; engine?.dispose(); engineRef.current = null; storageRef.current = null; repositoryRef.current = null; if (import.meta.env.DEV) delete (window as unknown as { __nightwatch?: Engine }).__nightwatch; };
+  }, [host, shortcut, saveGeneration]);
   const result = snapshot.dead || (snapshot.questPhase === 'complete' && !dismissedResult);
   useEffect(() => () => { recoveryTimers.current.forEach(window.clearTimeout); }, []);
   useEffect(() => { if (snapshot.questPhase === 'tracking') setDismissedResult(false); }, [snapshot.questPhase]);
@@ -185,7 +201,7 @@ export default function App() {
 
     <button className="help-corner" disabled={snapshot.dead || reviving || Boolean(error)} onClick={() => open('help')} aria-label="玩法说明"><Question size={17} /></button>
     <RecoveryEffects dead={snapshot.dead} complete={deathFeedbackComplete} reviving={reviving} protection={snapshot.recoveryProtection}/>
-    {modal && !reviving && !error && <Modal key={modal} modal={modal} s={snapshot} engine={engineRef.current} settings={settings} setSettings={setSettings} toggleSound={toggleSound} saveWarning={saveWarning} close={() => setModal(null)} open={open} retry={retryEncounter} upgradeReady={upgradeReady} />}
+    {modal && !reviving && !error && <Modal key={modal} modal={modal} s={snapshot} engine={engineRef.current} settings={settings} setSettings={setSettings} toggleSound={toggleSound} saveWarning={saveWarning} close={() => setModal(null)} open={open} retry={retryEncounter} upgradeReady={upgradeReady} importSave={importSave} />}
     {result && !modal && !reviving && !error && (!snapshot.dead || deathFeedbackComplete) && <ResultOverlay s={snapshot} saveWarning={saveWarning} retry={snapshot.dead ? retryEncounter : reset} forge={() => { setDismissedResult(true); setModal('forge'); }} continueHunt={() => setDismissedResult(true)} />}
     {!ready && !error && <div className="loading-screen"><div className="loading-brand"><Emblem /><span className="eyebrow">沪上游侠</span><h1>夜巡</h1><p>一座等你守护的夜色街区。</p><div className="loading-track"><span style={{ transform: `scaleX(${loading / 100})` }} /></div><div className="loading-caption"><span>正在进入上海夜色街区</span><span>{loading}%</span></div><small>江湖路远，一碗馄饨热。</small></div></div>}
     {error && <div className="loading-screen"><div className="error-content" aria-labelledby="error-title"><Emblem /><h2 id="error-title">暂时无法进入夜巡</h2><p role="alert">{error}</p>{saveWarning}

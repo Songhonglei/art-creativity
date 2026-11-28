@@ -30,12 +30,13 @@ export interface PetEffects {
 }
 export interface PatrolCheckpoint {
   hunt: number; phase: Snapshot['questPhase']; tracked: number; time: number; weather: Weather; weatherTime: number;
-  player: Point & { health: number; stamina: number; invulnerable: number; facing: number };
+  player: Point & { health: number; stamina: number; invulnerable: number; facing: number; travelFacing?: number };
   monster: SavedMonster; street: SavedStreetEnemy[]; streetSerial: number; streetDefeated: number;
   resources: Resource[]; potions: number; petCooldown: number; healingCooldown: number;
   rescueAvailable: boolean; rescueTime: number; dead: boolean; death: { source: string; damage: number } | null;
   effects: PetEffects; rewarded: string[];
-  combatState?: { main: boolean; street: boolean; locked: boolean };
+  combatState?: { main: boolean; street: boolean; locked: boolean; streetLockId?: number };
+  rareMisses?: number;
   retryOrigin?: Point; recoveryProtection?: number;
 }
 export type Soundscape = 'neon' | 'jazz' | 'river' | 'radio';
@@ -64,7 +65,8 @@ export interface Snapshot {
   monsterDistance: number; monsterName: string; monsterTitle: string; monsterEnraged: boolean;
   weather: Weather; weatherProgress: number; time: number; tracked: number;
   questPhase: 'tracking' | 'hunting' | 'harvest' | 'complete';
-  player: Point; monster: Point; facing: number; heading: number; combat: boolean; dead: boolean;
+  player: Point; monster: Point; facing: number; travelFacing?: number; heading: number; combat: boolean; dead: boolean;
+  lockedName?: string;
   locked: boolean; sprinting: boolean; attacking: boolean; dodging: boolean; cooldown: number;
   interact: { id: string; label: string; detail: string } | null;
   progress: Progress; resources: Resource[]; notifications: Notification[]; combo: number;

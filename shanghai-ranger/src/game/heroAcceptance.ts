@@ -21,14 +21,10 @@ export async function renderEvidence() {
     for (const angle of [0, Math.PI / 2, Math.PI]) { setCamera(); sim.player.facing = angle; model.update(sim, 0, 1 / 60); renderer.render(scene, camera); overview.put(ov++, `${skin.id} ${gender} ${Math.round(angle * 180 / Math.PI)}°`); if (angle === 0) files.push({ name: `outfit-${skin.id}-${gender}.png`, data: renderer.domElement.toDataURL('image/png') }); }
     // Portraits are frozen renders of this same model, avoiding a third runtime WebGL context.
     setCamera(true); renderer.setClearColor('#172d40', 0);
-    sim.player.facing = -.12;
-    if (gender === 'female') {
-      camera.aspect = 1;
-      camera.position.set(0, 1.78, 1.76);
-      camera.lookAt(-.12, 1.69, 0);
-      camera.updateProjectionMatrix();
-      sim.player.facing = .92;
-    }
+    camera.position.set(0, 1.78, 1.76);
+    camera.lookAt(gender === 'female' ? -.12 : 0, 1.69, 0);
+    camera.updateProjectionMatrix();
+    sim.player.facing = gender === 'female' ? .92 : .12;
     model.update(sim, 0, 1 / 60); renderer.render(scene, camera);
     files.push({ name: `portrait-${skin.id}-${gender}.png`, data: renderer.domElement.toDataURL('image/png') });
     renderer.setClearColor('#172832');

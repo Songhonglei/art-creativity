@@ -28,16 +28,16 @@ export function readCheckpoint(raw: unknown, progress: Progress): PatrolCheckpoi
   return {
     hunt, phase, tracked: Math.floor(finite(c.tracked, 0, 0, 3)), time: finite(c.time),
     weather: c.weather === '暴雨' || c.weather === '雾霾' ? c.weather : '晴夜', weatherTime: finite(c.weatherTime, 0, 0, 100),
-    player: { ...position(c.player), facing: finite(c.player.facing, Math.PI, -1e6, 1e6), health: finite(c.player.health, maxHealth, 0, maxHealth), stamina: finite(c.player.stamina, 100, 0, 100), invulnerable: finite(c.player.invulnerable, 0, 0, 4) },
+    player: { ...position(c.player), facing: finite(c.player.facing, Math.PI, -1e6, 1e6), health: finite(c.player.health, maxHealth, 0, maxHealth), stamina: finite(c.player.stamina, 100, 0, 100), invulnerable: finite(c.player.invulnerable, 0, 0, 4), travelFacing: typeof c.player.travelFacing === 'number' ? finite(c.player.travelFacing, Math.PI, -1e6, 1e6) : undefined },
     monster: monster(c.monster), street: Array.isArray(c.street) ? c.street.slice(0, 3).filter(m => m && typeof m === 'object').map((m, slot): SavedStreetEnemy => ({ ...monster(m), id: Math.floor(finite(m.id)), slot, respawn: finite(m.respawn, 0, 0, 10), attackDone: m.attackDone === true })) : [],
-    streetSerial: Math.floor(finite(c.streetSerial, 3)), streetDefeated: Math.floor(finite(c.streetDefeated)),
-    resources: c.resources.slice(0, 10).filter(r => r && typeof r.id === 'string' && ['clue', 'snack', 'parts', 'event'].includes(r.kind)).map(r => ({ ...position(r), id: r.id.slice(0, 32), kind: r.kind, collected: r.collected === true })),
+    streetSerial: Math.floor(finite(c.streetSerial, 3)), streetDefeated: Math.floor(finite(c.streetDefeated)), rareMisses: Math.floor(finite(c.rareMisses, 0, 0, 7)),
+    resources: c.resources.slice(0, 18).filter(r => r && typeof r.id === 'string' && ['clue', 'snack', 'parts', 'event'].includes(r.kind)).map(r => ({ ...position(r), id: r.id.slice(0, 32), kind: r.kind, collected: r.collected === true })),
     potions: Math.floor(finite(c.potions, 5, 0, 9)), petCooldown: finite(c.petCooldown, 0, 0, 24), healingCooldown: finite(c.healingCooldown, 0, 0, 1.5),
     rescueAvailable: c.rescueAvailable === true, rescueTime: finite(c.rescueTime, 0, 0, .7), dead: c.dead === true,
     death: c.death && typeof c.death.source === 'string' ? { source: c.death.source.slice(0, 50), damage: Math.round(finite(c.death.damage, 0, 0, 100000)) } : null,
     effects, rewarded: Array.isArray(c.rewarded) ? [...new Set(c.rewarded.filter(s => typeof s === 'string').map(s => s.slice(0, 64)))].slice(-2048) : [],
     retryOrigin: c.retryOrigin && Number.isFinite(c.retryOrigin.x) && Number.isFinite(c.retryOrigin.z) && Math.abs(c.retryOrigin.x) <= 1e6 && Math.abs(c.retryOrigin.z) <= 1e6 ? position(c.retryOrigin) : undefined,
-    combatState: c.combatState && { main: c.combatState.main === true, street: c.combatState.street === true, locked: c.combatState.locked === true },
+    combatState: c.combatState && { main: c.combatState.main === true, street: c.combatState.street === true, locked: c.combatState.locked === true, streetLockId: typeof c.combatState.streetLockId === 'number' ? Math.floor(finite(c.combatState.streetLockId)) : undefined },
     recoveryProtection: finite(c.recoveryProtection, 0, 0, 2),
   };
 }

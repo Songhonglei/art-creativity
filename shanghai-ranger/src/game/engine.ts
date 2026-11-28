@@ -15,6 +15,7 @@ import { PetFollower } from './petFollower';
 import { AdaptiveQuality, setStyle, setText, setAttribute } from './performance';
 import { disposeActor } from './resources';
 import type { GameEvent, MonsterKind, Pet, Point, Progress, Settings, Gender, Skin, Snapshot } from './types';
+import { encodeSave } from './saveRepository';
 import { RECOVERY } from './recovery';
 
 export type Shortcut = 'map' | 'guide' | 'forge' | 'settings' | 'help' | 'pets' | 'escape';
@@ -361,8 +362,9 @@ export class Engine {
     this.hudTimer += dt; if (this.hudTimer > .1) { this.publish(); this.hudTimer = 0; }
   };
   private updateCamera(dt: number, instant = false) {
-    const { player: p, monster: m, boxColliders, colliders } = this.simulation;
-    if (this.simulation.locked && m.health > 0) this.orbit.followLock(Math.atan2(p.x - m.x, p.z - m.z), dt);
+    const { player: p, boxColliders, colliders } = this.simulation;
+    const m = this.simulation.lockedEnemy;
+    if (m) this.orbit.followLock(Math.atan2(p.x - m.x, p.z - m.z), dt);
     const previousOffset = !instant && !this.orbit.active ? {
       x: this.camera.position.x - this.target.x, y: this.camera.position.y - this.target.y, z: this.camera.position.z - this.target.z,
     } : undefined;
@@ -395,12 +397,14 @@ export class Engine {
   }
   private updateMarkers(dt: number) {
     const width = this.container.clientWidth, height = this.container.clientHeight, sim = this.simulation;
-    const show = sim.targetRevealed && sim.monster.health > 0 && !sim.dead;
-    this.projected.set(sim.monster.x, groundHeight(sim.monster.x, sim.monster.z) + (sim.monster.kind === 'cat' || sim.monster.kind === 'dog' ? 2.2 : 2.9), sim.monster.z).project(this.camera);
-    setStyle(this.targetMarker, 'display', show && this.projected.z < 1 && Math.abs(this.projected.x) < .94 && Math.abs(this.projected.y) < .9 ? 'flex' : 'none');
+    const lockedEnemy = sim.lockedEnemy;
+    const target = lockedEnemy ?? sim.monster;
+    const show = !sim.dead && Boolean(lockedEnemy || (sim.targetRevealed && sim.monster.health > 0));
+    this.projected.set(target.x, groundHeight(target.x, target.z) + (target.kind === 'cat' || target.kind === 'dog' ? 2.2 : 2.9), target.z).project(this.camera);
+    setStyle(this.targetMarker, 'display', show && this.projected.z > -1 && this.projected.z < 1 && Math.abs(this.projected.x) < .94 && Math.abs(this.projected.y) < .9 ? 'flex' : 'none');
     setStyle(this.targetMarker, 'transform', `translate(${(this.projected.x * .5 + .5) * width}px,${(-this.projected.y * .5 + .5) * height}px) translate(-50%,-100%)`);
-    this.targetMarker.classList.toggle('is-locked', sim.locked);
-    setText(this.targetMarker.children[1], `${Math.round(Math.hypot(sim.player.x - sim.monster.x, sim.player.z - sim.monster.z))} 米`);
+    this.targetMarker.classList.toggle('is-locked', Boolean(lockedEnemy));
+    setText(this.targetMarker.children[1], `${lockedEnemy ? '锁定 · ' : ''}${Math.round(Math.hypot(sim.player.x - target.x, sim.player.z - target.z))} 米`);
     const labels: { bar: HTMLDivElement; x: number; y: number }[] = [];
     this.enemyBars.forEach((bar, i) => {
       const main = i === 0, enemy = main ? sim.monster : sim.streetEnemies[i - 1];
@@ -454,7 +458,8 @@ export class Engine {
   resetCamera() {
     this.dirty = true; this.releaseCameraPointers();
     const sim = this.simulation;
-    this.orbit.reset(sim.locked && sim.monster.health > 0 ? Math.atan2(sim.monster.x - sim.player.x, sim.monster.z - sim.player.z) : sim.player.facing);
+    const target = sim.lockedEnemy;
+    this.orbit.reset(target ? Math.atan2(target.x - sim.player.x, target.z - sim.player.z) : sim.player.facing);
     this.updateCamera(.1, true); this.publish();
   }
   private applyQuality() {
@@ -474,7 +479,7 @@ export class Engine {
     if (!this.loading) this.applyQuality();
   }
   setTouch(x: number, z: number, sprint = false) { this.touch = { x, z, sprint }; }
-  exportProgress() { this.simulation.persist(); return JSON.stringify(this.simulation.progress); }
+  exportProgress() { this.simulation.persist(); return encodeSave(this.simulation.progress, Date.now()); }
   action(action: 'attack' | 'heavy' | 'dodge' | 'heal' | 'interact' | 'lock' | 'pet') {
     this.audio.unlock(); const sim = this.simulation;
     if (action === 'attack') sim.attack(); else if (action === 'heavy') sim.attack(true); else if (action === 'dodge') sim.dodge(); else if (action === 'heal') sim.heal(); else if (action === 'interact') sim.interact(); else if (action === 'pet') sim.petSkill(); else sim.toggleLock();

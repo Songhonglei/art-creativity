@@ -69,7 +69,12 @@ export async function openSaveRepository(storage: GameStorage) {
   const verify = async (key: string, raw: string) => {
     if (await storage.get(key) !== raw) throw Error('本地存档读回校验失败，请重试保存。');
   };
-  const write = latestWriter<string | null>(async raw => {
+  const write = latestWriter<{ raw: string | null; restoreText?: string }>(async ({ raw, restoreText }) => {
+    if (restoreText) {
+      const [primary, backup] = await Promise.all([storage.get(SAVE_SLOTS.primary), storage.get(SAVE_SLOTS.backup)]);
+      await restoreSaveFile(storage, restoreText, { [SAVE_SLOTS.primary]: primary, [SAVE_SLOTS.backup]: backup });
+      return;
+    }
     if (protect) {
       await storage.set(SAVE_SLOTS.quarantine, JSON.stringify(originals));
       protect = false;
@@ -91,17 +96,33 @@ export async function openSaveRepository(storage: GameStorage) {
   }, 12000);
   const save = (value: Progress) => {
     lastStamp = Math.max(Date.now(), lastStamp + 1);
-    return write(encodeSave(value, lastStamp));
+    return write({ raw: encodeSave(value, lastStamp) });
   };
   return {
     progress, notice, save,
-    initialize: () => migration !== null ? save(progress) : repairSlot ? write(null) : undefined,
+    restore: (text: string) => write({ raw: null, restoreText: text }),
+    initialize: () => migration !== null ? save(progress) : repairSlot ? write({ raw: null }) : undefined,
   };
 }
 
+export function readImportedProgress(text: string) {
+  if (!text.trim() || text.length > 1024 * 1024) throw Error('存档内容无效');
+  const parsed = JSON.parse(text);
+  return parsed?.format === 1 ? decode(text).progress : readProgress(text);
+}
+
 export async function restoreSaveFile(storage: GameStorage, text: string, originals: Record<string, string | null>) {
-  const parsed = JSON.parse(text), progress = parsed?.format === 1 ? decode(text).progress : readProgress(text);
-  const raw = encodeSave(progress, Date.now());
+  const raw = encodeSave(readImportedProgress(text), Date.now());
   await storage.set(SAVE_SLOTS.quarantine, JSON.stringify(originals));
-  await storage.set(SAVE_SLOTS.backup, raw); await storage.set(SAVE_SLOTS.primary, raw);
+  try {
+    await storage.set(SAVE_SLOTS.backup, raw);
+    await storage.set(SAVE_SLOTS.primary, raw);
+    if (await storage.get(SAVE_SLOTS.primary) !== raw || await storage.get(SAVE_SLOTS.backup) !== raw) throw Error('存档读回校验失败');
+  } catch (error) {
+    await Promise.allSettled([SAVE_SLOTS.primary, SAVE_SLOTS.backup].map(slot => {
+      const previous = originals[slot];
+      return previous == null ? undefined : storage.set(slot, previous);
+    }));
+    throw error;
+  }
 }

@@ -43,10 +43,10 @@ export function enemyAttackCue(kind: MonsterKind, windup: boolean) {
   return windup ? `准备${move} —— 注意闪避！` : `${move}中，拉开距离。`;
 }
 
-export function nextStreetKind(serial: number, slot: number, level: number, allowRare: boolean): MonsterKind {
-  if (allowRare && level >= 4) {
+export function nextStreetKind(serial: number, slot: number, level: number, allowRare: boolean, rareMisses = 0): MonsterKind {
+  if (allowRare && level >= 2) {
     const roll = random(serial ^ Math.imul(slot + 1, 0x04da47cd));
-    if (roll() < .06 + (level - 4) * .015) return rareEnemies[Math.floor(roll() * rareEnemies.length)].kind;
+    if (roll() < Math.min(.20, .10 + (level - 2) * .015) || rareMisses >= 7) return rareEnemies[Math.floor(roll() * rareEnemies.length)].kind;
   }
   return ROSTER[(serial * 2 + slot * 2 + Math.floor(serial / 3)) % 6].kind;
 }

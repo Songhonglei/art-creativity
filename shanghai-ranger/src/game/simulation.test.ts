@@ -358,8 +358,8 @@ describe('都市天象', () => {
 
 
 describe('第二轮：跨城区委托与成长', () => {
-  it('调查完成前目标不会受伤或被锁定', () => {
-    const sim = new Simulation(); sim.player.x = sim.monster.x; sim.player.z = sim.monster.z + 2.4; sim.player.facing = Math.PI;
+  it('调查完成前主目标不会受伤或被锁定', () => {
+    const sim = new Simulation(); sim.streetEnemies = []; sim.player.x = sim.monster.x; sim.player.z = sim.monster.z + 2.4; sim.player.facing = Math.PI;
     sim.toggleLock(); expect(sim.locked).toBe(false);
     strike(sim); expect(sim.monster.health).toBe(sim.monster.maxHealth); advance(sim, .7);
     for (const clue of sim.resources.filter(r => r.kind === 'clue')) { sim.player.x = clue.x; sim.player.z = clue.z; expect(sim.interact()).toBe(true); }
@@ -463,6 +463,36 @@ describe('持续街区夜巡', () => {
     expect(sim.streetEnemies[0].health).toBeGreaterThan(0); expect(sim.progress.hunts).toBe(0);
   });
 
+  it('制伏首个游荡敌人会掉奶茶，重开后仍能拾取一次', () => {
+    const sim = new Simulation();
+    sim.player.x = 0; sim.player.z = 0; sim.player.facing = 0;
+    sim.streetEnemies.forEach((enemy, i) => Object.assign(enemy, { x: 0, z: 30 + i * 4, action: 'idle' }));
+    Object.assign(sim.streetEnemies[0], { x: 0, z: 1.5, health: 1, action: 'recover' });
+    sim.potions = 2; strike(sim);
+    const restored = new Simulation(readProgress(JSON.stringify(sim.progress)));
+    expect(restored.resources.some(r => r.id.startsWith('drop-snack-') && !r.collected)).toBe(true);
+    expect(restored.getInteraction()?.label).toBe('拿一杯热奶茶');
+    expect(restored.interact()).toBe(true);
+    expect(restored.potions).toBe(3);
+    expect(restored.interact()).toBe(false);
+  });
+
+  it('能锁定未调查阶段的街区目标，移动方向独立于朝向', () => {
+    const sim = new Simulation();
+    sim.player.x = 0; sim.player.z = 0;
+    sim.streetEnemies.forEach((enemy, i) => Object.assign(enemy, { x: 0, z: i ? 40 : 4, timer: 9 }));
+    const target = sim.streetEnemies[0];
+    sim.toggleLock();
+    expect(sim.lockedEnemy).toBe(target);
+    expect(sim.snapshot().lockedName).toBeTruthy();
+    sim.tick(.025, { x: 1, z: 0, sprint: false });
+    expect(sim.snapshot().travelFacing).toBeCloseTo(Math.PI / 2);
+    sim.persist();
+    expect(new Simulation(readProgress(JSON.stringify(sim.progress))).lockedEnemy?.kind).toBe(target.kind);
+    sim.toggleLock();
+    expect(sim.lockedEnemy).toBeUndefined();
+  });
+
   it('远离旧区域后游荡目标会在附近安全重定位，且数量始终封顶三个', () => {
     const sim = new Simulation(); sim.player.x = 0; sim.player.z = 20;
     sim.boxColliders.push({ x: -12, z: 20, halfWidth: 3, halfDepth: 3 });
@@ -531,7 +561,9 @@ describe('巡逻交锋与恢复', () => {
   });
   it('稀有街敌按等级概率出现，现存档保留类型、受伤和攻击命中状态', () => {
     const sample = (level: number) => Array.from({ length: 1000 }, (_, i) => nextStreetKind(i, i % 3, level, true)).filter(isRareEnemy);
-    expect(sample(3)).toHaveLength(0);
+    expect(sample(1)).toHaveLength(0);
+    expect(sample(2).length / 1000).toBeGreaterThan(.075);
+    expect(isRareEnemy(nextStreetKind(12, 2, 2, true, 7))).toBe(true);
     expect(new Set(sample(10))).toEqual(new Set(['drunk', 'gangBoss', 'smallZombie']));
     expect(sample(10).length / 1000).toBeGreaterThan(.10);
     expect(sample(4).length).toBeLessThan(sample(10).length);

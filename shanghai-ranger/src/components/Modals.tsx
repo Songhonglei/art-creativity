@@ -2,7 +2,7 @@ import { Wardrobe } from './Wardrobe';
 import { ActionIcon } from './ActionIcon';
 import { HERO_MAX_LEVEL, heroUpgradeCost, heroUpgradeReward } from '../game/heroProgress';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, BookOpen, Check, Coins, Compass, Crosshair, Diamond, Gauge, GearSix, Hammer, Heart, List, LockSimple, MapPin, MapTrifold, MoonStars, PawPrint, Question, Shield, SlidersHorizontal, SpeakerHigh, Star, Sword, TShirt, Umbrella, Waveform, Wrench, Wind, CloudFog, CloudRain, WarningCircle, X } from '@phosphor-icons/react';
+import { ArrowRight, BookOpen, Check, Coins, Compass, Copy, Crosshair, Diamond, FileArrowDown, FileArrowUp, Gauge, GearSix, Hammer, Heart, List, LockSimple, MapPin, MapTrifold, MoonStars, PawPrint, Question, Shield, SlidersHorizontal, SpeakerHigh, Star, Sword, TShirt, Umbrella, Waveform, Wrench, Wind, CloudFog, CloudRain, WarningCircle, X } from '@phosphor-icons/react';
 import { Emblem, MonsterGlyph, WeaponArt } from './Emblem';
 import { Key, StatusContent } from './Hud';
 import { WorldMap } from './WorldMap';
@@ -12,9 +12,10 @@ import { districtName } from '../game/districts';
 import type { Snapshot, Settings } from '../game/types';
 import type { Engine } from '../game/engine';
 import type { ModalName } from '../App';
+import { readImportedProgress } from '../game/saveRepository';
 import { availableRecoveryUpgrade, recoveryHint } from '../game/recovery';
 
-type Props = { saveWarning?: ReactNode; modal: ModalName; s: Snapshot; engine: Engine | null; settings: Settings; setSettings: (s: Settings) => void; toggleSound: () => void; close: () => void; open: (m: ModalName) => void; retry?: () => void; upgradeReady: boolean };
+type Props = { saveWarning?: ReactNode; modal: ModalName; s: Snapshot; engine: Engine | null; settings: Settings; setSettings: (s: Settings) => void; toggleSound: () => void; close: () => void; open: (m: ModalName) => void; retry?: () => void; upgradeReady: boolean; importSave: (raw: string) => Promise<void> };
 
 const menuItems = [
   { modal: 'map', label: '街区地图', icon: MapTrifold },
@@ -25,7 +26,7 @@ const menuItems = [
   { modal: 'help', label: '玩法说明', icon: Question },
 ] as const;
 
-export function Modal({ modal, s, engine, settings, setSettings, toggleSound, close, open, saveWarning, retry, upgradeReady }: Props) {
+export function Modal({ modal, s, engine, settings, setSettings, toggleSound, close, open, saveWarning, retry, upgradeReady, importSave }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -60,7 +61,7 @@ export function Modal({ modal, s, engine, settings, setSettings, toggleSound, cl
         {modal === 'map' && <MapContent s={s} engine={engine} close={close} />}
         {modal === 'guide' && <GuideContent s={s} />}
         {(modal === 'forge' || modal === 'wardrobe') && <ForgeContent s={s} engine={engine} open={open} settings={settings} initialTab={modal === 'wardrobe' ? 'skins' : undefined} />}
-        {modal === 'settings' && <SettingsContent settings={settings} setSettings={setSettings} toggleSound={toggleSound} open={open} engine={engine} />}
+        {modal === 'settings' && <SettingsContent settings={settings} setSettings={setSettings} toggleSound={toggleSound} open={open} engine={engine} importSave={importSave} />}
         {modal === 'help' && <HelpContent />}
         {modal === 'pets' && <PetContent s={s} engine={engine} />}
         {modal === 'menu' && <div className="touch-menu-list">{menuItems.map(({ modal: target, label, icon: ItemIcon }) =>
@@ -76,7 +77,7 @@ export function Modal({ modal, s, engine, settings, setSettings, toggleSound, cl
 function MapContent({ s, engine, close }: { s: Snapshot; engine: Engine | null; close: () => void }) {
   const clue = s.resources.find(r => r.kind === 'clue' && !r.collected);
   const clueDistance = clue ? Math.round(Math.hypot(clue.x - s.player.x, clue.z - s.player.z)) : 0;
-  return <div className="map-content"><div className="map-canvas"><WorldMap snapshot={s} large /><span className="map-scale">0 ━━━━━ 50 米</span></div><aside className="map-info"><span className="eyebrow">上海 · {districtName(s.player.x, s.player.z)}</span><h3>{s.questDistrict}<small>夜巡委托</small></h3><p>跟着金色虚线收集线索。收齐三条后，地图会标出目标；远处目标会在边缘指示方向。</p><div className="map-info-weather"><MoonStars size={22} /><span>{s.weather}<small>{s.monsterElite ? `精英夜 · 悬赏 ${s.questReward} 元` : `当前天象 · 悬赏 ${s.questReward} 元`}</small></span></div><div className="map-legend"><span><MapPin />你的位置</span><span><Diamond />{s.questPhase === 'tracking' ? `下一处线索 · ${clueDistance} 米` : s.targetRevealed ? `${s.monsterName} · ${Math.round(s.monsterDistance)} 米` : '目标尚未现身'}</span><span><ActionIcon kind="heal"/>奶茶补给</span><span><Crosshair />橙色为游荡目标</span><span><Shield />街坊求助与大排档</span></div><button className="primary-button" disabled={s.combat} onClick={() => { engine?.returnToCamp(); close(); }}><ActionIcon kind="camp" size={20}/>{s.combat ? '交战中无法返回' : '回大排档吃夜宵'}<ArrowRight size={15} /></button><small className="muted">在大排档坐下可回满气血与奶茶，并推进天象变化。</small></aside></div>;
+  return <div className="map-content"><div className="map-canvas"><WorldMap snapshot={s} large /><span className="map-scale">0 ━━━━━ 50 米</span></div><aside className="map-info"><span className="eyebrow">上海 · {districtName(s.player.x, s.player.z)}</span><h3>{s.questDistrict}<small>夜巡委托</small></h3><p>脱战后跟地图红点和虚线找下一步。橙点是游荡目标，侠义二级起，紫点提示高级目标。奶茶有单独标记。</p><div className="map-info-weather"><MoonStars size={22} /><span>{s.weather}<small>{s.monsterElite ? `精英夜 · 悬赏 ${s.questReward} 元` : `当前天象 · 悬赏 ${s.questReward} 元`}</small></span></div><div className="map-legend"><span><MapPin />你的位置</span><span><Diamond />{s.questPhase === 'tracking' ? `下一处线索 · ${clueDistance} 米` : s.targetRevealed ? `${s.monsterName} · ${Math.round(s.monsterDistance)} 米` : '目标尚未现身'}</span><span><ActionIcon kind="heal"/>奶茶补给</span><span><Crosshair />橙点为游荡目标</span><span><Diamond />红点为下一步任务</span><span><Shield />街坊求助与大排档</span></div><button className="primary-button" disabled={s.combat} onClick={() => { engine?.returnToCamp(); close(); }}><ActionIcon kind="camp" size={20}/>{s.combat ? '交战中无法返回' : '回大排档吃夜宵'}<ArrowRight size={15} /></button><small className="muted">在大排档坐下可回满气血与奶茶，并推进天象变化。</small></aside></div>;
 }
 
 function GuideContent({ s }: { s: Snapshot }) {
@@ -99,14 +100,14 @@ function ForgeContent({ s, engine, open, settings, initialTab }: { s: Snapshot; 
   const level = s.progress.level;
   const max = level >= HERO_MAX_LEVEL, combatMax = level >= 5, cost = heroUpgradeCost(level);
   const canLevel = !max && s.progress.parts >= cost.parts && s.progress.cash >= cost.cash;
-  return <><div className="forge-toolbar"><div className="panel-tabs"><button className={tab === 'weapons' ? 'active' : ''} onClick={() => setTab('weapons')}><Wrench size={16} />城市兵器</button><button className={tab === 'training' ? 'active' : ''} onClick={() => setTab('training')}><Hammer size={16} />兵器精修</button><button className={tab === 'skins' ? 'active' : ''} onClick={() => setTab('skins')}><TShirt size={16} />侠客衣橱</button></div><span><Coins size={16} />{s.progress.cash.toLocaleString()} <small>元现金</small></span></div>
+  return <><div className="forge-toolbar"><div className="panel-tabs"><button className={tab === 'weapons' ? 'active' : ''} onClick={() => setTab('weapons')}><Wrench size={16} />切换兵器</button><button className={tab === 'training' ? 'active' : ''} onClick={() => setTab('training')}><Hammer size={16} />全兵器精修</button><button className={tab === 'skins' ? 'active' : ''} onClick={() => setTab('skins')}><TShirt size={16} />侠客衣橱</button></div><span><Coins size={16} />{s.progress.cash.toLocaleString()} <small>元现金</small></span></div>
     {tab === 'weapons' ? <div className="forge-content"><div className="forge-preview"><div className="forge-art"><span className="forge-circle" /><WeaponArt type={s.progress.weapon} /><span className="preview-label">侠义 {String(level).padStart(2, '0')} 级</span></div><div className="weapon-choices">{WEAPONS.map(w => {
       const unlocked = weaponUnlocked(w.id, level);
       return <button key={w.id} disabled={s.combat || !unlocked} className={`${s.progress.weapon === w.id ? 'active' : ''} ${!unlocked ? 'locked' : ''}`} onClick={() => { engine?.simulation.equip(w.id); engine?.publish(); }}>
         {w.id === 'crowbar' ? <Hammer size={21} /> : w.id === 'umbrella' ? <Umbrella size={21} /> : <Sword size={21} />}<span>{w.name}<small>{unlocked ? w.desc : `侠义 ${w.unlockLevel} 级解锁`}</small></span>{s.progress.weapon === w.id ? <Check size={15} /> : !unlocked && <LockSimple size={15} />}
       </button>;
     })}</div></div>
-      <div className="forge-details"><span className="eyebrow gold">城市装备 · 攻防一体</span><h3>{WEAPONS.find(w => w.id === s.progress.weapon)?.name} · 精修 {s.progress.weaponLevel}/3</h3><p>碳纤维战术棍沉稳重击，钛合金伸缩棍快速连击，长柄战术伞攻守均衡。1–5 级提升战力；6–10 级解锁等级皮肤。</p><div className="forge-stat"><span>攻击力</span><strong>{engine?.simulation.attackDamage}</strong><ArrowRight size={19} /><b>{engine ? engine.simulation.attackDamage + (combatMax ? 0 : 13) : 57}</b></div><div className="forge-stat"><span>气血上限</span><strong>{s.maxHealth}</strong><ArrowRight size={19} /><b>{s.maxHealth + (combatMax ? 0 : 18)}</b></div><p className="upgrade-reward">{max ? '侠义已满级，六套皮肤均已解锁。' : `升至 ${level + 1} 级 · ${heroUpgradeReward(level + 1).replace('已解锁：','解锁')}`}</p>{!max && <><div className="materials-heading"><span>所需材料</span><span>持有 / 需要</span></div><div className="materials-list"><div><Diamond size={18} /><span>五金零件</span><b className={s.progress.parts >= cost.parts ? 'enough' : ''}>{s.progress.parts} <small>/ {cost.parts}</small></b>{s.progress.parts >= cost.parts ? <Check size={13} /> : <span className="empty-check" />}</div><div><Coins size={18} /><span>现金</span><b className={s.progress.cash >= cost.cash ? 'enough' : ''}>{s.progress.cash.toLocaleString()} <small>/ {cost.cash.toLocaleString()}</small></b>{s.progress.cash >= cost.cash ? <Check size={13} /> : <span className="empty-check" />}</div></div></>}<button className="primary-button forge-button" disabled={!canLevel} onClick={() => { engine?.simulation.levelUp(); engine?.publish(); }}><Wrench size={18} />{max ? '已满级' : canLevel ? '提升侠义等级' : '材料不足'}<span>{max ? '' : `${cost.cash} 元`}</span></button><small className="muted">{max ? '你已是可以独当一面的大侠。' : canLevel ? '强化消耗材料，进度自动存档。' : '制伏祸害、翻找零件堆来攒材料。'}</small>{s.combat && <small className="forge-combat-note">交战中无法更换兵器。</small>}</div></div>
+      <div className="forge-details"><span className="eyebrow gold">城市装备 · 攻防一体</span><h3>{WEAPONS.find(w => w.id === s.progress.weapon)?.name}</h3><p>碳纤维战术棍沉稳重击，钛合金伸缩棍快速连击，长柄战术伞攻守均衡。1–5 级提升战力；6–10 级解锁等级皮肤。</p><div className="forge-stat"><span>攻击力</span><strong>{engine?.simulation.attackDamage}</strong><ArrowRight size={19} /><b>{engine ? engine.simulation.attackDamage + (combatMax ? 0 : 13) : 57}</b></div><div className="forge-stat"><span>气血上限</span><strong>{s.maxHealth}</strong><ArrowRight size={19} /><b>{s.maxHealth + (combatMax ? 0 : 18)}</b></div><p className="upgrade-reward">{max ? '侠义已满级，六套皮肤均已解锁。' : `升至 ${level + 1} 级 · ${heroUpgradeReward(level + 1).replace('已解锁：','解锁')}`}</p>{!max && <><div className="materials-heading"><span>所需材料</span><span>持有 / 需要</span></div><div className="materials-list"><div><Diamond size={18} /><span>五金零件</span><b className={s.progress.parts >= cost.parts ? 'enough' : ''}>{s.progress.parts} <small>/ {cost.parts}</small></b>{s.progress.parts >= cost.parts ? <Check size={13} /> : <span className="empty-check" />}</div><div><Coins size={18} /><span>现金</span><b className={s.progress.cash >= cost.cash ? 'enough' : ''}>{s.progress.cash.toLocaleString()} <small>/ {cost.cash.toLocaleString()}</small></b>{s.progress.cash >= cost.cash ? <Check size={13} /> : <span className="empty-check" />}</div></div></>}<button className="primary-button forge-button" disabled={!canLevel} onClick={() => { engine?.simulation.levelUp(); engine?.publish(); }}><Wrench size={18} />{max ? '已满级' : canLevel ? '提升侠义等级' : '材料不足'}<span>{max ? '' : `${cost.cash} 元`}</span></button><small className="muted">{max ? '你已是可以独当一面的大侠。' : canLevel ? '强化消耗材料，进度自动存档。' : '制伏祸害、翻找零件堆来攒材料。'}</small>{s.combat && <small className="forge-combat-note">交战中无法更换兵器。</small>}</div></div>
       : tab === 'training' ? <TrainingContent s={s} engine={engine} open={open} />
       : <Wardrobe s={s} engine={engine} settings={settings} upgrade={() => setTab('weapons')} />}
   </>;
@@ -115,7 +116,7 @@ function ForgeContent({ s, engine, open, settings, initialTab }: { s: Snapshot; 
 function TrainingContent({ s, engine, open }: { s: Snapshot; engine: Engine | null; open: (m: ModalName) => void }) {
   const cost = { parts: 4 + s.progress.weaponLevel * 3, cash: 600 + s.progress.weaponLevel * 500 };
   const canWeapon = s.progress.weaponLevel < 3 && s.progress.parts >= cost.parts && s.progress.cash >= cost.cash;
-  return <div className="training-content"><section className="training-card"><Sword size={34} weight="light"/><h4>兵器精修 {s.progress.weaponLevel}/3</h4><p>每级攻击伤害 +5，对全部兵器有效；当前加成 +{s.progress.weaponLevel * 5}。</p><div className="training-cost"><span><Diamond/>{cost.parts} 零件</span><span><Coins/>{cost.cash} 元</span></div><button className="primary-button" disabled={!canWeapon} onClick={()=>{engine?.simulation.refineWeapon();engine?.publish();}}><Hammer size={17}/>{s.progress.weaponLevel>=3?'精修已满级':canWeapon?'精修兵器':'材料不足'}</button></section><button className="settings-help" onClick={()=>open('pets')}><span><strong>宠物成长</strong><small>伙伴通过夜巡获得经验，升级不消耗材料。</small></span><ArrowRight size={17}/></button></div>;
+  return <div className="training-content"><section className="training-card"><Sword size={34} weight="light"/><h4>全兵器精修 {s.progress.weaponLevel}/3</h4><p><strong>三种兵器共用</strong>，切换兵器后加成仍有效。每级伤害 +5，当前 +{s.progress.weaponLevel * 5}</p><div className="training-cost"><span><Diamond/>{cost.parts} 零件</span><span><Coins/>{cost.cash} 元</span></div><button className="primary-button" disabled={!canWeapon} onClick={()=>{engine?.simulation.refineWeapon();engine?.publish();}}><Hammer size={17}/>{s.progress.weaponLevel>=3?'精修已满级':canWeapon?'提升全兵器伤害':'材料不足'}</button></section><button className="settings-help" onClick={()=>open('pets')}><span><strong>宠物成长</strong><small>伙伴通过夜巡获得经验，升级不消耗材料。</small></span><ArrowRight size={17}/></button></div>;
 }
 
 function SettingSwitch({ label, checked, onChange }: { label: string; checked: boolean; onChange: () => void }) {
@@ -127,11 +128,10 @@ function SettingSwitch({ label, checked, onChange }: { label: string; checked: b
   </button>;
 }
 
-function SettingsContent({ settings, setSettings, toggleSound, open, engine }: {
+function SettingsContent({ settings, setSettings, toggleSound, open, engine, importSave }: {
   settings: Settings; setSettings: (s: Settings) => void; toggleSound: () => void;
-  open: (m: ModalName) => void; engine: Engine | null;
+  open: (m: ModalName) => void; engine: Engine | null; importSave: (raw: string) => Promise<void>;
 }) {
-  const [backup, setBackup] = useState('');
   const soundscapes = [
     { id: 'neon', name: '电子夜脉', detail: '霓虹合成器' },
     { id: 'jazz', name: '梧桐爵士', detail: '摇摆和弦' },
@@ -189,18 +189,60 @@ function SettingsContent({ settings, setSettings, toggleSound, open, engine }: {
     </div>
     <button type="button" className="settings-help" onClick={() => open('pets')}><span><strong>江湖宠物</strong><small>查看伙伴的成长、特性和皮肤。</small></span><ArrowRight size={17} /></button>
     <button type="button" className="settings-help" onClick={() => open('help')}><span><strong>玩法说明</strong><small>查看触屏操作和键位。</small></span><ArrowRight size={17} /></button>
-    <details className="save-backup">
-      <summary>备份存档</summary>
-      <button type="button" className="secondary-button" onClick={() => setBackup(engine?.exportProgress() ?? '')}>生成备份</button>
-      {backup && <label>选中文本留存，异常时可粘贴恢复。<textarea aria-label="存档备份内容" readOnly value={backup} onFocus={event => event.target.select()} /></label>}
-    </details>
+    <SaveControls engine={engine} importSave={importSave} />
     <p className="local-save-note"><Heart size={13} />进度保存在{engine?.storageLabel ?? '本机'}，不会跨设备同步。</p>
   </div>;
 }
 
+function SaveControls({ engine, importSave }: { engine: Engine | null; importSave: (text: string) => Promise<void> }) {
+  const [backup, setBackup] = useState(''), [raw, setRaw] = useState('');
+  const [notice, setNotice] = useState(''), [preview, setPreview] = useState('');
+  const [busy, setBusy] = useState(false);
+  const output = useRef<HTMLTextAreaElement>(null);
+  const copy = async () => {
+    try {
+      if (!navigator.clipboard) throw Error();
+      await navigator.clipboard.writeText(backup);
+      setNotice('备份已复制');
+    } catch {
+      output.current?.focus(); output.current?.select();
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch { /* The selected text can still be copied manually. */ }
+      setNotice(copied ? '备份已复制' : '已选中备份，请手动复制');
+    }
+  };
+  const check = () => {
+    try {
+      const progress = readImportedProgress(raw);
+      setPreview(`侠义等级 ${progress.level} · 已完成委托 ${progress.hunts} 次`);
+      setNotice('');
+    } catch { setPreview(''); setNotice('无法读取这份备份，请检查内容'); }
+  };
+  const restore = async () => {
+    setBusy(true);
+    try { await importSave(raw); }
+    catch { setNotice('加载失败，请重试'); setBusy(false); }
+  };
+  return <details className="save-backup">
+    <summary>存档与备份</summary>
+    <p>进入游戏时自动续档。换设备或找回旧进度时，可以加载备份</p>
+    <div className="save-buttons">
+      <button type="button" disabled={!engine || busy} className="secondary-button save-action" onClick={() => { setBackup(engine?.exportProgress() ?? ''); setNotice('备份已生成'); }}><FileArrowDown size={17} />生成备份</button>
+      {backup && <button type="button" disabled={busy} className="secondary-button save-action" onClick={copy}><Copy size={17} />一键复制</button>}
+    </div>
+    {backup && <label>备份内容<textarea ref={output} aria-label="存档备份内容" readOnly value={backup} onFocus={event => event.target.select()} /></label>}
+    <label>粘贴备份<textarea aria-label="加载备份内容" disabled={busy} maxLength={1024 * 1024} value={raw} onChange={event => { setRaw(event.target.value); setPreview(''); setNotice(''); }} /></label>
+    {preview ? <>
+      <p className="save-confirm">{preview}<br/>确认后将使用这份备份，当前存档会先保留一份</p>
+      <button type="button" className="primary-button save-action" disabled={busy} onClick={restore}><FileArrowUp size={17} />{busy ? '正在加载' : '确认加载'}</button>
+    </> : <button type="button" className="secondary-button save-action" disabled={!raw.trim() || busy} onClick={check}><FileArrowUp size={17} />检查备份</button>}
+    {notice && <p className="save-notice" role="status">{notice}</p>}
+  </details>;
+}
+
 function HelpContent() {
   const controls: [string, string][] = [['W A S D', '在街区里移动'], ['SHIFT', '疾跑 · 消耗体力'], ['拖动', '围绕角色环顾与俯仰'], ['滚轮', '调整镜头距离'], ['V', '镜头归位到角色身后'], ['点击 / J', '攻击 · 可三连'], ['右键 / K', '重击 · 耗体力更多伤害更高'], ['空格', '向左后或右后闪避 · 短暂无敌'], ['Q', '锁定目标'], ['E', '查看 / 拿取 / 制伏 / 坐下'], ['R / 1', '喝杯奶茶回血'], ['C', '释放宠物主动技'], ['P', '查看宠物成长与皮肤'], ['M', '打开街区地图'], ['F / G', '强化所 / 夜巡手册']];
-  return <div className="help-content"><div className="help-intro"><Emblem /><div><h3>看清路数，再出手。</h3><p>跟着金色光点找线索。读懂祸害的动作，抓住收势的间隙一击制胜。</p></div></div><div className="controls-grid">{controls.map(([key, label]) => <div key={key}><Key>{key}</Key><span>{label}</span></div>)}</div><div className="help-tip"><Heart size={19} /><p><strong>耐心是侠客的老朋友。</strong> 停下攻击和疾跑，体力就会恢复。闪过冲撞，等它收势时再用重击狠狠招呼。</p></div><p className="muted">手机左手摇杆移动，右手拖动空白场景环顾；双指在场景中张合缩放，右下按钮出招。锁定时可手动环顾，松手稍候跟回目标。打开菜单会暂停夜巡。</p></div>;
+  return <div className="help-content"><div className="help-intro"><Emblem /><div><h3>看清路数，再出手。</h3><p>脱战后看地图红点找下一个任务地点。读懂祸害的动作，抓住收势的间隙一击制胜。</p></div></div><div className="controls-grid">{controls.map(([key, label]) => <div key={key}><Key>{key}</Key><span>{label}</span></div>)}</div><div className="help-tip"><Heart size={19} /><p><strong>耐心是侠客的老朋友。</strong> 停下攻击和疾跑，体力就会恢复。闪过冲撞，等它收势时再用重击狠狠招呼。</p></div><p className="muted">手机左手摇杆移动，右手拖动空白场景环顾；双指在场景中张合缩放，右下按钮出招。锁定时可手动环顾，松手稍候跟回目标。打开菜单会暂停夜巡。</p></div>;
 }
 
 export function ResultOverlay({ s, retry, forge, continueHunt, saveWarning }: { saveWarning?: ReactNode; s: Snapshot; retry: () => void; forge: () => void; continueHunt: () => void }) {

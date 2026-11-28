@@ -709,3 +709,29 @@
 .save-recovery-actions textarea,.save-backup textarea{width:100%;min-height:110px;resize:vertical;background:#172832;color:var(--cream);border:1px solid #697364;padding:10px;font:14px/1.5 GameChineseSans,sans-serif}
 .save-backup{padding:16px 0;border-top:1px solid var(--line)}
 .save-backup[open]{display:grid;gap:12px}.save-backup summary{min-height:44px;cursor:pointer}
+
+.wardrobe-equip > .primary-button,
+.wardrobe-equip > .text-button { justify-content: center; text-align: center; }
+.wardrobe-equip p,
+.pet-outfit-status, .save-notice { text-align: center; }
+.game-shell .pet-outfit .pet-outfit-action { width: 100%; justify-content: center; text-align: center; }
+.pet-outfit-status, .save-notice { color: var(--ui-muted); font-size: 13px; }
+.game-shell .pet-growth-skins,
+.game-shell .pet-skin-toggle,
+.game-shell .save-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 13px;
+  border-radius: 6px;
+  border: 1px solid rgba(215, 181, 109, .44);
+}
+.game-shell .pet-growth-skins, .game-shell .pet-skin-toggle,
+.game-shell .save-action.secondary-button { background: #1d303c; color: #f1d48f; }
+.game-shell .pet-skin-toggle[aria-expanded="true"] { border-color: #e0b865; }
+.save-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.save-backup .save-action { justify-self: start; }
+.save-backup p { margin: 0; line-height: 1.55; }
+.save-confirm { padding: 8px 10px; border-left: 2px solid #e0b865; }

@@ -518,3 +518,17 @@ button,.touch-joystick{-webkit-tap-highlight-color:transparent}
 
 .pet-points-toolbar button { min-width:44px }
 .pet-save-status { font-size:12px; color:#b6ccbf; text-align:right; min-height:20px; margin-bottom:4px }
+
+.map-objective-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: map-objective-pulse 5.2s ease-out infinite;
+}
+@keyframes map-objective-pulse {
+  0% { opacity: .88; transform: scale(.72); }
+  25%, 100% { opacity: 0; transform: scale(1.65); }
+}
+.reduced-motion .map-objective-pulse { animation: none; opacity: .5; }
+@media (prefers-reduced-motion: reduce) {
+  .map-objective-pulse { animation: none; opacity: .5; }
+}

@@ -11,7 +11,7 @@ import type { GameEvent, InputState, MonsterAction, MonsterKind, Notification, P
 import { moveCircle, resolveCircle, hasLineOfSight, petFollowRoute, PLAYER_RADIUS } from './collision';
 import type { BoxCollider, CircleCollider } from './collision';
 import { CHUNK_SIZE, districtKind, districtKindLabel, districtName } from './districts';
-import { riverX } from './materials';
+import { random, riverX } from './materials';
 import { ROSTER, chargeSeconds, commissionHealth, enemyDamage, enemyName, isMonsterKind, isRareEnemy, monsterBehavior, nextStreetKind, streetHealth, streetReward, windupSeconds } from './enemyProfiles';
 export { ROSTER, monsterBehavior } from './enemyProfiles';
 import type { UrbanKind } from './architecture';
@@ -96,6 +96,9 @@ export class Simulation {
   streetEnemies: StreetEnemy[] = [];
   streetDefeated = 0;
   private streetSerial = 0;
+  private rareMisses = 0;
+  private streetLockId: number | null = null;
+  private travelFacing: number | undefined;
   private streetEngaged = false;
   private mainCombat = false;
   colliders: CircleCollider[] = [];
@@ -151,12 +154,12 @@ export class Simulation {
   persist() {
     this.progress.patrol = {
       hunt: this.hunt, phase: this.questPhase, tracked: this.tracked, time: this.time, weather: this.weather, weatherTime: this.weatherTime,
-      player: { x: this.player.x, z: this.player.z, facing: this.player.facing, health: this.player.health, stamina: this.player.stamina, invulnerable: this.player.invulnerable },
-      monster: { ...this.monster }, street: this.streetEnemies.map(m => ({ ...m })), streetSerial: this.streetSerial, streetDefeated: this.streetDefeated,
+      player: { x: this.player.x, z: this.player.z, facing: this.player.facing, health: this.player.health, stamina: this.player.stamina, invulnerable: this.player.invulnerable, travelFacing: this.travelFacing },
+      monster: { ...this.monster }, street: this.streetEnemies.map(m => ({ ...m })), streetSerial: this.streetSerial, streetDefeated: this.streetDefeated, rareMisses: this.rareMisses,
       resources: this.resources.map(r => ({ ...r })), potions: this.potions, petCooldown: this.petCooldown, healingCooldown: this.healingCooldown,
       rescueAvailable: this.rescueAvailable, rescueTime: this.rescueTime, dead: this.dead, death: this.death ? { ...this.death } : null,
       effects: { ...this.petEffects }, rewarded: [...this.rewarded],
-      combatState: { main: this.mainCombat, street: this.streetEngaged, locked: this.locked },
+      combatState: { main: this.mainCombat, street: this.streetEngaged, locked: this.locked, streetLockId: this.locked ? this.streetLockId ?? undefined : undefined },
       retryOrigin: this.retryOrigin ? { ...this.retryOrigin } : undefined, recoveryProtection: this.recoveryProtection,
     };
     this.save(this.progress);
@@ -164,9 +167,12 @@ export class Simulation {
   private restoreCheckpoint() {
     const c = this.progress.patrol; if (!c) return;
     this.hunt = c.hunt; this.questPhase = c.phase; this.tracked = c.tracked; this.time = c.time; this.weather = c.weather; this.weatherTime = c.weatherTime;
+    this.travelFacing = c.player.travelFacing;
+    this.rareMisses = c.rareMisses ?? 0;
     Object.assign(this.player, c.player); Object.assign(this.monster, c.monster);
     this.resetResources();
     this.resources.forEach(r => { r.collected = c.resources.find(saved => saved.id === r.id)?.collected ?? false; });
+    this.resources.push(...c.resources.filter(r => /^drop-(snack|parts)-[0-3]$/.test(r.id) && r.id.startsWith(`drop-${r.kind}-`) && !r.collected));
     if (c.street.length === STREET_SLOTS) this.streetEnemies = c.street.map(m => ({ ...m }));
     this.streetSerial = Math.max(c.streetSerial, ...this.streetEnemies.map(m => m.id + 1)); this.streetDefeated = c.streetDefeated;
     this.potions = c.potions; this.petCooldown = c.petCooldown; this.healingCooldown = c.healingCooldown;
@@ -175,7 +181,9 @@ export class Simulation {
     this.mainCombat = c.combatState?.main === true && this.targetRevealed && this.monster.health > 0 && !this.dead;
     this.streetEngaged = c.combatState?.street === true && !this.dead;
     this.combat = this.mainCombat || this.streetEngaged;
-    this.locked = c.combatState?.locked === true && this.targetRevealed && this.monster.health > 0 && !this.dead;
+    this.streetLockId = c.combatState?.streetLockId ?? null;
+    this.locked = c.combatState?.locked === true && !this.dead;
+    if (!this.lockedEnemy) this.locked = false;
     this.refreshEnemyHealth();
     this.retryOrigin = c.retryOrigin; this.recoveryProtection = c.recoveryProtection ?? 0;
     if (this.petEffects.guideTime > 0) { const goal = this.guideGoal(); this.petGuide = goal ? petRoute(this.player, goal, this.colliders, this.boxColliders) : []; if (this.petGrowth.level >= 3) this.petSupply = this.resources.find(r => !r.collected && (r.kind === 'snack' || r.kind === 'parts') && distance(r, this.player) <= this.petStats.range && hasLineOfSight(this.player,r,this.boxColliders)) ?? null; }
@@ -333,8 +341,11 @@ export class Simulation {
     const forwardTravel = length > .05 ? ((moved.x - p.x) * input.x + (moved.z - p.z) * input.z) / length : 0;
     p.moving = steering && forwardTravel > dt * .1;
     p.sprinting = wantsSprint && p.moving;
+    if (p.moving || (p.dodgeTime > 0 && distance(p, moved) > .01)) this.travelFacing = Math.atan2(moved.x - p.x, moved.z - p.z);
     p.x = moved.x; p.z = moved.z;
-    if (this.locked && this.monster.health > 0) p.facing += angleDelta(p.facing, Math.atan2(this.monster.x - p.x, this.monster.z - p.z)) * Math.min(1, dt * 15);
+    const lockedEnemy = this.lockedEnemy;
+    if (!lockedEnemy) this.locked = false;
+    else p.facing += angleDelta(p.facing, Math.atan2(lockedEnemy.x - p.x, lockedEnemy.z - p.z)) * Math.min(1, dt * 15);
     if (p.sprinting) p.stamina = Math.max(0, p.stamina - dt * this.staminaCost(13));
     else if (p.dodgeTime <= 0 && !p.attackTime) p.stamina = Math.min(100, p.stamina + dt * (this.weather === '雾霾' ? 17 : 21) + dt * (this.progress.pet === 'corgi' ? this.petStats.regen : 0));
     this.updateMonster(dt);
@@ -444,7 +455,7 @@ export class Simulation {
         break;
     }
     if (dist > 38) {
-      this.mainCombat = false; this.locked = false; m.action = 'idle'; m.timer = 5;
+      this.mainCombat = false; if (this.streetLockId === null) this.locked = false; m.action = 'idle'; m.timer = 5;
       m.health = Math.min(m.maxHealth, m.health + m.maxHealth * .25);
       this.notify('目标退回街区', '它恢复了部分状态。重新接近会再次开战，别用拉扯消耗它。');
     }
@@ -453,7 +464,11 @@ export class Simulation {
   private resetStreetEnemy(slot: number, initial = false) {
     const serial = this.streetSerial++;
     const allowRare = !initial && !this.streetEnemies.some(enemy => enemy.slot !== slot && enemy.health > 0 && isRareEnemy(enemy.kind));
-    const kind = nextStreetKind(serial, slot, this.progress.level, allowRare);
+    const kind = nextStreetKind(serial, slot, this.progress.level, allowRare, this.rareMisses);
+    if (allowRare && this.progress.level >= 2) {
+      this.rareMisses = isRareEnemy(kind) ? 0 : this.rareMisses + 1;
+      if (isRareEnemy(kind)) this.notify('高级目标出没', `${enemyName(kind)} · 地图紫点`, 'warning');
+    }
     const p = this.player, seed = Math.abs(Math.sin((serial + 1) * 12.9898 + slot * 78.233));
     let point = { x: p.x - 12 - slot * 2, z: p.z - 7 + slot * 6 };
     for (let attempt = 0; attempt < 28; attempt++) {
@@ -546,7 +561,9 @@ export class Simulation {
     const candidates = [...this.streetEnemies, ...(this.targetRevealed ? [this.monster] : [])]
       .filter(m => m.health > 0 && distance(p, m) <= range && hasLineOfSight(p, m, this.boxColliders))
       .sort((a, b) => distance(p, a) - distance(p, b));
-    const m = candidates.find(target => Math.abs(angleDelta(p.facing, Math.atan2(target.x - p.x, target.z - p.z))) <= (this.locked ? 1.5 : 1.2));
+    const locked = this.lockedEnemy;
+    const withinArc = (target: Point) => Math.abs(angleDelta(p.facing, Math.atan2(target.x - p.x, target.z - p.z))) <= (locked ? 1.5 : 1.2);
+    const m = locked && candidates.includes(locked) && withinArc(locked) ? locked : candidates.find(withinArc);
     if (!m) return;
     const targetAngle = Math.atan2(m.x - p.x, m.z - p.z), street = 'slot' in m;
     p.facing += clamp(angleDelta(p.facing, targetAngle), -.32, .32);
@@ -559,13 +576,18 @@ export class Simulation {
     if (guarded && heavy) { m.action = 'stagger'; m.timer = 2; this.notify('破防成功', '重击拆开架势，目标陷入硬直。', 'success'); }
     else if (heavy && weakness) { m.action = 'stagger'; m.timer = 2.3; }
     if (m.health <= 0) {
-      m.action = 'dead'; this.locked = false;
+      m.action = 'dead';
+      if (m === locked) this.locked = false;
       if (street) {
         const enemy = m as StreetEnemy;
         enemy.respawn = 5 + enemy.slot; this.streetDefeated++;
         const cash = streetReward(m.kind), parts = isRareEnemy(m.kind) || this.streetDefeated % 2 === 0 ? 1 : 0;
-        this.progress.cash += cash; this.progress.parts += parts; this.awardPetXp(`street-${enemy.id}`, 5); this.persist();
-        this.notify('街区恢复清净', `+${cash} 现金${parts ? ' · +1 零件' : ''} · 稍后会有新的街区目标`, 'success');
+        this.progress.cash += cash; this.progress.parts += parts; this.awardPetXp(`street-${enemy.id}`, 5);
+        const drop = this.dropFrom(enemy);
+        const calm = !this.mainCombat && !this.streetEnemies.some(other => other.health > 0 && distance(other, p) < 10.5);
+        this.notify(calm ? '街区恢复清净' : '街区目标已制伏', `+${cash} 现金${parts ? ' · +1 零件' : ''}${drop === 'snack' ? ' · 地上有奶茶' : drop === 'parts' ? ' · 地上有零件' : ''}`, 'success');
+        if (calm) this.streetEngaged = false;
+        if (calm) this.notify('继续夜巡', '地图红点提示下一处任务', 'info');
       } else {
         this.mainCombat = false; this.questPhase = 'harvest'; this.awardPetXp('main-target', 20); this.persist();
         this.notify('制伏成功', '靠近目标，按 E 收缴赃物与奖励。', 'success');
@@ -574,6 +596,18 @@ export class Simulation {
       this.event({ type: 'victory' });
     } else if (street) { this.streetEngaged = true; this.combat = true; }
     this.persist();
+  }
+  private dropFrom(enemy: StreetEnemy) {
+    const roll = random(enemy.id ^ 0x7153a62f)();
+    const kind = this.streetDefeated === 1 || (this.potions <= 1 && this.streetDefeated % 2 === 0) || roll < .55 ? 'snack'
+      : isRareEnemy(enemy.kind) || roll < .85 ? 'parts' : null;
+    if (!kind) return null;
+    const slots = Array.from({ length: 4 }, (_, i) => `drop-${kind}-${i}`);
+    const id = slots.find(id => !this.resources.some(r => r.id === id && !r.collected)) ?? slots[this.streetDefeated % slots.length];
+    const point = hasLineOfSight(this.player, enemy, this.boxColliders) && Math.abs(enemy.x - riverX(enemy.z)) >= 5 ? enemy : this.player;
+    this.resources = this.resources.filter(r => r.id !== id);
+    this.resources.push({ id, kind, x: point.x, z: point.z, collected: false });
+    return kind;
   }
   dodge() {
     const p = this.player;
@@ -632,7 +666,8 @@ export class Simulation {
   }
   private skillTarget() {
     const visible = (m: typeof this.monster | StreetEnemy) => m.health > 0 && distance(m, this.player) <= this.petStats.range && hasLineOfSight(this.player, m, this.boxColliders);
-    if (this.targetRevealed && this.locked && visible(this.monster)) return this.monster;
+    const locked = this.lockedEnemy;
+    if (locked && visible(locked)) return locked;
     return [...this.streetEnemies.filter(m => distance(m, this.player) < 10.5 || m.action === 'windup' || m.action === 'charge'), ...(this.targetRevealed && this.combat ? [this.monster] : [])].filter(visible).sort((a, b) => distance(a, this.player) - distance(b, this.player))[0];
   }
   private guideGoal() {
@@ -739,7 +774,7 @@ export class Simulation {
   getInteraction(): Snapshot['interact'] {
     if (this.dead) return null;
     if (this.questPhase === 'harvest' && distance(this.player, this.monster) < 9) return { id: 'harvest', label: `制伏 · 收缴${this.monsterName}`, detail: '夺回赃物，领取街坊悬赏' };
-    const near = this.resources.filter(r => !r.collected && distance(r, this.player) < 3.3).sort((a, b) => distance(a, this.player) - distance(b, this.player))[0];
+    const near = this.resources.filter(r => !r.collected && (r.kind !== 'snack' || !r.id.startsWith('drop-') || this.potions < 9) && distance(r, this.player) < 3.3).sort((a, b) => distance(a, this.player) - distance(b, this.player))[0];
     if (near) {
       const eventNames = ['找回遗失证件', '护送晚归街坊', '清理占道杂物'];
       return {
@@ -771,7 +806,7 @@ export class Simulation {
     const resource = this.resources.find(r => r.id === target.id)!; resource.collected = true;
     if (resource.kind === 'clue') {
       this.tracked = Math.min(3, this.tracked + 1); this.awardPetXp(resource.id, 8);
-      this.notify(this.tracked === 3 ? '发现目标了' : '发现可疑痕迹', this.tracked === 3 ? '跟着金色光点走，目标就在附近。' : `线索收集 · ${this.tracked} / 3`, 'success');
+      this.notify(this.tracked === 3 ? '发现目标了' : '发现可疑痕迹', this.tracked === 3 ? '脱战后看地图红点，找到委托目标' : `线索收集 · ${this.tracked} / 3`, 'success');
       if (this.tracked === 3) this.questPhase = 'hunting';
     } else if (resource.kind === 'snack') {
       this.potions = Math.min(9, this.potions + 1); this.notify('奶茶到手', '+1 奶茶 · 战斗间隙回血用', 'success');
@@ -829,12 +864,28 @@ export class Simulation {
     if (skin === this.progress.skin) return true;
     this.progress.skin = skin; this.persist(); return true;
   }
+  get lockedEnemy() {
+    if (!this.locked) return undefined;
+    const enemy = this.streetLockId === null ? (this.targetRevealed ? this.monster : undefined) : this.streetEnemies.find(m => m.id === this.streetLockId);
+    return enemy && enemy.health > 0 && distance(enemy, this.player) <= 25 ? enemy : undefined;
+  }
   toggleLock() {
-    if (this.monster.health <= 0 || this.dead || this.paused || !this.targetRevealed) return;
-    this.locked = !this.locked; if (this.locked) this.notify('锁定目标', '盯住它周旋。再按 Q 解除锁定。');
+    if (this.dead || this.paused || this.rescueTime > 0) return;
+    if (this.locked) {
+      this.locked = false; this.streetLockId = null;
+      this.notify('已解除锁定', '', 'info');
+      return;
+    }
+    const enemy = [...this.streetEnemies, ...(this.targetRevealed ? [this.monster] : [])]
+      .filter(m => m.health > 0 && distance(m, this.player) <= 20 && hasLineOfSight(this.player, m, this.boxColliders))
+      .sort((a, b) => distance(a, this.player) - distance(b, this.player))[0];
+    if (!enemy) { this.notify('附近没有可锁定目标', '靠近敌人后再点锁定', 'info'); return; }
+    this.streetLockId = 'slot' in enemy ? (enemy as StreetEnemy).id : null;
+    this.locked = true;
+    this.notify('已锁定', `${enemyName(enemy.kind)} · 再点解除`, 'info');
   }
   newHunt() {
-    this.retryOrigin = undefined; this.recoveryProtection = 0;
+    this.retryOrigin = undefined; this.recoveryProtection = 0; this.travelFacing = undefined;
     this.hunt = this.progress.hunts; this.rescueAvailable = true; this.rescueTime = 0; this.death = null; this.petEffects = emptyPetEffects(); this.petGuide = []; this.petSupply = null; this.rewarded.clear();
     this.pendingStrike = false; this.player = { x: 0, z: 20, facing: Math.PI, health: this.maxHealth, stamina: 100, attackTime: 0, attackHeavy: false, attackWeapon: 'crowbar' as Weapon, attackDuration: 0, attackImpact: 0, dodgeTime: 0, dodgeDuration: DODGE.duration, dodgeSide: 1, invulnerable: 0, sprinting: false, moving: false, combo: 0, knockbackTime: 0, knockbackX: 0, knockbackZ: 0 };
     this.monster = { x: 8, z: -12, facing: -0.85, health: 0, maxHealth: 0, action: 'idle', timer: 4, enraged: false, chargeX: 0, chargeZ: 0, attackCount: 0, attackDone: false, kind: this.monster.kind };
@@ -847,9 +898,10 @@ export class Simulation {
     this.persist();
   }
   snapshot(): Snapshot {
-    const nearestStreet = this.streetEnemies.filter(m => m.health > 0 && distance(m, this.player) < 26).sort((a, b) => distance(a, this.player) - distance(b, this.player))[0];
+    const lock = this.lockedEnemy;
+    const nearestStreet = lock && lock !== this.monster ? lock : this.streetEnemies.filter(m => m.health > 0 && distance(m, this.player) < 26).sort((a, b) => distance(a, this.player) - distance(b, this.player))[0];
     const mainEncounter = this.targetRevealed && this.monster.health > 0 && distance(this.monster, this.player) < 30;
-    const encounter = nearestStreet && (!this.mainCombat || !mainEncounter) ? {
+    const encounter = nearestStreet && (nearestStreet === lock || lock !== this.monster && (!this.mainCombat || !mainEncounter)) ? {
       kind: nearestStreet.kind, name: `${enemyName(nearestStreet.kind)} · 游荡`, health: nearestStreet.health,
       maxHealth: nearestStreet.maxHealth, action: nearestStreet.action, enraged: false, elite: isRareEnemy(nearestStreet.kind), street: true,
     } : mainEncounter ? {
@@ -863,7 +915,7 @@ export class Simulation {
       monsterDistance: distance(this.player, this.monster), monsterName: this.monsterName, monsterTitle: this.monsterTitle, monsterEnraged: this.monster.enraged,
       weather: this.weather, weatherProgress: this.weatherTime / WEATHER_DURATION, time: this.time, tracked: this.tracked,
       questPhase: this.questPhase, player: { x: this.player.x, z: this.player.z }, monster: { x: this.monster.x, z: this.monster.z },
-      facing: this.player.facing, heading: 0, combat: this.combat, dead: this.dead, locked: this.locked, sprinting: this.player.sprinting,
+      facing: this.player.facing, travelFacing: this.travelFacing, heading: 0, lockedName: lock ? enemyName(lock.kind) : undefined, combat: this.combat, dead: this.dead, locked: this.locked, sprinting: this.player.sprinting,
       attacking: this.player.attackTime > 0, dodging: this.player.dodgeTime > 0, cooldown: this.attackCooldown, interact: this.getInteraction(), progress: clone({ ...this.progress, patrol: undefined }),
       resources: this.resources.map(r => ({ ...r })), notifications: [...this.notifications], combo: this.player.combo,
       questDistrict: this.questDistrict, questReward: this.questReward, monsterElite: this.elite, targetRevealed: this.targetRevealed,
