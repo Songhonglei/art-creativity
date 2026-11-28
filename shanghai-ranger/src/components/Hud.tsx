@@ -17,6 +17,7 @@ const formatTime = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')
 function QuickMap({ snapshot, paused }: { snapshot: Snapshot; paused: boolean }) {
   const [preview, setPreview] = useState<'visible' | 'fading' | null>(null);
   const timer = useRef<number | undefined>(undefined);
+  const secondaryPointer = useRef<number | null>(null);
   const previewId = useId();
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -34,11 +35,21 @@ function QuickMap({ snapshot, paused }: { snapshot: Snapshot; paused: boolean })
     <button type="button" className="quick-map-button" aria-label="地图快览" title="地图快览"
       aria-expanded={preview === 'visible'} aria-controls={preview ? previewId : undefined}
       onPointerDown={event => {
-        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        // Chromium may omit click for the second finger while the joystick is held.
+        if (event.pointerType !== 'touch' || event.isPrimary) return;
+        secondaryPointer.current = event.pointerId;
         event.preventDefault();
         toggleMap();
       }}
-      onClick={event => { if (event.detail === 0) toggleMap(); }}>
+      onClick={event => {
+        const native = event.nativeEvent;
+        if ('pointerId' in native && native.pointerId === secondaryPointer.current
+          && 'isPrimary' in native && native.isPrimary === false) {
+          secondaryPointer.current = null;
+          return;
+        }
+        toggleMap();
+      }}>
       <MapTrifold size={20} /><span>地图</span>
     </button>
     {preview && <div id={previewId} className={`quick-map-preview ${preview}`}><WorldMap snapshot={snapshot} /></div>}
