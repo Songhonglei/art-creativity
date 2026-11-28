@@ -134,12 +134,14 @@ export function cameraSafeFraction(from: Position3, to: Position3, boxes: BoxCol
 export function frameCamera(
   target: Position3, yaw: number, pitch: number, distance: number,
   boxes: BoxCollider[], circles: CircleCollider[], floor: (x: number, z: number) => number,
-  previousOffset?: Position3,
+  previousOffset?: Position3, lowerBody?: Position3,
 ) {
   const clip = (point: Position3) => {
     const fraction = cameraSafeFraction(target, point, boxes, circles, floor);
     const x = (point.x - target.x) * fraction, y = (point.y - target.y) * fraction, z = (point.z - target.z) * fraction;
-    return { position: { x: target.x + x, y: target.y + y, z: target.z + z }, distance: Math.hypot(x, y, z), obstructed: fraction < 1 };
+    const position = { x: target.x + x, y: target.y + y, z: target.z + z };
+    const lowerBodyVisible = !lowerBody || seesLowerBody(lowerBody, position, floor);
+    return { position, distance: Math.hypot(x, y, z), obstructed: fraction < 1, lowerBodyVisible };
   };
   const preferred = orbitPosition(target, yaw, pitch, distance);
   let best = clip(preferred);
@@ -154,16 +156,19 @@ export function frameCamera(
       else high = mid;
     }
     const raised = clip(orbitPosition(target, yaw, Math.min(raisedPitch, high + .04), distance));
-    if (!raised.obstructed) return raised;
+    if (!raised.obstructed && raised.lowerBodyVisible) return raised;
   }
   const usableDistance = Math.max(CAMERA.minFramingDistance, distance * CAMERA.minOrbitFraction);
-  if (best.distance >= usableDistance) return best;
+  if (best.distance >= usableDistance && best.lowerBodyVisible) return best;
+  const betterFraming = (candidate: typeof best) => candidate.lowerBodyVisible === best.lowerBodyVisible
+    ? candidate.distance > best.distance
+    : candidate.lowerBodyVisible && candidate.distance >= CAMERA.minFramingDistance;
 
   // Reuse the last usable angle near a corner instead of alternating between sides.
   if (previousOffset && Math.hypot(previousOffset.x, previousOffset.y, previousOffset.z) <= distance + .5) {
     const previous = clip({ x: target.x + previousOffset.x, y: target.y + previousOffset.y, z: target.z + previousOffset.z });
-    if (previous.distance >= usableDistance) return previous;
-    if (previous.distance > best.distance) best = previous;
+    if (previous.distance >= usableDistance && previous.lowerBodyVisible) return previous;
+    if (betterFraming(previous)) best = previous;
   }
 
   for (const [turn, elevation] of [
@@ -172,8 +177,13 @@ export function frameCamera(
     [Math.PI, raisedPitch], [Math.PI, pitch],
   ]) {
     const candidate = clip(orbitPosition(target, yaw + turn, elevation, distance));
-    if (candidate.distance >= usableDistance) return candidate;
-    if (candidate.distance > best.distance) best = candidate;
+    if (candidate.distance >= usableDistance && candidate.lowerBodyVisible) return candidate;
+    if (betterFraming(candidate)) best = candidate;
   }
   return best;
+}
+
+/** Bridge slopes can block the legs even when the camera has a clear view of the chest. */
+export function seesLowerBody(anchor: Position3, camera: Position3, floor: (x: number, z: number) => number) {
+  return cameraSafeFraction(anchor, camera, [], [], floor, .07) === 1;
 }

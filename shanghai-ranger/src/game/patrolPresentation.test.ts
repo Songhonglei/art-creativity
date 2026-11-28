@@ -1,10 +1,23 @@
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { BridgeOcclusion } from './bridgeOcclusion';
+import { frameCamera, orbitPosition, seesLowerBody } from './camera';
 import { placeEnemyLabels } from './enemyLabels';
 import { enemyAttackCue } from './enemyProfiles';
 
 describe('bridge camera occlusion', () => {
+  it('keeps the camera on a clear view when the raised bridge hides the legs', () => {
+    const floor = (_x: number, z: number) => z >= 1 && z <= 4 ? 1.4 : -.8;
+    const target = { x: 0, y: .75, z: 0 };
+    const ankle = { x: 0, y: -.56, z: 0 };
+    expect(seesLowerBody(ankle, orbitPosition(target, 0, .2, 8.2), floor)).toBe(false);
+
+    const restored = frameCamera(target, 0, .2, 8.2, [], [], floor, undefined, ankle);
+    expect(restored.distance).toBeGreaterThan(5);
+    expect(restored.lowerBodyVisible).toBe(true);
+    expect(seesLowerBody(ankle, restored.position, floor)).toBe(true);
+  });
+
   it('reveals the player through a foreground rail and restores it once clear', () => {
     const bridge = new Group();
     bridge.position.set(30, 0, -12);

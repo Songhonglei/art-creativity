@@ -8,7 +8,7 @@ import type { Materials } from './materials';
 import { createMonster, createHunter, createPet } from './creatures';
 import { World } from './world';
 import { resolveCircle, hasLineOfSight } from './collision';
-import { CAMERA, CameraGesture, frameCamera, cameraSafeFraction } from './camera';
+import { CAMERA, CameraGesture, frameCamera, cameraSafeFraction, seesLowerBody } from './camera';
 import { GameAudio } from './audio';
 import { routeFootprints } from './petNavigation';
 import { PetFollower } from './petFollower';
@@ -368,10 +368,12 @@ export class Engine {
     } : undefined;
     const y = groundHeight(p.x, p.z);
     this.target.set(p.x, y + 1.55, p.z);
+    const nearBridge = this.world.bridgeOcclusion.nearBridge(p.x, p.z);
+    const lowerBody = nearBridge ? { x: p.x, y: y + .24, z: p.z } : undefined;
     const sprintZoom = p.sprinting ? .45 : 0;
     this.sprintZoom = instant ? sprintZoom : THREE.MathUtils.lerp(this.sprintZoom, sprintZoom, 1 - Math.exp(-dt * 8));
     const frame = frameCamera(this.target, this.yaw, this.pitch, this.cameraDistance + this.sprintZoom,
-      boxColliders, colliders, groundHeight, previousOffset);
+      boxColliders, colliders, groundHeight, previousOffset, lowerBody);
     const { position } = frame;
     this.desiredCamera.set(position.x, position.y, position.z);
     const blend = instant || frame.obstructed ? 1 : 1 - Math.exp(-dt * 7);
@@ -382,7 +384,8 @@ export class Engine {
     const framedDistance = this.camera.position.distanceTo(this.target);
     const lostFraming = framedDistance < CAMERA.minFramingDistance && frame.distance >= CAMERA.minFramingDistance;
     const clippedDuringBlend = safe < 1 && framedDistance < frame.distance * CAMERA.minOrbitFraction;
-    if (lostFraming || clippedDuringBlend) {
+    const legsClippedDuringBlend = lowerBody && frame.lowerBodyVisible && !seesLowerBody(lowerBody, this.camera.position, groundHeight);
+    if (lostFraming || clippedDuringBlend || legsClippedDuringBlend) {
       this.camera.position.copy(this.desiredCamera);
     }
     this.hunter.root.visible = this.camera.position.distanceToSquared(this.target) >= 2 ** 2;

@@ -25,6 +25,11 @@ export class BridgeOcclusion {
     this.panels.push({ mesh, bounds, opaque, faded });
   }
 
+  nearBridge(x: number, z: number) {
+    return this.panels.some(({ bounds }) =>
+      x >= bounds.min.x - 3 && x <= bounds.max.x + 3 && z >= bounds.min.z - 4 && z <= bounds.max.z + 4);
+  }
+
   update(camera: THREE.Vector3, x: number, feet: number, z: number, dt: number) {
     this.sight.origin.copy(camera);
     for (const { mesh, bounds, opaque, faded } of this.panels) {
