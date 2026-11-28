@@ -22,14 +22,10 @@ function decode(raw: string): Envelope {
 export class SaveReadError extends Error {
   constructor(message: string, readonly originals: Record<string, string | null>) { super(message); }
 }
-/** v0.9.5 never writes these slots. Both copies contain a complete acknowledged
- * snapshot; selecting the newer valid one also tolerates a single late old write. */
-export async function openSaveRepository(storage: GameStorage) {
-  const [primary, backup] = await Promise.all([storage.get(SAVE_SLOTS.primary), storage.get(SAVE_SLOTS.backup)]);
-  const originals: Record<string, string | null> = { [SAVE_SLOTS.primary]: primary, [SAVE_SLOTS.backup]: backup };
-  const valid: { slot: string; data: Envelope }[] = [];
+function readCopies(originals: Record<string, string | null>) {
+  const valid: { slot: string; data: Envelope; raw: string }[] = [];
   for (const [slot, raw] of Object.entries(originals)) if (raw !== null) {
-    try { valid.push({ slot, data: decode(raw) }); } catch { /* Keep original bytes for recovery; never silently create a new game. */ }
+    try { valid.push({ slot, data: decode(raw), raw }); } catch { /* Preserve unreadable copies. */ }
   }
   // A format from a future application must not be overwritten by this version.
   const future = Object.values(originals).some(raw => {
@@ -37,31 +33,69 @@ export async function openSaveRepository(storage: GameStorage) {
     catch { return false; }
   });
   if (future) throw new SaveReadError('存档来自其他版本。原存档未覆盖，请使用对应版本，或粘贴有效存档恢复。', originals);
-  let progress: Progress, notice = '', migration: string | null = null;
-  if (valid.length) {
-    valid.sort((a, b) => b.data.savedAt - a.data.savedAt);
-    progress = valid[0].data.progress;
-    if (valid[0].slot === SAVE_SLOTS.backup && (valid.length < 2 || valid[0].data.savedAt > valid[1].data.savedAt)) notice = '已从最近有效备份恢复进度。';
-  } else if (primary !== null || backup !== null) {
+  if (!valid.length && Object.values(originals).some(raw => raw !== null)) {
     throw new SaveReadError('存档暂时无法读取，原始内容已保留。请留存原始内容，或粘贴有效存档恢复。', originals);
-  } else {
-    migration = await storage.get(SAVE_KEY); originals[SAVE_KEY] = migration;
-    try { progress = readProgress(migration); } catch (error) { throw new SaveReadError(error instanceof Error ? error.message : '旧存档无法读取。', originals); }
   }
-  let lastStamp = valid[0]?.data.savedAt ?? 0;
-  let protect = Object.entries(originals).some(([slot, raw]) => raw !== null && slot !== 'shanghai-night-watch-v1' && !valid.some(v => v.slot === slot));
-  const save = latestWriter<string>(async raw => {
-    if (protect) { await storage.set(SAVE_SLOTS.quarantine, JSON.stringify(originals)); protect = false; }
-    if (migration !== null) { await storage.set(SAVE_SLOTS.migration, migration); migration = null; }
+  return valid.sort((a, b) => b.data.savedAt - a.data.savedAt);
+}
+
+export async function openSaveRepository(storage: GameStorage) {
+  const [primary, backup] = await Promise.all([storage.get(SAVE_SLOTS.primary), storage.get(SAVE_SLOTS.backup)]);
+  const originals = { [SAVE_SLOTS.primary]: primary, [SAVE_SLOTS.backup]: backup };
+  const valid = readCopies(originals);
+  const current = valid[0];
+  let progress: Progress, notice = '', migration: string | null = null;
+  let lastStamp = current?.data.savedAt ?? 0;
+  let repairSlot: keyof typeof originals | null = null;
+  if (current) {
+    progress = current.data.progress;
+    const other = current.slot === SAVE_SLOTS.primary ? SAVE_SLOTS.backup : SAVE_SLOTS.primary;
+    if (originals[other] !== current.raw) {
+      repairSlot = other;
+      if (other === SAVE_SLOTS.primary) notice = '已从最近有效备份恢复进度。';
+    }
+  } else {
+    const nativeLegacy = await storage.get(SAVE_KEY);
+    const browserCopy = nativeLegacy === null ? readCopies({
+      [SAVE_SLOTS.primary]: storage.readLegacy?.(SAVE_SLOTS.primary) ?? null,
+      [SAVE_SLOTS.backup]: storage.readLegacy?.(SAVE_SLOTS.backup) ?? null,
+    })[0] : undefined;
+    migration = nativeLegacy ?? browserCopy?.raw ?? storage.readLegacy?.(SAVE_KEY) ?? null;
+    lastStamp = browserCopy?.data.savedAt ?? 0;
+    try { progress = browserCopy?.data.progress ?? readProgress(migration); }
+    catch (error) { throw new SaveReadError(error instanceof Error ? error.message : '旧存档无法读取。', { ...originals, [SAVE_KEY]: migration }); }
+  }
+  let protect = repairSlot !== null && originals[repairSlot] !== null && valid.length === 1;
+  const verify = async (key: string, raw: string) => {
+    if (await storage.get(key) !== raw) throw Error('本地存档读回校验失败，请重试保存。');
+  };
+  const write = latestWriter<string | null>(async raw => {
+    if (protect) {
+      await storage.set(SAVE_SLOTS.quarantine, JSON.stringify(originals));
+      protect = false;
+    }
+    if (repairSlot && current) {
+      await storage.set(repairSlot, current.raw);
+      await verify(repairSlot, current.raw);
+      repairSlot = null;
+    }
+    if (raw === null) return;
+    // The older primary is still readable if the app closes between the two writes.
     await storage.set(SAVE_SLOTS.backup, raw);
     await storage.set(SAVE_SLOTS.primary, raw);
+    if (migration !== null) {
+      await Promise.all([verify(SAVE_SLOTS.primary, raw), verify(SAVE_SLOTS.backup, raw)]);
+      await storage.set(SAVE_SLOTS.migration, migration);
+      migration = null;
+    }
   }, 12000);
+  const save = (value: Progress) => {
+    lastStamp = Math.max(Date.now(), lastStamp + 1);
+    return write(encodeSave(value, lastStamp));
+  };
   return {
-    progress, notice, needsMigration: migration !== null,
-    save(value: Progress) {
-      lastStamp = Math.max(Date.now(), lastStamp + 1);
-      return save(encodeSave(value, lastStamp));
-    },
+    progress, notice, save,
+    initialize: () => migration !== null ? save(progress) : repairSlot ? write(null) : undefined,
   };
 }
 

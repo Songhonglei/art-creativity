@@ -11,13 +11,21 @@
   max-height:calc(100vh - 56px);
   max-height:calc(100dvh - 56px);
   box-shadow:0 20px 70px rgba(0,0,0,.533);
-  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  overflow:hidden
+}
+.game-shell .modal-scroll{
+  min-height:0;
+  overflow:auto;
+  -webkit-overflow-scrolling:touch;
   scrollbar-width:thin;
   scrollbar-color:#8a907c #172832
 }
 .game-shell .modal-header{
-  position:sticky;
-  top:0;
+  position:relative;
+  flex:none;
   z-index:5;
   padding:20px 24px;
   background:#182b37;

@@ -77,6 +77,7 @@ export function Hud({ s, engine, open, paused, settings }: { s: Snapshot; engine
         <div className="hunter-name"><strong>夜鹰</strong><span>侠义等级 {String(s.progress.level).padStart(2, '0')}</span></div>
         <div className="vital-line"><Heart size={12} weight="fill" /><div className="vital health" role="progressbar" aria-label="气血" aria-valuenow={Math.round(s.health)} aria-valuemin={0} aria-valuemax={s.maxHealth}><i style={{ transform: `scaleX(${s.health / s.maxHealth})` }} /></div><span>{Math.ceil(s.health)}<small> / {s.maxHealth}</small></span></div>
         <div className="vital-line stamina-line"><Feather size={12} /><div className="vital stamina" role="progressbar" aria-label="体力" aria-valuenow={Math.round(s.stamina)} aria-valuemin={0} aria-valuemax={100}><i style={{ transform: `scaleX(${s.stamina / 100})` }} /></div></div>
+        <small className="save-indicator">{s.saveStatus === 'saved' ? '已保存' : s.saveStatus === 'saving' ? '正在保存' : s.saveStatus === 'failed' ? '保存失败' : '自动存档'}</small>
         <button className="companion-status" onClick={() => open('pets')} aria-label="查看宠物成长"><PawPrint size={11} weight="fill" /><span>{PET_NAMES[s.progress.pet]} · Lv.{s.progress.pets[s.progress.pet].level}</span><span className="companion-line" /><small>{s.rescueAvailable ? '救援可用' : '救援已用'}</small></button>
       </div>
     </section>

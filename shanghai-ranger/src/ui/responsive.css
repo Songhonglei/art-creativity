@@ -874,7 +874,7 @@
   outline:2px solid #79bcb2;
   outline-offset:2px
 }
-.game-shell .modal-panel,.game-shell .nightwatch-start{
+.game-shell .nightwatch-start{
   -webkit-overflow-scrolling:touch
 }
 .no-flex-gap .main-nav>button+button,.no-flex-gap .top-actions>button+button,.no-flex-gap .hero-view-controls>button+button,.no-flex-gap .panel-tabs>button+button,.no-flex-gap .quick-items>button+button{
@@ -898,7 +898,7 @@
 @media(pointer:coarse){.game-shell .hero-preview-wrap{position:static}}
 /* Near supplies, retain all four actions. */
 .game-shell .touch-actions>button,.game-shell .has-interact .touch-actions>button[aria-label="重击"]{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;gap:2px}
-.game-shell .modal-panel>.save-warning{position:sticky;top:110px;z-index:4;margin:12px 16px;transform:none;width:auto}
+.game-shell .modal-scroll>.save-warning{position:sticky;top:0;z-index:4;margin:12px 16px;transform:none;width:auto}
 .game-shell>.save-warning{top:110px}
 :root{--ui-safe-top:var(--safe-area-inset-top,0px);--ui-safe-bottom:var(--safe-area-inset-bottom,0px);--ui-safe-left:var(--safe-area-inset-left,0px);--ui-safe-right:var(--safe-area-inset-right,0px)}
 @supports(padding-top:env(safe-area-inset-top)){:root{--ui-safe-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--ui-safe-bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--ui-safe-left:var(--safe-area-inset-left,env(safe-area-inset-left,0px));--ui-safe-right:var(--safe-area-inset-right,env(safe-area-inset-right,0px))}}
@@ -912,7 +912,7 @@
 .game-shell .nightwatch-start{top:calc(122px + var(--ui-safe-top));bottom:calc(16px + var(--ui-safe-bottom));left:calc(12px + var(--ui-safe-left));right:calc(12px + var(--ui-safe-right))}
 .game-shell .modal-backdrop{padding-top:calc(12px + var(--ui-safe-top));padding-bottom:calc(12px + var(--ui-safe-bottom));padding-left:calc(12px + var(--ui-safe-left));padding-right:calc(12px + var(--ui-safe-right))}
 .game-shell .modal-panel{max-height:calc(100vh - 24px - var(--ui-safe-top) - var(--ui-safe-bottom));max-height:calc(100dvh - 24px - var(--ui-safe-top) - var(--ui-safe-bottom))}
-.game-shell .modal-panel>.save-warning{top:96px}.game-shell>.save-warning{top:calc(124px + var(--ui-safe-top))}
+.game-shell>.save-warning{top:calc(124px + var(--ui-safe-top))}
 }
 @media(max-height:560px) and (min-width:600px){.game-shell .topbar{height:calc(64px + var(--ui-safe-top))}.game-shell .hunter-status,.game-shell .camera-tools{top:calc(76px + var(--ui-safe-top))}.game-shell .equipment-hud{bottom:calc(175px + var(--ui-safe-bottom))}.game-shell .nightwatch-start{top:calc(74px + var(--ui-safe-top))}}
 /* Horizontal drag rotates; vertical drag scrolls the menu. */
@@ -926,4 +926,84 @@
 /* Small HUD labels use the same readable floor as menu captions. */
 .game-shell .brand-tagline,.game-shell .compass-strip>b,.game-shell .weather-meta span,.game-shell .quest-difficulty>span,.game-shell .camera-tools button>span,.game-shell .world-target .target-distance,.game-shell .enemy-bar-name{font-size:12px}
 .game-shell .weather-widget{height:auto}
+.game-shell .save-indicator{
+  display:block;
+  margin-top:4px;
+  min-height:16px;
+  color:var(--ui-muted);
+  font-size:11px;
+  line-height:16px;
+}
+.game-shell .touch-hint{display:none}
+@media(pointer:coarse), (max-width:800px){
+  .game-shell .touch-hint{display:inline}
+  .game-shell .keyboard-hint{display:none}
+}
+
+/* The host reports the system safe area and its controls in the same coordinates. */
+@media(min-width:801px) and (min-height:561px) and (pointer:fine){
+  .game-shell.in-minitool .topbar{
+    height:calc(90px + var(--ui-safe-top));
+    padding-top:calc(12px + var(--ui-safe-top));
+  }
+  .game-shell.in-minitool .hunter-status,
+  .game-shell.in-minitool .weather-widget{top:calc(105px + var(--ui-safe-top))}
+  .game-shell.in-minitool .quest-tracker{top:calc(292px + var(--ui-safe-top))}
+  .game-shell.in-minitool .nightwatch-start{top:calc(106px + var(--ui-safe-top))}
+  .game-shell.in-minitool .modal-backdrop{padding-top:calc(28px + var(--ui-safe-top))}
+  .game-shell.in-minitool .modal-panel{
+    max-height:calc(100vh - 56px - var(--ui-safe-top));
+    max-height:calc(100dvh - 56px - var(--ui-safe-top));
+  }
+}
+
+@media(max-width:600px) and (orientation:portrait), (max-height:380px) and (min-width:600px) and (orientation:landscape){
+  .game-shell .hunter-status{
+    width:166px;
+    max-width:48vw;
+    padding:6px;
+    gap:6px;
+  }
+  .game-shell .hunter-sigil{width:40px;min-width:40px;height:52px}
+  .game-shell .hunter-details{min-width:0}
+  .game-shell .hunter-name{gap:4px}
+  .game-shell .hunter-name strong{font-size:14px}
+  .game-shell .hunter-name>span{font-size:10px;white-space:nowrap}
+  .game-shell .vital-line{margin-top:3px;gap:4px}
+  .game-shell .vital-line>.vital{width:auto;min-width:0;flex:1}
+  .game-shell .vital-line>svg,.game-shell .vital-line>span{flex:none}
+  .game-shell .vital-line>span{font-size:10px;white-space:nowrap}
+  .game-shell .companion-status{display:none}
+  .game-shell .save-indicator{margin-top:2px}
+  .game-shell .quick-items{gap:6px}
+  .game-shell .quick-item{width:44px;min-width:44px;height:48px;min-height:48px;padding:3px}
+  .game-shell .quick-item svg{width:18px;height:18px}
+}
+
+@media(max-width:600px) and (orientation:portrait){
+  .game-shell .topbar{height:calc(100px + var(--ui-safe-top))}
+  .game-shell .nightwatch-start{top:calc(110px + var(--ui-safe-top))}
+  .game-shell .hunter-status{top:calc(108px + var(--ui-safe-top))}
+  .game-shell .quest-tracker{
+    top:calc(200px + var(--ui-safe-top));
+    width:auto;
+    max-width:calc(60vw - 12px);
+    padding:4px 8px;
+  }
+  .game-shell .quest-tracker>.eyebrow{display:none}
+  .game-shell .quest-tracker .quest-steps{margin:0;padding:0;border:0}
+  .game-shell .quest-steps>div.current{min-height:24px;gap:5px}
+  .game-shell .quest-steps .step-icon{width:18px;height:18px}
+  .game-shell .monster-status{top:calc(200px + var(--ui-safe-top))}
+  .game-shell .camera-tools{top:calc(108px + var(--ui-safe-top))}
+  .game-shell .equipment-hud{width:auto;bottom:calc(158px + var(--ui-safe-bottom))}
+}
+
+@media(max-height:560px) and (min-width:600px) and (orientation:landscape){
+  .game-shell .camera-tools{right:calc(194px + var(--ui-safe-right))}
+}
+@media(max-height:380px) and (min-width:600px) and (orientation:landscape){
+  .game-shell .equipment-hud{top:calc(71px + var(--ui-safe-top));bottom:auto;width:auto}
+  .game-shell .touch-joystick{width:96px;min-width:96px;height:96px;flex-basis:96px}
+}
 .game-shell .minimap-button .world-map>text{font-size:26px}

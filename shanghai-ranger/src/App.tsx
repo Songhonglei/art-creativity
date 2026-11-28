@@ -1,7 +1,7 @@
 import { HERO_MAX_LEVEL, heroUpgradeCost } from './game/heroProgress';
 import { HeroPortrait } from './components/HeroPortrait';
 import { Check } from '@phosphor-icons/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowRight, BookOpen, Compass, GearSix, MapTrifold, PawPrint, Question, SpeakerHigh, SpeakerSlash, Wrench } from '@phosphor-icons/react';
 import { Engine } from './game/engine';
 import type { Shortcut } from './game/engine';
@@ -16,14 +16,18 @@ import type { GameStorage, MiniToolHost } from './game/storage';
 import { version as APP_VERSION } from '../package.json';
 import { RecoveryEffects, useDeathFeedback } from './components/RecoveryEffects';
 import { RECOVERY, availableRecoveryUpgrade } from './game/recovery';
+import { useContainerTop } from './ui/useContainerTop';
 
 export type ModalName = 'map' | 'guide' | 'forge' | 'settings' | 'help' | 'pets' | 'wardrobe';
-const DEFAULT_SETTINGS: Settings = { autoQuality: true, sound: true, volume: .45, soundscape: 'neon', quality: 'balanced', sensitivity: 1, reducedMotion: false, enemyHealthBars: true };
+const DEFAULT_SETTINGS: Settings = { autoQuality: true, sound: false, volume: .45, soundscape: 'neon', quality: 'balanced', sensitivity: 1, reducedMotion: false, enemyHealthBars: true };
+const SETTINGS_KEY = 'nightwatch-settings';
 function loadSettings(raw: string | null): Settings {
-  try { const s = JSON.parse(raw || 'null'); if (!s) return DEFAULT_SETTINGS; return { autoQuality: s.autoQuality !== false, sound: typeof s.sound === 'boolean' ? s.sound : true, volume: typeof s.volume === 'number' ? Math.max(0, Math.min(1, s.volume)) : .45, soundscape: s.soundscape === 'jazz' || s.soundscape === 'river' || s.soundscape === 'radio' ? s.soundscape : 'neon', quality: s.quality === 'high' || s.quality === 'low' ? s.quality : 'balanced', sensitivity: typeof s.sensitivity === 'number' ? Math.max(.3, Math.min(2, s.sensitivity)) : 1, reducedMotion: s.reducedMotion === true, enemyHealthBars: s.enemyHealthBars !== false }; } catch { return DEFAULT_SETTINGS; }
+  try { const s = JSON.parse(raw || 'null'); if (!s) return DEFAULT_SETTINGS; return { autoQuality: s.autoQuality !== false, sound: typeof s.sound === 'boolean' ? s.sound : DEFAULT_SETTINGS.sound, volume: typeof s.volume === 'number' ? Math.max(0, Math.min(1, s.volume)) : .45, soundscape: s.soundscape === 'jazz' || s.soundscape === 'river' || s.soundscape === 'radio' ? s.soundscape : 'neon', quality: s.quality === 'high' || s.quality === 'low' ? s.quality : 'balanced', sensitivity: typeof s.sensitivity === 'number' ? Math.max(.3, Math.min(2, s.sensitivity)) : 1, reducedMotion: s.reducedMotion === true, enemyHealthBars: s.enemyHealthBars !== false }; } catch { return DEFAULT_SETTINGS; }
 }
 
 export default function App() {
+  const host = (window as Window & { xhs?: MiniToolHost }).xhs;
+  const containerTop = useContainerTop(host);
   const sceneRef = useRef<HTMLDivElement>(null), engineRef = useRef<Engine | null>(null), modalRef = useRef<ModalName | null>(null);
   const [snapshot, setSnapshot] = useState<Snapshot>(() => new Simulation().snapshot());
   const [modal, setModal] = useState<ModalName | null>(null), [ready, setReady] = useState(false), [error, setError] = useState('');
@@ -53,7 +57,7 @@ export default function App() {
   const persistSettings = useCallback(async (value: Settings) => {
     if (!storageRef.current) return;
     const revision = ++settingsRevision.current;
-    try { await storageRef.current.set('nightwatch-settings', JSON.stringify(value)); if (revision === settingsRevision.current) setSettingsSaved(true); }
+    try { await storageRef.current.set(SETTINGS_KEY, JSON.stringify(value)); if (revision === settingsRevision.current) setSettingsSaved(true); }
     catch { if (revision === settingsRevision.current) setSettingsSaved(false); }
   }, []);
   useEffect(() => {
@@ -62,27 +66,28 @@ export default function App() {
     void (async () => {
       try {
         let browser: Storage | undefined; try { browser = window.localStorage; } catch { /* Native storage can still work. */ }
-        const storage = await createGameStorage((window as Window & { xhs?: MiniToolHost }).xhs, browser);
+        const storage = await createGameStorage(host, browser);
         storageRef.current = storage;
-        const [repository, savedSettings] = await Promise.all([openSaveRepository(storage), storage.get('nightwatch-settings')]);
+        const [repository, savedSettings] = await Promise.all([openSaveRepository(storage), storage.get(SETTINGS_KEY)]);
         if (cancelled || !sceneRef.current) return;
         storageRef.current = storage;
-        const loaded = loadSettings(savedSettings); settingsRef.current = loaded; setSettings(loaded);
+        const loaded = loadSettings(savedSettings ?? storage.readLegacy?.(SETTINGS_KEY) ?? null);
         const progress = repository.progress;
-        let migrationFailed = false;
-        if (repository.needsMigration) { try { await repository.save(progress); } catch { migrationFailed = true; } }
+        let initializationFailed = false;
+        try { await repository.initialize(); } catch { initializationFailed = true; }
         if (cancelled || !sceneRef.current) return;
+        settingsRef.current = loaded; setSettings(loaded);
         setGender(progress.gender ?? 'male');
         if (progress.patrol?.dead || progress.patrol?.phase === 'complete' || (progress.patrol?.rescueTime ?? 0) > 0) setWelcome(false);
         engine = new Engine(sceneRef.current, loaded, { snapshot: setSnapshot, ready: () => setReady(true), error: setError, shortcut, progress: setLoading }, { progress, save: p => repository.save(p), label: storage.label });
         engineRef.current = engine;
-        if (migrationFailed) { engine.simulation.saveStatus = 'failed'; engine.publish(); }
+        if (initializationFailed) { engine.simulation.saveStatus = 'failed'; engine.publish(); }
         if (repository.notice) { engine.simulation.notify('存档已恢复', repository.notice, 'success'); engine.publish(); }
         if (import.meta.env.DEV) (window as unknown as { __nightwatch: Engine | undefined }).__nightwatch = engine;
       } catch (e) { if (!cancelled) { if (e instanceof SaveReadError) setSaveRecovery(e); setError(e instanceof Error && e.message.includes('WebGL') ? '3D 画面暂不可用。请使用支持 WebGL 2 的浏览器，重新加载后再试。' : e instanceof Error ? e.message : '暂时无法读取本地存档，请重新加载后重试。'); } }
     })();
     return () => { cancelled = true; engine?.dispose(); engineRef.current = null; storageRef.current = null; if (import.meta.env.DEV) delete (window as unknown as { __nightwatch?: Engine }).__nightwatch; };
-  }, [shortcut]);
+  }, [host, shortcut]);
   const result = snapshot.dead || (snapshot.questPhase === 'complete' && !dismissedResult);
   useEffect(() => () => { recoveryTimers.current.forEach(window.clearTimeout); }, []);
   useEffect(() => { if (snapshot.questPhase === 'tracking') setDismissedResult(false); }, [snapshot.questPhase]);
@@ -113,7 +118,8 @@ export default function App() {
   const upgradeCost = heroUpgradeCost(snapshot.progress.level);
   const upgradeReady = (snapshot.progress.level < HERO_MAX_LEVEL && snapshot.progress.parts >= upgradeCost.parts && snapshot.progress.cash >= upgradeCost.cash) || availableRecoveryUpgrade(snapshot.progress) === 'weapon';
   const currentTarget = ROSTER[snapshot.hunt % ROSTER.length];
-  return <main className={`game-shell ${ready ? 'is-ready' : ''} ${welcome ? 'is-welcome' : ''} ${error ? 'has-error' : ''} ${settings.reducedMotion ? 'reduced-motion' : ''} ${compactHud ? 'hud-compact' : ''} ${snapshot.dead ? 'is-fallen' : ''} ${reviving ? 'is-reviving' : ''}`}>
+  return <main className={`game-shell ${host ? 'in-minitool' : ''} ${ready ? 'is-ready' : ''} ${welcome ? 'is-welcome' : ''} ${error ? 'has-error' : ''} ${settings.reducedMotion ? 'reduced-motion' : ''} ${compactHud ? 'hud-compact' : ''} ${snapshot.dead ? 'is-fallen' : ''} ${reviving ? 'is-reviving' : ''}`}
+    style={containerTop === null ? undefined : { '--ui-safe-top': `${containerTop}px` } as CSSProperties}>
     <div className="scene-container" ref={sceneRef} />
     <div className="cinematic-shade" />
     <header className="topbar" inert={snapshot.dead || reviving || Boolean(error)}>

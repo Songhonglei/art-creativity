@@ -29,7 +29,29 @@ describe('独立存档槽与异常恢复', () => {
   });
   it('选择时间较新的完整副本，容忍单个旧请求晚到', async () => {
     const m = memory(); m.values.set(SAVE_SLOTS.primary, slot(5, 1)); m.values.set(SAVE_SLOTS.backup, slot(10, 2));
-    expect((await openSaveRepository(m.storage)).progress.level).toBe(10);
+    const repo = await openSaveRepository(m.storage);
+    expect(repo.progress.level).toBe(10);
+    await repo.initialize();
+    expect(m.writes).toEqual([SAVE_SLOTS.primary]);
+    expect(m.values.get(SAVE_SLOTS.primary)).toBe(m.values.get(SAVE_SLOTS.backup));
+    expect((await openSaveRepository(m.storage)).notice).toBe('');
+  });
+  it('迁移只在原生槽为空时读浏览器，并先读回两份再记入迁移原文', async () => {
+    const m = memory(), raw = slot(7);
+    m.storage.readLegacy = vi.fn(key => key === SAVE_SLOTS.backup ? raw : null);
+    const repo = await openSaveRepository(m.storage);
+    expect(repo.progress.level).toBe(7);
+    const nativeGet = m.storage.get.bind(m.storage);
+    m.storage.get = async key => key === SAVE_SLOTS.primary ? null : nativeGet(key);
+    await expect(repo.initialize()).rejects.toThrow('读回校验失败');
+    expect(m.values.has(SAVE_SLOTS.migration)).toBe(false);
+    m.storage.get = nativeGet;
+    await repo.initialize();
+    expect(m.values.get(SAVE_SLOTS.migration)).toBe(raw);
+    expect(m.values.get(SAVE_SLOTS.primary)).toBe(m.values.get(SAVE_SLOTS.backup));
+    vi.mocked(m.storage.readLegacy).mockClear();
+    expect((await openSaveRepository(m.storage)).progress.level).toBe(7);
+    expect(m.storage.readLegacy).not.toHaveBeenCalled();
   });
   it('双槽均异常时禁止覆盖，来自未来格式的存档不降级读取', async () => {
     const m = memory(); m.values.set(SAVE_SLOTS.primary, '{bad'); m.values.set(SAVE_SLOTS.backup, '[]');
