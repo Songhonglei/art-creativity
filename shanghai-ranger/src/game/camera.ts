@@ -1,7 +1,7 @@
 import type { BoxCollider, CircleCollider } from './collision';
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-export const CAMERA = { distance: 8.2, minDistance: 4, maxDistance: 17, pitch: .2, minPitch: -.12, maxPitch: 1.12, radius: .28, minFramingDistance: 3.4 };
+export const CAMERA = { distance: 8.2, minDistance: 4, maxDistance: 17, pitch: .2, minPitch: -.12, maxPitch: 1.12, radius: .28, minFramingDistance: 3.4, minOrbitFraction: .72 };
 export interface Position3 { x: number; y: number; z: number }
 interface Contact { id: number; x: number; y: number; type: string; button: number }
 interface GestureContact extends Contact { startX: number; startY: number; moved: boolean; multi: boolean }
@@ -156,12 +156,13 @@ export function frameCamera(
     const raised = clip(orbitPosition(target, yaw, Math.min(raisedPitch, high + .04), distance));
     if (!raised.obstructed) return raised;
   }
-  if (best.distance >= CAMERA.minFramingDistance) return best;
+  const usableDistance = Math.max(CAMERA.minFramingDistance, distance * CAMERA.minOrbitFraction);
+  if (best.distance >= usableDistance) return best;
 
   // Reuse the last usable angle near a corner instead of alternating between sides.
   if (previousOffset && Math.hypot(previousOffset.x, previousOffset.y, previousOffset.z) <= distance + .5) {
     const previous = clip({ x: target.x + previousOffset.x, y: target.y + previousOffset.y, z: target.z + previousOffset.z });
-    if (previous.distance >= CAMERA.minFramingDistance) return previous;
+    if (previous.distance >= usableDistance) return previous;
     if (previous.distance > best.distance) best = previous;
   }
 
@@ -171,7 +172,7 @@ export function frameCamera(
     [Math.PI, raisedPitch], [Math.PI, pitch],
   ]) {
     const candidate = clip(orbitPosition(target, yaw + turn, elevation, distance));
-    if (candidate.distance >= CAMERA.minFramingDistance) return candidate;
+    if (candidate.distance >= usableDistance) return candidate;
     if (candidate.distance > best.distance) best = candidate;
   }
   return best;

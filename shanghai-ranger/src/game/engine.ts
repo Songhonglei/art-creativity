@@ -374,7 +374,10 @@ export class Engine {
     if (!this.settings.reducedMotion && !this.systemReducedMotion.matches && this.shake > 0) { this.camera.position.x += (Math.random() - .5) * this.shake; this.camera.position.y += (Math.random() - .5) * this.shake; }
     const safe = cameraSafeFraction(this.target, this.camera.position, boxColliders, colliders, groundHeight);
     this.camera.position.lerp(this.target, 1 - safe);
-    if (this.camera.position.distanceTo(this.target) < CAMERA.minFramingDistance && frame.distance >= CAMERA.minFramingDistance) {
+    const framedDistance = this.camera.position.distanceTo(this.target);
+    const lostFraming = framedDistance < CAMERA.minFramingDistance && frame.distance >= CAMERA.minFramingDistance;
+    const clippedDuringBlend = safe < 1 && framedDistance < frame.distance * CAMERA.minOrbitFraction;
+    if (lostFraming || clippedDuringBlend) {
       this.camera.position.copy(this.desiredCamera);
     }
     this.hunter.root.visible = this.camera.position.distanceToSquared(this.target) >= 2 ** 2;

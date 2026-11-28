@@ -118,6 +118,17 @@ describe('球面轨道与三维遮挡', () => {
     expect(next.position.y - target.y).toBeCloseTo(previousOffset.y);
     expect(frameCamera(target, 0, .2, 8.2, [], [], floor, previousOffset).position).toEqual(orbitPosition(target, 0, .2, 8.2));
   });
+  it('墙角大幅缩短首选轨道时沿用仍然安全的前一帧视角', () => {
+    const wall = { x: 0, z: 5, halfWidth: .8, halfDepth: .6, minY: 0, maxY: 5 };
+    const previousOffset = { x: 3.6, y: 2, z: 7 };
+    const preferred = orbitPosition(origin, 0, .2, 8.2);
+    const shortDistance = cameraSafeFraction(origin, preferred, [wall], [], floor) * 8.2;
+    expect(shortDistance).toBeGreaterThan(CAMERA.minFramingDistance);
+    expect(shortDistance).toBeLessThan(5);
+    const frame = frameCamera(origin, 0, .2, 8.2, [wall], [], floor, previousOffset);
+    expect(frame.position).toEqual({ x: origin.x + 3.6, y: origin.y + 2, z: origin.z + 7 });
+    expect(cameraSafeFraction(origin, frame.position, [wall], [], floor)).toBe(1);
+  });
   it('低矮柜台上方可通过，低角度则被同一个柜台挡住', () => {
     const counter = { x: 0, z: 3, halfWidth: 1.7, halfDepth: .7, minY: 0, maxY: 1.5 };
     expect(cameraSafeFraction(origin, { x: 0, y: 4, z: 8 }, [counter], [], floor)).toBe(1);
