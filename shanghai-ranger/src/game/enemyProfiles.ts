@@ -26,6 +26,23 @@ export const enemyName = (kind: MonsterKind) => ROSTER.find(enemy => enemy.kind 
 export const monsterBehavior = (kind: MonsterKind) => kind === 'cat' || kind === 'dog' ? 'skirmisher'
   : kind === 'ebike' || kind === 'racer' ? 'vehicle' : kind === 'hooligan' || kind === 'robber' || kind === 'drunk' ? 'bruiser' : 'elite';
 
+export function enemyAttackCue(kind: MonsterKind, windup: boolean) {
+  let move: string;
+  switch (kind) {
+    case 'cat': move = '扑击'; break;
+    case 'dog': move = '前扑'; break;
+    case 'ebike':
+    case 'racer': move = '冲撞'; break;
+    case 'hooligan': move = '挥棍'; break;
+    case 'robber':
+    case 'gangBoss': move = '挥斧'; break;
+    case 'official': move = '挥包'; break;
+    case 'drunk': move = '挥击'; break;
+    case 'smallZombie': move = '伸手抓击'; break;
+  }
+  return windup ? `准备${move} —— 注意闪避！` : `${move}中，拉开距离。`;
+}
+
 export function nextStreetKind(serial: number, slot: number, level: number, allowRare: boolean): MonsterKind {
   if (allowRare && level >= 4) {
     const roll = random(serial ^ Math.imul(slot + 1, 0x04da47cd));

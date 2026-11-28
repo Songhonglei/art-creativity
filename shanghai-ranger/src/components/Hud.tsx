@@ -6,6 +6,7 @@ import { MonsterGlyph } from './Emblem';
 import { WorldMap } from './WorldMap';
 import { PET_NAMES, WEAPONS } from '../game/simulation';
 import { districtName } from '../game/districts';
+import { enemyAttackCue } from '../game/enemyProfiles';
 import type { Settings, Snapshot } from '../game/types';
 import type { Engine } from '../game/engine';
 import type { ModalName } from '../App';
@@ -160,7 +161,7 @@ export function Hud({ s, engine, open, paused, settings }: { s: Snapshot; engine
     <QuestStatus s={s} engine={engine} open={open} />
     <div className="street-patrol-count"><span />附近游荡目标 {s.streetActive}/3<small>已制伏 {s.streetDefeated} · 自动补位</small></div>
 
-    {s.combat && enemy && <section className={`monster-status ${battleWarning ? 'battle-warning' : ''}`} aria-label="目标状态"><div><MonsterGlyph /><span><small>{enemy.enraged ? '暴怒 · 高危' : enemy.elite ? '精英夜 · 高额悬赏' : enemy.street ? '街区游荡 · 小额谢礼' : '城中祸害'}</small><strong>{enemy.name}</strong></span>{settings.enemyHealthBars && <b>{Math.ceil(enemy.health / enemy.maxHealth * 100)}<small>%</small></b>}</div>{settings.enemyHealthBars && <div className="monster-health"><i style={{ transform: `scaleX(${enemy.health / enemy.maxHealth})` }} /></div>}<p className={enemy.action === 'windup' ? 'danger' : ''}>{enemy.action === 'windup' ? '要冲撞了 —— 快侧身闪避！' : enemy.action === 'guard' ? '它正在格挡，用重击破防！' : enemy.action === 'recover' || enemy.action === 'stagger' ? '它露出破绽了，快出手！' : enemy.action === 'charge' ? '别站在它的冲刺线上。' : enemy.street ? '制伏后稍候会出现新目标' : s.locked ? '已锁定 · 贴身周旋' : '按 Q 锁定目标'}</p></section>}
+    {s.combat && enemy && <section className={`monster-status ${battleWarning ? 'battle-warning' : ''}`} aria-label="目标状态"><div><MonsterGlyph /><span><small>{enemy.enraged ? '暴怒 · 高危' : enemy.elite ? '精英夜 · 高额悬赏' : enemy.street ? '街区游荡 · 小额谢礼' : '城中祸害'}</small><strong>{enemy.name}</strong></span>{settings.enemyHealthBars && <b>{Math.ceil(enemy.health / enemy.maxHealth * 100)}<small>%</small></b>}</div>{settings.enemyHealthBars && <div className="monster-health"><i style={{ transform: `scaleX(${enemy.health / enemy.maxHealth})` }} /></div>}<p className={enemy.action === 'windup' ? 'danger' : ''}>{enemy.action === 'windup' ? enemyAttackCue(enemy.kind, true) : enemy.action === 'guard' ? '它正在格挡，用重击破防！' : enemy.action === 'recover' || enemy.action === 'stagger' ? '它露出破绽了，快出手！' : enemy.action === 'charge' ? enemyAttackCue(enemy.kind, false) : enemy.street ? '制伏后稍候会出现新目标' : s.locked ? '已锁定 · 贴身周旋' : '按 Q 锁定目标'}</p></section>}
 
     <div className="map-hud">
       <div className="map-heading"><Compass size={13} /><span>上海 · 动态夜巡</span><span className="map-region">{districtName(s.player.x, s.player.z)}</span></div>

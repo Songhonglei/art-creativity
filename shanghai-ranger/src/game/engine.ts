@@ -1,7 +1,8 @@
 import { disposeHero } from './heroModel';
 import * as THREE from 'three';
-import { Simulation, SAVE_KEY, readProgress, clamp } from './simulation';
+import { Simulation, SAVE_KEY, STREET_SLOTS, readProgress, clamp } from './simulation';
 import { enemyName, isRareEnemy } from './enemyProfiles';
+import { placeEnemyLabels } from './enemyLabels';
 import { groundHeight, makeMaterials, canvasTexture } from './materials';
 import type { Materials } from './materials';
 import { createMonster, createHunter, createPet } from './creatures';
@@ -129,7 +130,7 @@ export class Engine {
     this.dangerRing = new THREE.Mesh(new THREE.RingGeometry(3.7, 3.84, 80), new THREE.MeshBasicMaterial({ color: '#ff7a9c', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); this.dangerRing.rotation.x = -Math.PI / 2; this.scene.add(this.dangerRing);
     this.slash = new THREE.Mesh(new THREE.RingGeometry(1.6, 1.9, 40, 1, 0, Math.PI * 1.25), new THREE.MeshBasicMaterial({ color: '#bfe6ff', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); this.scene.add(this.slash);
     this.hitBurst = new THREE.Mesh(new THREE.RingGeometry(.18, .26, 20), new THREE.MeshBasicMaterial({ color: '#ffd796', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); this.scene.add(this.hitBurst);
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i <= STREET_SLOTS; i++) {
       const bar = document.createElement('div'); bar.className = 'enemy-healthbar';
       bar.innerHTML = '<span class="enemy-bar-name"></span><span class="enemy-bar-track"><i></i></span>';
       bar.setAttribute('role', 'progressbar'); setAttribute(bar, 'aria-valuemin', '0'); bar.style.display = 'none';
@@ -385,6 +386,7 @@ export class Engine {
       this.camera.position.copy(this.desiredCamera);
     }
     this.hunter.root.visible = this.camera.position.distanceToSquared(this.target) >= 2 ** 2;
+    this.world.bridgeOcclusion.update(this.camera.position, p.x, y, p.z, dt);
     this.shake = Math.max(0, this.shake - dt * .5);
     this.camera.lookAt(this.target);
   }
@@ -396,18 +398,24 @@ export class Engine {
     setStyle(this.targetMarker, 'transform', `translate(${(this.projected.x * .5 + .5) * width}px,${(-this.projected.y * .5 + .5) * height}px) translate(-50%,-100%)`);
     this.targetMarker.classList.toggle('is-locked', sim.locked);
     setText(this.targetMarker.children[1], `${Math.round(Math.hypot(sim.player.x - sim.monster.x, sim.player.z - sim.monster.z))} 米`);
-    const enemies = [...sim.streetEnemies, sim.monster];
+    const labels: { bar: HTMLDivElement; x: number; y: number }[] = [];
     this.enemyBars.forEach((bar, i) => {
-      const enemy = enemies[i], main = i === 3, distance = Math.hypot(enemy.x - sim.player.x, enemy.z - sim.player.z);
+      const main = i === 0, enemy = main ? sim.monster : sim.streetEnemies[i - 1];
+      const distance = Math.hypot(enemy.x - sim.player.x, enemy.z - sim.player.z);
       const labelHeight = enemy.kind === 'cat' || enemy.kind === 'dog' ? 1.7 : 2.35;
       this.projected.set(enemy.x, groundHeight(enemy.x, enemy.z) + labelHeight, enemy.z).project(this.camera);
       const visible = this.settings.enemyHealthBars && !sim.dead && enemy.health > 0 && (!main || sim.targetRevealed) && distance < 30 && this.projected.z > -1 && this.projected.z < 1 && Math.abs(this.projected.x) < .9 && Math.abs(this.projected.y) < .7 && hasLineOfSight(sim.player, enemy, sim.boxColliders);
-      setStyle(bar, 'display', visible ? 'flex' : 'none'); if (!visible) return;
-      setStyle(bar, 'transform', `translate(${(this.projected.x * .5 + .5) * width}px,${(-this.projected.y * .5 + .5) * height}px) translate(-50%,-100%)`);
+      if (!visible) { setStyle(bar, 'display', 'none'); return; }
+      labels.push({ bar, x: (this.projected.x * .5 + .5) * width, y: (-this.projected.y * .5 + .5) * height });
       bar.classList.toggle('rare-enemy', isRareEnemy(enemy.kind));
       setText(bar.children[0], main ? sim.monsterName : enemyName(enemy.kind));
       setStyle(bar.children[1].children[0] as HTMLElement, 'transform', `scaleX(${enemy.health / enemy.maxHealth})`);
       setAttribute(bar, 'aria-label', `${bar.children[0].textContent}气血`); setAttribute(bar, 'aria-valuemax', String(enemy.maxHealth)); setAttribute(bar, 'aria-valuenow', String(Math.ceil(enemy.health)));
+    });
+    placeEnemyLabels(labels, width, height).forEach((position, i) => {
+      const { bar } = labels[i];
+      setStyle(bar, 'display', position ? 'flex' : 'none');
+      if (position) setStyle(bar, 'transform', `translate(${position.x}px,${position.y}px) translate(-50%,-100%)`);
     });
     this.damage = this.damage.filter(d => {
       if (!sim.paused) d.life -= dt;

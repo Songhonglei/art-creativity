@@ -10,6 +10,7 @@ import { DistrictStreamer } from './streaming';
 import { makeRiverMaterial, makeRiverStrip, RIVER_CORE_EXTENT } from './river';
 import { SceneryBatches } from './scenery';
 import { createCityLife } from './cityLife';
+import { BridgeOcclusion } from './bridgeOcclusion';
 import type { Settings } from './types';
 
 const vertexSky = `varying vec3 vWorld; void main(){vec4 w=modelMatrix*vec4(position,1.0);vWorld=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
@@ -52,6 +53,7 @@ function barkTexture() {
 
 export class World {
   readonly ready: Promise<void>;
+  readonly bridgeOcclusion = new BridgeOcclusion();
   root = new THREE.Group();
   private scenery!: SceneryBatches;
   private architectureLods: { full: THREE.Group; far: THREE.Group; bounds: THREE.Box3; instances: { mesh: THREE.InstancedMesh; index: number; matrix: THREE.Matrix4 }[] }[] = [];
@@ -149,9 +151,9 @@ export class World {
     this.createResources(simulation, materials);
     this.campFire = this.createCamp(materials, simulation);
     this.createWildlife();
-    this.cityLife = createCityLife(this.root, simulation);
+    this.cityLife = createCityLife(this.root, simulation, this.bridgeOcclusion);
     this.streaming = new DistrictStreamer(this.root, simulation, this.water.material);
-    this.scenery = new SceneryBatches(this.root, [...this.resourceModels.values(), ...this.birds, ...this.animals, ...this.cityLife.dynamicRoots, this.ground, ...this.architectureLods.reduce<THREE.Object3D[]>((list, lod) => list.concat(lod.full, lod.far), [])]);
+    this.scenery = new SceneryBatches(this.root, [...this.resourceModels.values(), ...this.birds, ...this.animals, ...this.cityLife.dynamicRoots, ...this.bridgeOcclusion.meshes, this.ground, ...this.architectureLods.reduce<THREE.Object3D[]>((list, lod) => list.concat(lod.full, lod.far), [])]);
     this.streaming.update(simulation.player);
     await yieldStage(92);
     })();
@@ -192,7 +194,7 @@ export class World {
     this.streaming.setQuality(quality, software);
     this.reducedMotion = settings.reducedMotion;
   }
-  dispose() { this.disposed = true; this.streaming?.dispose(); this.terrainCache.forEach(g => g.dispose()); this.waterCache.forEach(g => g.dispose()); }
+  dispose() { this.disposed = true; this.streaming?.dispose(); this.bridgeOcclusion.dispose(); this.terrainCache.forEach(g => g.dispose()); this.waterCache.forEach(g => g.dispose()); }
 
   private createStreetDetails() {
     const paintGeos: THREE.BufferGeometry[] = [];
@@ -321,12 +323,13 @@ export class World {
     // 外白渡桥 Waibaidu Bridge — steel truss arches over the river.
     const bridge = new THREE.Group(); bridge.position.set(riverX(30), 0, 30); this.root.add(bridge);
     const deck = new THREE.Mesh(new THREE.BoxGeometry(15, .7, 3.4), steel); deck.position.y = 1.1; bridge.add(deck);
+    this.bridgeOcclusion.add(deck);
     for (const side of [-1.6, 1.6]) {
       const arch = new THREE.Mesh(new THREE.TorusGeometry(5.4, .22, 6, 22, Math.PI), steel);
       arch.position.set(0, 1.1, side); arch.rotation.y = Math.PI / 2; bridge.add(arch);
       for (let i = -3; i <= 3; i++) { const post = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, 2.6, 5), steel); post.position.set(i * 1.5, 2.2, side); bridge.add(post); }
     }
-    batchRigidParts(bridge);
+    batchRigidParts(bridge, [deck]);
     // 石库门 Shikumen lane near the night market.
     const shikumenMat = new THREE.MeshStandardMaterial({ color: '#4a4f60', roughness: .95 });
     const roofMat = new THREE.MeshStandardMaterial({ color: '#23262f', roughness: .9 });

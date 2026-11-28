@@ -850,10 +850,10 @@ export class Simulation {
     const nearestStreet = this.streetEnemies.filter(m => m.health > 0 && distance(m, this.player) < 26).sort((a, b) => distance(a, this.player) - distance(b, this.player))[0];
     const mainEncounter = this.targetRevealed && this.monster.health > 0 && distance(this.monster, this.player) < 30;
     const encounter = nearestStreet && (!this.mainCombat || !mainEncounter) ? {
-      name: `${enemyName(nearestStreet.kind)} · 游荡`, health: nearestStreet.health,
+      kind: nearestStreet.kind, name: `${enemyName(nearestStreet.kind)} · 游荡`, health: nearestStreet.health,
       maxHealth: nearestStreet.maxHealth, action: nearestStreet.action, enraged: false, elite: isRareEnemy(nearestStreet.kind), street: true,
     } : mainEncounter ? {
-      name: this.monsterName, health: this.monster.health, maxHealth: this.monster.maxHealth,
+      kind: this.monster.kind, name: this.monsterName, health: this.monster.health, maxHealth: this.monster.maxHealth,
       action: this.monster.action, enraged: this.monster.enraged, elite: this.elite, street: false,
     } : null;
     return {

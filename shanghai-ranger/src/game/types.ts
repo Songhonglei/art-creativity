@@ -44,7 +44,7 @@ export interface StreetThreat extends Point {
   action: MonsterAction; facing: number; distance: number;
 }
 export interface Encounter {
-  name: string; health: number; maxHealth: number; action: MonsterAction;
+  kind: MonsterKind; name: string; health: number; maxHealth: number; action: MonsterAction;
   enraged: boolean; elite: boolean; street: boolean;
 }
 export interface Settings {
