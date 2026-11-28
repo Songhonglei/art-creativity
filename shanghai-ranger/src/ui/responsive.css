@@ -1051,7 +1051,7 @@
 .game-shell .minimap-button .world-map>text{font-size:26px}
 
 .game-shell .touch-header{display:none}
-.game-shell .quick-map-button,.game-shell .quick-map-preview{display:none}
+.game-shell .quick-map-button,.game-shell .quick-map-preview,.game-shell .shortcuts-toggle{display:none}
 .game-shell .action-dock>.touch-actions{display:none}
 .game-shell .action-dock{
   position:absolute;
@@ -1181,10 +1181,8 @@
     touch-action:none;
   }
   .game-shell .touch-joystick small{display:none}
-  .game-shell .quick-map-button{
+  .game-shell .quick-map-button,.game-shell .shortcuts-toggle{
     position:absolute;
-    left:calc(16px + var(--ui-safe-left) + (var(--touch-joystick-size) - 44px) / 2);
-    bottom:calc(26px + var(--ui-safe-bottom) + var(--touch-joystick-size));
     display:flex;
     flex-direction:column;
     align-items:center;
@@ -1200,8 +1198,12 @@
     line-height:1;
     touch-action:manipulation;
   }
-  .game-shell .quick-map-button>span{margin-top:2px}
-  .game-shell .quick-map-button[aria-expanded=true]{border-color:var(--gold)}
+  .game-shell .quick-map-button{
+    right:calc(136px + var(--ui-safe-right));
+    bottom:calc(20px + var(--ui-safe-bottom));
+  }
+  .game-shell .quick-map-button>span,.game-shell .shortcuts-toggle>span{margin-top:2px}
+  .game-shell .quick-map-button[aria-expanded=true],.game-shell .shortcuts-toggle[aria-expanded=true]{border-color:var(--gold)}
   .game-shell .quick-map-preview{
     position:absolute;
     display:block;
@@ -1216,8 +1218,6 @@
   .game-shell .quick-map-preview.fading{opacity:0}
 
   .game-shell .action-dock{
-    --heavy-right:36px;
-    --heavy-bottom:90px;
     top:auto;
     left:auto;
     right:calc(14px + var(--ui-safe-right));
@@ -1225,12 +1225,18 @@
     display:grid;
     justify-items:end;
   }
+  .game-shell .shortcuts-toggle{
+    right:118px;
+    bottom:68px;
+    z-index:1;
+  }
   .game-shell .touch-utilities{
     grid-area:1 / 1;
     position:relative;
-    width:calc(var(--heavy-right) + 126px);
-    height:calc(var(--heavy-bottom) + 94px);
+    width:192px;
+    height:192px;
   }
+  .game-shell .hud[data-shortcuts-open=false] .touch-utilities{visibility:hidden}
   .game-shell .touch-utilities .equipment-hud{
     position:static;
     width:auto;
@@ -1239,8 +1245,8 @@
   .game-shell .touch-utilities .camera-tools{
     position:absolute;
     top:auto;
-    right:calc(var(--heavy-right) + 82px);
-    bottom:calc(var(--heavy-bottom) - 22px);
+    right:148px;
+    bottom:120px;
     left:auto;
   }
   .game-shell .touch-utilities .quick-items{position:static}
@@ -1256,9 +1262,9 @@
   }
   .game-shell .touch-utilities .quick-item{position:absolute}
   .game-shell .touch-utilities .camera-tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
-  .game-shell .touch-utilities .quick-pet{right:calc(var(--heavy-right) + 70px);bottom:calc(var(--heavy-bottom) + 25px)}
-  .game-shell .touch-utilities .quick-lock{right:calc(var(--heavy-right) + 24px);bottom:calc(var(--heavy-bottom) + 37px)}
-  .game-shell .touch-utilities .quick-heal{right:calc(var(--heavy-right) - 22px);bottom:calc(var(--heavy-bottom) + 42px)}
+  .game-shell .touch-utilities .quick-pet{right:100px;bottom:136px}
+  .game-shell .touch-utilities .quick-lock{right:52px;bottom:144px}
+  .game-shell .touch-utilities .quick-heal{right:4px;bottom:148px}
   .game-shell .touch-utilities button svg{width:18px;height:18px}
   .game-shell .touch-utilities .quick-label,.game-shell .touch-utilities .camera-tools button>span{font-size:10px!important}
   .game-shell .touch-utilities .item-count{
@@ -1293,17 +1299,7 @@
   }
   .game-shell .touch-actions button:not(.primary-action)>svg{width:24px;height:24px}
   .game-shell .touch-actions button>span{font-size:11px}
-  .game-shell .touch-actions button[aria-label=闪避]{
-    position:relative;
-    right:24px;
-    bottom:9px;
-  }
-  .game-shell .touch-actions button.primary-action{
-    position:relative;
-    right:29px;
-    width:60px;
-    height:60px;
-  }
+  .game-shell .touch-actions button.primary-action{width:60px;height:60px}
   .game-shell .touch-actions button[aria-label=重击]{justify-self:start}
   .game-shell .touch-actions .touch-interact{
     width:44px;
@@ -1322,7 +1318,7 @@
     top:auto;
     left:calc(12px + var(--ui-safe-left));
     right:auto;
-    bottom:calc(78px + var(--touch-joystick-size) + var(--ui-safe-bottom));
+    bottom:calc(128px + var(--ui-safe-bottom));
     width:130px;
     transform:none;
   }
@@ -1332,7 +1328,7 @@
     display:block;
     top:auto;
     left:calc(12px + var(--ui-safe-left));
-    bottom:calc(78px + var(--touch-joystick-size) + var(--ui-safe-bottom));
+    bottom:calc(128px + var(--ui-safe-bottom));
     width:auto;
     max-width:140px;
     transform:none;
@@ -1346,6 +1342,11 @@
 
 @media(max-width:360px),(max-height:380px) and (orientation:landscape){
   .game-shell{--touch-joystick-size:88px}
+}
+@media(max-width:380px) and (orientation:portrait){
+  .game-shell .hud .notifications,.game-shell .hud .monster-status.battle-warning{
+    bottom:calc(205px + var(--ui-safe-bottom));
+  }
 }
 @media(orientation:landscape){
   .game-shell .touch-vitals .vital-line>.vital{flex-basis:40%}
