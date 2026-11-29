@@ -1,7 +1,7 @@
 import type { BoxCollider, CircleCollider } from './collision';
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-export const CAMERA = { distance: 8.2, minDistance: 4, maxDistance: 17, pitch: .2, minPitch: -.12, maxPitch: 1.12, radius: .28 };
+export const CAMERA = { distance: 8.2, minDistance: 4, maxDistance: 17, pitch: .2, minPitch: -.12, maxPitch: 1.12, radius: .28, minFramingDistance: 3.4, minOrbitFraction: .72 };
 export interface Position3 { x: number; y: number; z: number }
 interface Contact { id: number; x: number; y: number; type: string; button: number }
 interface GestureContact extends Contact { startX: number; startY: number; moved: boolean; multi: boolean }
@@ -128,4 +128,62 @@ export function cameraSafeFraction(from: Position3, to: Position3, boxes: BoxCol
     if (t >= fraction) break;
   }
   return Math.max(0, fraction - (fraction < 1 && length > 0 ? .02 / length : 0));
+}
+
+/** Keep the player framed when the preferred orbit runs into a wall. */
+export function frameCamera(
+  target: Position3, yaw: number, pitch: number, distance: number,
+  boxes: BoxCollider[], circles: CircleCollider[], floor: (x: number, z: number) => number,
+  previousOffset?: Position3, lowerBody?: Position3,
+) {
+  const clip = (point: Position3) => {
+    const fraction = cameraSafeFraction(target, point, boxes, circles, floor);
+    const x = (point.x - target.x) * fraction, y = (point.y - target.y) * fraction, z = (point.z - target.z) * fraction;
+    const position = { x: target.x + x, y: target.y + y, z: target.z + z };
+    const lowerBodyVisible = !lowerBody || seesLowerBody(lowerBody, position, floor);
+    return { position, distance: Math.hypot(x, y, z), obstructed: fraction < 1, lowerBodyVisible };
+  };
+  const preferred = orbitPosition(target, yaw, pitch, distance);
+  let best = clip(preferred);
+  const raisedPitch = Math.min(CAMERA.maxPitch, Math.max(.65, pitch + .35));
+  // On a riverbank or bridge slope, find the smallest rise that clears the terrain.
+  // Keep the orbit radius when the higher path also clears city obstacles.
+  if (best.obstructed && raisedPitch > pitch && cameraSafeFraction(target, preferred, [], [], floor) < 1) {
+    let low = pitch, high = raisedPitch;
+    for (let step = 0; step < 5; step++) {
+      const mid = (low + high) / 2;
+      if (cameraSafeFraction(target, orbitPosition(target, yaw, mid, distance), [], [], floor) < 1) low = mid;
+      else high = mid;
+    }
+    const raised = clip(orbitPosition(target, yaw, Math.min(raisedPitch, high + .04), distance));
+    if (!raised.obstructed && raised.lowerBodyVisible) return raised;
+  }
+  const usableDistance = Math.max(CAMERA.minFramingDistance, distance * CAMERA.minOrbitFraction);
+  if (best.distance >= usableDistance && best.lowerBodyVisible) return best;
+  const betterFraming = (candidate: typeof best) => candidate.lowerBodyVisible === best.lowerBodyVisible
+    ? candidate.distance > best.distance
+    : candidate.lowerBodyVisible && candidate.distance >= CAMERA.minFramingDistance;
+
+  // Reuse the last usable angle near a corner instead of alternating between sides.
+  if (previousOffset && Math.hypot(previousOffset.x, previousOffset.y, previousOffset.z) <= distance + .5) {
+    const previous = clip({ x: target.x + previousOffset.x, y: target.y + previousOffset.y, z: target.z + previousOffset.z });
+    if (previous.distance >= usableDistance && previous.lowerBodyVisible) return previous;
+    if (betterFraming(previous)) best = previous;
+  }
+
+  for (const [turn, elevation] of [
+    [0, raisedPitch], [.7, raisedPitch], [-.7, raisedPitch],
+    [1.4, raisedPitch], [-1.4, raisedPitch], [0, 1.48],
+    [Math.PI, raisedPitch], [Math.PI, pitch],
+  ]) {
+    const candidate = clip(orbitPosition(target, yaw + turn, elevation, distance));
+    if (candidate.distance >= usableDistance && candidate.lowerBodyVisible) return candidate;
+    if (betterFraming(candidate)) best = candidate;
+  }
+  return best;
+}
+
+/** Bridge slopes can block the legs even when the camera has a clear view of the chest. */
+export function seesLowerBody(anchor: Position3, camera: Position3, floor: (x: number, z: number) => number) {
+  return cameraSafeFraction(anchor, camera, [], [], floor, .07) === 1;
 }

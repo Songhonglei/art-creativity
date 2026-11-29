@@ -345,8 +345,8 @@ button,.touch-joystick{-webkit-tap-highlight-color:transparent}
   .equipment-hud{bottom:146px}
 }
 
-.enemy-healthbar{position:absolute;left:0;top:0;z-index:1;display:flex;flex-direction:column;align-items:center;width:80px;pointer-events:none;will-change:transform}
-.enemy-bar-name{max-width:110px;font-size:10px;white-space:nowrap;color:#ffeac4;text-shadow:0 1px 4px #000;line-height:1.6}
+.enemy-healthbar{position:absolute;left:0;top:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;width:100px;height:26px;pointer-events:none;will-change:transform}
+.enemy-bar-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:10px;white-space:nowrap;color:#ffeac4;text-shadow:0 1px 4px #000;line-height:18px}
 .enemy-bar-track{display:block;width:76px;height:6px;background:rgba(20,12,18,.85);border:1px solid rgba(255,225,180,.55);overflow:hidden;box-shadow:0 1px 3px #07101e}
 .enemy-bar-track>i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#ad514c,#f4b178);transform-origin:left;transition:transform .12s}
 .damage-number.heavy-hit{color:#ffe0a0;font-size:30px;font-weight:700;text-shadow:0 1px 3px #5b270c,0 0 12px #df862f}
@@ -374,7 +374,7 @@ button,.touch-joystick{-webkit-tap-highlight-color:transparent}
 .pet-busy { padding:8px 12px; margin-bottom:16px; background:#433622; color:#f5dba1 }
 .pet-workbench { display:grid; grid-template-columns:minmax(0,1fr); gap:20px }
 .pet-appearance,.pet-growth { min-width:0 }
-.pet-model-preview { width:100%; height:220px; position:relative; background:#15222e; touch-action:none; cursor:grab }
+.pet-model-preview { width:100%; height:220px; position:relative; background:#15222e; touch-action:pan-y; cursor:grab }
 .pet-model-preview:active { cursor:grabbing }
 .pet-model-preview canvas { display:block; max-width:100%; height:100%; width:100% }
 .preview-error { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:16px; background:#15222e }
@@ -518,3 +518,17 @@ button,.touch-joystick{-webkit-tap-highlight-color:transparent}
 
 .pet-points-toolbar button { min-width:44px }
 .pet-save-status { font-size:12px; color:#b6ccbf; text-align:right; min-height:20px; margin-bottom:4px }
+
+.map-objective-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: map-objective-pulse 5.2s ease-out infinite;
+}
+@keyframes map-objective-pulse {
+  0% { opacity: .88; transform: scale(.72); }
+  25%, 100% { opacity: 0; transform: scale(1.65); }
+}
+.reduced-motion .map-objective-pulse { animation: none; opacity: .5; }
+@media (prefers-reduced-motion: reduce) {
+  .map-objective-pulse { animation: none; opacity: .5; }
+}

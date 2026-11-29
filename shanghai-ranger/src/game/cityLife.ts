@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { box, ellipsoid, groundHeight, riverX, batchRigidParts, canvasTexture } from './materials';
+import type { BridgeOcclusion } from './bridgeOcclusion';
 import type { Simulation } from './simulation';
 import { rotatedBoxBounds } from './collision';
 import type { CityFeature, CityFeatureKind } from './types';
@@ -103,12 +104,12 @@ function park(root: THREE.Group, simulation: Simulation) {
   return pondMaterial;
 }
 
-function modernBridge(root: THREE.Group) {
+function modernBridge(root: THREE.Group, occlusion: BridgeOcclusion) {
   const z = -12, group = new THREE.Group(); group.position.set(riverX(z), 0, z); root.add(group);
   const steel = mat('#718292', .45, .6), concrete = mat('#626d78', .85), light = glow('#8edce4', 1.2);
-  box(group, concrete, [0, 1.12, 0], [20, .52, 4.4]);
+  const panels = [box(group, concrete, [0, 1.12, 0], [20, .52, 4.4])];
   for (const side of [-2.05, 2.05]) {
-    box(group, steel, [0, 1.75, side], [20, .12, .12]);
+    panels.push(box(group, steel, [0, 1.75, side], [20, .12, .12]));
     for (let i = -9; i <= 9; i += 2) box(group, light, [i, 1.86, side], [.18, .12, .18]);
   }
   for (const tx of [-4.2, 4.2]) {
@@ -120,10 +121,11 @@ function modernBridge(root: THREE.Group) {
       cable.position.copy(start).lerp(end, .5); cable.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().sub(start).normalize()); group.add(cable);
     }
   }
-  batchRigidParts(group);
+  panels.forEach(panel => occlusion.add(panel));
+  batchRigidParts(group, panels);
 }
 
-export function createCityLife(root: THREE.Group, simulation: Simulation) {
+export function createCityLife(root: THREE.Group, simulation: Simulation, bridgeOcclusion: BridgeOcclusion) {
   const features: CityFeature[] = [];
   const add = (kind: CityFeatureKind, label: string, x: number, z: number) => features.push({ kind, label, x, z });
   convenienceStore(root, simulation, -9, 24); add('store', '便利店', -9, 24);
@@ -133,10 +135,10 @@ export function createCityLife(root: THREE.Group, simulation: Simulation) {
   const youths = [drunkenYouth(root, simulation, -6, 16), drunkenYouth(root, simulation, -13, -8)];
   add('youth', '醉酒少年', -6, 16); add('youth', '醉酒少年', -13, -8);
   const pondMaterial = park(root, simulation); add('park', '梧桐口袋公园', -17, -36);
-  modernBridge(root); add('bridge', '江湾步行大桥', riverX(-12), -12);
+  modernBridge(root, bridgeOcclusion); add('bridge', '江湾步行大桥', riverX(-12), -12);
   add('river', '黄浦江水声', riverX(12), 12);
   return {
-    features,
+    features, dynamicRoots: youths,
     update(t: number) {
       pondMaterial.uniforms.uTime.value = t;
       youths.forEach((youth, i) => { youth.rotation.z = Math.sin(t * 1.25 + i * 2.1) * .055; youth.rotation.y = Math.sin(t * .37 + i) * .22; });

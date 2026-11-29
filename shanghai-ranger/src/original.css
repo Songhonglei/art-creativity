@@ -12,7 +12,7 @@ h1,h2,h3,h4,.brand,.brand-wordmark,.game-wordmark,.brand-type,.brand-name,.loadi
 .nightwatch-specimen small{font-size:9px;letter-spacing:.18em;color:#8d97b8}
 .nightwatch-seal{position:absolute;right:28px;top:30px;border:2px solid #e8c76a;border-radius:50%;padding:17px 10px;text-align:center;font-size:10px;color:#e8c76a;transform:rotate(14deg)}
 .nightwatch-notes{background:repeating-linear-gradient(#0d1326 0 30px,rgba(120,150,230,.14) 30px 31px)}
-.nightwatch-notes>span{font-size:10px;letter-spacing:.2em;color:#9fb0dd}
+.nightwatch-briefing>span{font-size:10px;letter-spacing:.2em;color:#9fb0dd}
 .nightwatch-notes h2{font-size:36px;line-height:1.12;margin:24px 0 23px;color:#e8edfb}
 .nightwatch-notes p,.nightwatch-notes li{font-size:13px;line-height:1.8;color:#aab8de}
 .nightwatch-notes ol{padding-left:18px;margin:24px 0}
@@ -48,7 +48,7 @@ h1,h2,h3,h4,button,.brand,.brand-wordmark,.hero-copy h2,.brand-type,.fc-wordmark
   .nightwatch-start{inset:58px 12px 10px;grid-template-columns:.72fr 1.28fr;overflow:hidden;transform:none}
   .nightwatch-page,.nightwatch-notes{height:100%;min-height:0;padding:12px 16px;overflow-y:auto;scrollbar-width:thin}
   .nightwatch-start h1{font-size:35px;margin:12px 0 8px}.nightwatch-deck{font-size:9px}.nightwatch-tab{font-size:8px}
-  .nightwatch-notes>span{font-size:8px}.nightwatch-notes h2{font-size:21px;margin:7px 0}.nightwatch-notes>p{font-size:9px;line-height:1.45;margin:5px 0}
+  .nightwatch-briefing>span{font-size:8px}.nightwatch-notes h2{font-size:21px;margin:7px 0}.nightwatch-briefing>p{font-size:9px;line-height:1.45;margin:5px 0}
   .target-card{font-size:8px;padding:6px 8px}.pet-select{margin:7px 0}.pet-select-label{font-size:8px}.pet-picker{display:flex;gap:5px;margin-top:5px}
   .pet-picker>button{flex:1;min-width:44px;min-height:52px;padding:5px;font-size:8px}.pet-picker>button small{display:none}.pet-face{width:23px;height:23px}
   .nightwatch-notes .primary-button{width:100%;min-height:44px;margin-top:7px;font-size:11px}.nightwatch-controls{display:none}

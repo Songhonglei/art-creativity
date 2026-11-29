@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Simulation, DEFAULT_PROGRESS, readProgress, ROSTER, WEATHER_DURATION, distance, huntSite, monsterBehavior } from './simulation';
-import { followPet, resolveCircle } from './collision';
+import { followPet, resolveCircle, PLAYER_RADIUS } from './collision';
 import { CHUNK_SIZE, LAYOUT_CACHE_LIMIT, chunkCoordinate, districtKind, districtLayout, districtLayoutCacheSize, districtName, nearbyChunkKeys } from './districts';
 import { riverX } from './materials';
 import { cameraSafeFraction } from './camera';
+import { commissionHealth, enemyDamage, isRareEnemy, nextStreetKind, streetHealth } from './enemyProfiles';
 
 const idle = { x: 0, z: 0, sprint: false };
 function advance(sim: Simulation, seconds: number) { for (let i = 0; i < Math.ceil(seconds * 60); i++) sim.tick(1 / 60, idle); }
@@ -18,10 +19,10 @@ function strike(sim: Simulation, heavy = false) {
 
 describe('本地存档', () => {
   it('损坏的存档安全回退，畸形进度被钳制', () => {
-    expect(readProgress('{bad')).toEqual(DEFAULT_PROGRESS);
+    expect(() => readProgress('{bad')).toThrow('原存档未覆盖');
     const p = readProgress(JSON.stringify({ version: 2, weapon: 'invalid', level: 90, hunts: -1, cash: 'many', parts: -20, pet: 'dragon' }));
     expect(p.weapon).toBe('crowbar');
-    expect(p.level).toBe(5);
+    expect(p.level).toBe(10);
     expect(p.hunts).toBe(0);
     expect(p.parts).toBe(0);
     expect(p.cash).toBe(350);
@@ -66,10 +67,44 @@ describe('游侠移动与动作', () => {
   it('斜向移动归一化，暂停时整个模拟冻结', () => {
     const sim = new Simulation(), start = { ...sim.player };
     sim.tick(.05, { x: 1, z: 1, sprint: false });
-    expect(distance(start, sim.player)).toBeCloseTo(4.5 * .05, 5);
+    expect(distance(start, sim.player)).toBeCloseTo(5.6 * .05, 5);
     const before = sim.snapshot(); sim.paused = true; sim.tick(.05, { x: 1, z: 0, sprint: true });
     expect(sim.snapshot()).toEqual(before);
     expect(sim.attack()).toBe(false); expect(sim.dodge()).toBe(false); expect(sim.interact()).toBe(false);
+  });
+  it('直线疾跑每秒移动 9.6 单位，体力耗尽后先走到恢复阈值', () => {
+    const sim = new Simulation(), start = sim.player.x;
+    const input = { x: 1, z: 0, sprint: true };
+    for (let i = 0; i < 60; i++) sim.tick(1 / 60, input);
+    expect(sim.player.x - start).toBeCloseTo(9.6, 5);
+
+    sim.player.stamina = 2;
+    const walkingStart = sim.player.x;
+    for (let i = 0; i < 40; i++) {
+      sim.tick(1 / 60, input);
+      expect(sim.player.sprinting).toBe(false);
+      expect(sim.player.moving).toBe(true);
+    }
+    expect(sim.player.x - walkingStart).toBeCloseTo(5.6 * 40 / 60, 5);
+    for (let i = 0; i < 18; i++) sim.tick(1 / 60, input);
+    expect(sim.player.sprinting).toBe(true);
+  });
+  it('顶墙疾跑停止步态和体力消耗，斜向沿墙仍能疾跑', () => {
+    const sim = new Simulation();
+    sim.player.z = 20 + PLAYER_RADIUS;
+    sim.player.stamina = 60;
+    sim.boxColliders = [{ x: 0, z: 19, halfWidth: 4, halfDepth: 1 }];
+    for (let i = 0; i < 30; i++) {
+      sim.tick(1 / 60, { x: 0, z: -1, sprint: true });
+      expect(sim.player.z).toBeCloseTo(20 + PLAYER_RADIUS, 5);
+      expect(sim.player.moving).toBe(false);
+      expect(sim.player.sprinting).toBe(false);
+    }
+    expect(sim.player.stamina).toBeGreaterThan(60);
+    sim.tick(1 / 60, { x: 1, z: -1, sprint: true });
+    expect(sim.player.x).toBeGreaterThan(.1);
+    expect(sim.player.z).toBeCloseTo(20 + PLAYER_RADIUS, 5);
+    expect(sim.player.sprinting).toBe(true);
   });
   it('闪避消耗体力，无敌帧内免伤', () => {
     const sim = new Simulation(); sim.setPet('corgi');
@@ -264,7 +299,7 @@ describe('城中祸害遭遇战', () => {
     expect(sim.levelUp()).toBe(false);
     sim.newHunt();
     expect(sim.progress.level).toBe(2);
-    expect(sim.monster.health).toBe(ROSTER[1].hp + 60);
+    expect(sim.monster.health).toBe(Math.round((ROSTER[1].hp + 60) * 1.045));
     expect(sim.monster.kind).toBe('dog');
     expect(sim.questPhase).toBe('tracking');
     expect(sim.player.health).toBe(sim.maxHealth);
@@ -296,16 +331,16 @@ describe('都市天象', () => {
     expect(haze.player.stamina).toBeGreaterThan(10);
     expect(haze.player.stamina).toBeLessThan(clear.player.stamina);
   });
-  it('简化升级：侠义等级封顶 5 级，攻防随等级成长', () => {
+  it('侠义等级封顶 10 级，战力在 5 级封顶', () => {
     const progress = JSON.parse(JSON.stringify(DEFAULT_PROGRESS)) as typeof DEFAULT_PROGRESS;
-    progress.parts = 100; progress.cash = 10000;
+    progress.parts = 100; progress.cash = 20000;
     const sim = new Simulation(progress);
     expect(sim.maxHealth).toBe(100); expect(sim.attackDamage).toBe(44);
     expect(sim.levelUp()).toBe(true);
     expect(sim.maxHealth).toBe(118); expect(sim.attackDamage).toBe(57);
     expect(sim.player.health).toBe(118);
     for (let i = 0; i < 10; i++) sim.levelUp();
-    expect(sim.progress.level).toBe(5);
+    expect(sim.progress.level).toBe(10);
     expect(sim.maxHealth).toBe(172);
     expect(sim.levelUp()).toBe(false);
   });
@@ -323,8 +358,8 @@ describe('都市天象', () => {
 
 
 describe('第二轮：跨城区委托与成长', () => {
-  it('调查完成前目标不会受伤或被锁定', () => {
-    const sim = new Simulation(); sim.player.x = sim.monster.x; sim.player.z = sim.monster.z + 2.4; sim.player.facing = Math.PI;
+  it('调查完成前主目标不会受伤或被锁定', () => {
+    const sim = new Simulation(); sim.streetEnemies = []; sim.player.x = sim.monster.x; sim.player.z = sim.monster.z + 2.4; sim.player.facing = Math.PI;
     sim.toggleLock(); expect(sim.locked).toBe(false);
     strike(sim); expect(sim.monster.health).toBe(sim.monster.maxHealth); advance(sim, .7);
     for (const clue of sim.resources.filter(r => r.kind === 'clue')) { sim.player.x = clue.x; sim.player.z = clue.z; expect(sim.interact()).toBe(true); }
@@ -428,6 +463,36 @@ describe('持续街区夜巡', () => {
     expect(sim.streetEnemies[0].health).toBeGreaterThan(0); expect(sim.progress.hunts).toBe(0);
   });
 
+  it('制伏首个游荡敌人会掉奶茶，重开后仍能拾取一次', () => {
+    const sim = new Simulation();
+    sim.player.x = 0; sim.player.z = 0; sim.player.facing = 0;
+    sim.streetEnemies.forEach((enemy, i) => Object.assign(enemy, { x: 0, z: 30 + i * 4, action: 'idle' }));
+    Object.assign(sim.streetEnemies[0], { x: 0, z: 1.5, health: 1, action: 'recover' });
+    sim.potions = 2; strike(sim);
+    const restored = new Simulation(readProgress(JSON.stringify(sim.progress)));
+    expect(restored.resources.some(r => r.id.startsWith('drop-snack-') && !r.collected)).toBe(true);
+    expect(restored.getInteraction()?.label).toBe('拿一杯热奶茶');
+    expect(restored.interact()).toBe(true);
+    expect(restored.potions).toBe(3);
+    expect(restored.interact()).toBe(false);
+  });
+
+  it('能锁定未调查阶段的街区目标，移动方向独立于朝向', () => {
+    const sim = new Simulation();
+    sim.player.x = 0; sim.player.z = 0;
+    sim.streetEnemies.forEach((enemy, i) => Object.assign(enemy, { x: 0, z: i ? 40 : 4, timer: 9 }));
+    const target = sim.streetEnemies[0];
+    sim.toggleLock();
+    expect(sim.lockedEnemy).toBe(target);
+    expect(sim.snapshot().lockedName).toBeTruthy();
+    sim.tick(.025, { x: 1, z: 0, sprint: false });
+    expect(sim.snapshot().travelFacing).toBeCloseTo(Math.PI / 2);
+    sim.persist();
+    expect(new Simulation(readProgress(JSON.stringify(sim.progress))).lockedEnemy?.kind).toBe(target.kind);
+    sim.toggleLock();
+    expect(sim.lockedEnemy).toBeUndefined();
+  });
+
   it('远离旧区域后游荡目标会在附近安全重定位，且数量始终封顶三个', () => {
     const sim = new Simulation(); sim.player.x = 0; sim.player.z = 20;
     sim.boxColliders.push({ x: -12, z: 20, halfWidth: 3, halfDepth: 3 });
@@ -441,5 +506,87 @@ describe('持续街区夜巡', () => {
       expect(sim.boxColliders.some(b => Math.abs(enemy.x - b.x) < b.halfWidth && Math.abs(enemy.z - b.z) < b.halfDepth)).toBe(false);
     });
     advance(sim, 30); expect(sim.streetEnemies).toHaveLength(3);
+  });
+});
+
+describe('巡逻交锋与恢复', () => {
+  it('角色肩宽碰撞半径在建筑转角连续冲刺和闪避中生效', () => {
+    const sim = new Simulation();
+    sim.streetEnemies = [];
+    const wall = { x: 1, z: 19, halfWidth: 1, halfDepth: 1 };
+    sim.boxColliders = [wall];
+    sim.player.x = -.7; sim.player.z = 22;
+    const check = () => {
+      const dx = Math.max(0, Math.abs(sim.player.x - wall.x) - wall.halfWidth);
+      const dz = Math.max(0, Math.abs(sim.player.z - wall.z) - wall.halfDepth);
+      expect(Math.hypot(dx, dz)).toBeGreaterThanOrEqual(PLAYER_RADIUS - 1e-6);
+    };
+    for (let i = 0; i < 45; i++) { sim.tick(1 / 60, { x: .85, z: -1, sprint: true }); check(); }
+    sim.player.facing = 0;
+    sim.dodge();
+    for (let i = 0; i < 30; i++) { sim.tick(1 / 60, idle); check(); }
+  });
+  it('受伤后脱战等待五秒再缓慢回血，十级恢复更快且最多回满', () => {
+    const results = [1, 10].map(level => {
+      const sim = new Simulation({ ...DEFAULT_PROGRESS, level });
+      sim.streetEnemies = [];
+      sim.player.x = -18; sim.player.z = 31;
+      sim.hurt(55);
+      const damaged = sim.player.health;
+      advance(sim, 4.8);
+      expect(sim.player.health).toBe(damaged);
+      advance(sim, 2.2);
+      const healed = sim.player.health - damaged;
+      expect(healed).toBeGreaterThan(0);
+      advance(sim, 70);
+      expect(sim.player.health).toBe(sim.maxHealth);
+      return healed;
+    });
+    expect(results[1]).toBeGreaterThan(results[0]);
+  });
+  it('高等级提高普通与稀有敌人的最大气血、实战伤害及逼近速度', () => {
+    expect(commissionHealth(0, 10)).toBeGreaterThan(commissionHealth(0, 1));
+    expect(streetHealth('cat', 10)).toBeGreaterThan(streetHealth('cat', 1));
+    expect(streetHealth('gangBoss', 10)).toBeGreaterThan(streetHealth('robber', 10));
+    expect(enemyDamage('gangBoss', 10, 0, true)).toBeGreaterThan(enemyDamage('robber', 10, 0, true));
+    const hit = (level: number) => {
+      const sim = new Simulation({ ...DEFAULT_PROGRESS, level });
+      sim.player.x = 0; sim.player.z = 0; sim.streetEnemies.splice(1);
+      const target = sim.streetEnemies[0];
+      Object.assign(target, { kind: 'dog', action: 'charge', timer: .4, x: 0, z: 1.1, chargeX: 0, chargeZ: -1 });
+      sim.tick(.02, idle);
+      return sim.maxHealth - sim.player.health;
+    };
+    expect(hit(10)).toBeGreaterThan(hit(1));
+  });
+  it('稀有街敌按等级概率出现，现存档保留类型、受伤和攻击命中状态', () => {
+    const sample = (level: number) => Array.from({ length: 1000 }, (_, i) => nextStreetKind(i, i % 3, level, true)).filter(isRareEnemy);
+    expect(sample(1)).toHaveLength(0);
+    expect(sample(2).length / 1000).toBeGreaterThan(.075);
+    expect(isRareEnemy(nextStreetKind(12, 2, 2, true, 7))).toBe(true);
+    expect(new Set(sample(10))).toEqual(new Set(['drunk', 'gangBoss', 'smallZombie']));
+    expect(sample(10).length / 1000).toBeGreaterThan(.10);
+    expect(sample(4).length).toBeLessThan(sample(10).length);
+    expect(isRareEnemy(nextStreetKind(12, 2, 10, false))).toBe(false);
+
+    const sim = new Simulation({ ...DEFAULT_PROGRESS, level: 10 });
+    const enemy = sim.streetEnemies[0], maxHealth = streetHealth('smallZombie', 10);
+    Object.assign(enemy, { kind: 'smallZombie', health: maxHealth - 20, maxHealth, action: 'charge', timer: .24, attackDone: true });
+    sim.persist();
+    const resumed = new Simulation(readProgress(JSON.stringify(sim.progress)));
+    expect(resumed.streetEnemies[0]).toMatchObject({ kind: 'smallZombie', health: maxHealth - 20, action: 'charge', attackDone: true });
+  });
+  it('受伤的猫狗能沿墙角绕行，并继续追近角色', () => {
+    for (const kind of ['cat', 'dog'] as const) {
+      const sim = new Simulation();
+      sim.streetEnemies.splice(1);
+      sim.player.x = 0; sim.player.z = 19;
+      sim.boxColliders = [{ x: 0, z: 22, halfWidth: 1, halfDepth: 1 }];
+      const enemy = sim.streetEnemies[0];
+      Object.assign(enemy, { x: 0, z: 24, kind, action: 'stalk', timer: 10, health: 35 });
+      advance(sim, 4.5);
+      expect(enemy.z).toBeLessThan(21);
+      expect(distance(enemy, sim.player)).toBeLessThan(2.6);
+    }
   });
 });

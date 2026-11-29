@@ -1,4 +1,4 @@
-import { moveCircle } from './collision';
+import { moveCircle, PLAYER_RADIUS } from './collision';
 import type { BoxCollider, CircleCollider } from './collision';
 import { DODGE } from './combat';
 import type { Point } from './types';
@@ -10,7 +10,7 @@ export function chooseDodge(position: Point, facing: number, circles: CircleColl
     let end = { ...position };
     for (let traveled = 0; traveled < DODGE.distance - 1e-6; traveled += .12) {
       const step = Math.min(.12, DODGE.distance - traveled), expected = { x: end.x + x * step, z: end.z + z * step };
-      const next = moveCircle(end, { x: x * step, z: z * step }, .34, circles, boxes);
+      const next = moveCircle(end, { x: x * step, z: z * step }, PLAYER_RADIUS, circles, boxes);
       if (Math.hypot(next.x - expected.x, next.z - expected.z) > .015) break;
       end = next;
     }
@@ -18,7 +18,7 @@ export function chooseDodge(position: Point, facing: number, circles: CircleColl
     return { x, z, side, clearance };
   });
   const best = Math.max(...routes.map(r => r.clearance));
-  const candidates = routes.filter(r => r.clearance >= .85 && r.clearance >= best * .7);
+  const candidates = routes.filter(r => r.clearance >= DODGE.minClearance && r.clearance >= best * .7);
   if (!candidates.length) return null;
   const total = candidates.reduce((n, r) => n + r.clearance ** 2, 0);
   let roll = Math.max(0, Math.min(.999999, random())) * total;

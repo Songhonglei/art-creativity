@@ -88,6 +88,27 @@ describe('站姿后撤闪避与空间选择', () => {
     const { sim } = fixture(); sim.boxColliders = [{ x: 0, z: -1.2, halfWidth: 5, halfDepth: .7 }];
     expect(sim.dodge()).toBe(false); expect(sim.player.stamina).toBe(100); expect(sim.player.invulnerable).toBe(0);
   });
+  it('后撤距离不足时保持原位，连续点按只提示一次', () => {
+    const { sim, events } = fixture();
+    sim.boxColliders = [{ x: 0, z: -1.9, halfWidth: 5, halfDepth: .75 }];
+    for (let i = 0; i < 3; i++) {
+      expect(sim.dodge()).toBe(false);
+      expect(sim.dodge()).toBe(false);
+      advance(sim, .32);
+    }
+    expect(sim.player).toMatchObject({ x: 0, z: 0, stamina: 100, dodgeTime: 0, invulnerable: 0 });
+    expect(events.filter(event => event.type === 'dodge')).toHaveLength(0);
+    expect(sim.notifications.filter(notice => notice.title === '没有闪避空间')).toHaveLength(1);
+  });
+  it('完成闪避后留出恢复间隔，体力足够时仍可再次闪避', () => {
+    const { sim } = fixture();
+    expect(sim.dodge()).toBe(true);
+    advance(sim, DODGE.duration + .04);
+    expect(sim.player.dodgeTime).toBe(0);
+    expect(sim.dodge()).toBe(false);
+    advance(sim, DODGE.recovery);
+    expect(sim.dodge()).toBe(true);
+  });
   it('后方空间不足时缩短后撤，运动方向与角色朝向一致', () => {
     const { sim } = fixture(); sim.boxColliders = [{ x: 0, z: -2.5, halfWidth: 5, halfDepth: .25 }];
     const rng = vi.spyOn(Math, 'random').mockReturnValue(0);

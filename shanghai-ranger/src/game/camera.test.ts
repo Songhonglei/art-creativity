@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAMERA, CameraGesture, cameraSafeFraction, orbitPosition } from './camera';
+import { CAMERA, CameraGesture, cameraSafeFraction, frameCamera, orbitPosition } from './camera';
 import { rotatedBoxBounds } from './collision';
 
 const touch = (id: number, x = 100, y = 100) => ({ id, x, y, type: 'touch', button: 0 });
@@ -105,6 +105,30 @@ describe('球面轨道与三维遮挡', () => {
     expect(cameraSafeFraction(origin, desired, [wall], [], floor) * 10).toBeLessThan(.75);
     expect(cameraSafeFraction(origin, { ...desired, z: -10 }, [wall], [], floor)).toBe(1);
   });
+  it('墙把首选轨道挤到角色身上时选用安全视角，离墙后恢复首选轨道', () => {
+    const wall = { x: 0, z: 2, halfWidth: 3, halfDepth: 1, minY: 0, maxY: 5 };
+    expect(cameraSafeFraction(origin, orbitPosition(origin, 0, .2, 8.2), [wall], [], floor) * 8.2).toBeLessThan(1);
+    const frame = frameCamera(origin, 0, .2, 8.2, [wall], [], floor);
+    expect(frame.distance).toBeGreaterThanOrEqual(CAMERA.minFramingDistance);
+    expect(cameraSafeFraction(origin, frame.position, [wall], [], floor)).toBe(1);
+    const target = { ...origin, x: .1 };
+    const previousOffset = { x: frame.position.x - origin.x, y: frame.position.y - origin.y, z: frame.position.z - origin.z };
+    const next = frameCamera(target, 0, .2, 8.2, [wall], [], floor, previousOffset);
+    expect(next.position.x - target.x).toBeCloseTo(previousOffset.x);
+    expect(next.position.y - target.y).toBeCloseTo(previousOffset.y);
+    expect(frameCamera(target, 0, .2, 8.2, [], [], floor, previousOffset).position).toEqual(orbitPosition(target, 0, .2, 8.2));
+  });
+  it('墙角大幅缩短首选轨道时沿用仍然安全的前一帧视角', () => {
+    const wall = { x: 0, z: 5, halfWidth: .8, halfDepth: .6, minY: 0, maxY: 5 };
+    const previousOffset = { x: 3.6, y: 2, z: 7 };
+    const preferred = orbitPosition(origin, 0, .2, 8.2);
+    const shortDistance = cameraSafeFraction(origin, preferred, [wall], [], floor) * 8.2;
+    expect(shortDistance).toBeGreaterThan(CAMERA.minFramingDistance);
+    expect(shortDistance).toBeLessThan(5);
+    const frame = frameCamera(origin, 0, .2, 8.2, [wall], [], floor, previousOffset);
+    expect(frame.position).toEqual({ x: origin.x + 3.6, y: origin.y + 2, z: origin.z + 7 });
+    expect(cameraSafeFraction(origin, frame.position, [wall], [], floor)).toBe(1);
+  });
   it('低矮柜台上方可通过，低角度则被同一个柜台挡住', () => {
     const counter = { x: 0, z: 3, halfWidth: 1.7, halfDepth: .7, minY: 0, maxY: 1.5 };
     expect(cameraSafeFraction(origin, { x: 0, y: 4, z: 8 }, [counter], [], floor)).toBe(1);
@@ -125,6 +149,17 @@ describe('球面轨道与三维遮挡', () => {
     const p = orbitPosition(origin, 0, CAMERA.minPitch, CAMERA.maxDistance);
     const f = cameraSafeFraction(origin, p, [], [], floor);
     expect(origin.y + (p.y - origin.y) * f).toBeGreaterThanOrEqual(CAMERA.radius);
+  });
+  it('河岸或桥面挡住低轨道时抬高原朝向并保留取景距离', () => {
+    const bank = (_x: number, z: number) => z >= 4 && z <= 6 ? 2.2 : 0;
+    const preferred = orbitPosition(origin, 0, .08, 8.2);
+    expect(cameraSafeFraction(origin, preferred, [], [], bank)).toBeLessThan(1);
+    const raised = frameCamera(origin, 0, .08, 8.2, [], [], bank);
+    expect(raised.distance).toBeCloseTo(8.2);
+    expect(raised.position.x).toBe(0);
+    expect(raised.position.y).toBeGreaterThan(preferred.y);
+    expect(raised.position.y).toBeLessThan(orbitPosition(origin, 0, .65, 8.2).y);
+    expect(cameraSafeFraction(origin, raised.position, [], [], bank)).toBe(1);
   });
   it('平滑插值后的对角位置也必须重新避障', () => {
     const wall = { x: 3, z: 3, halfWidth: 1, halfDepth: 1, minY: 0, maxY: 6 };

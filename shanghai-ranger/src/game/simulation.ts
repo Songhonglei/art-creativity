@@ -1,15 +1,19 @@
+import { combatLevel, HERO_MAX_LEVEL, heroUpgradeCost, heroUpgradeReward, skinUnlocked } from './heroProgress';
 import { attackSpec, DODGE } from './combat';
 import { chooseDodge } from './dodge';
 import { PETS, PET_NAMES, PET_IDS, PET_SKINS, newPets, readPets, petStats, gainPetXp, availablePoints } from './pets';
 import { emptyPetEffects, readCheckpoint } from './persistence';
 import { petRoute } from './petNavigation';
+import { findRecoveryPoint, RECOVERY } from './recovery';
 export { PETS, PET_NAMES } from './pets';
 export const CAMP = { x: -18, z: 31.2 };
-import type { GameEvent, InputState, MonsterAction, MonsterKind, Notification, Pet, PetAttribute, PetEffects, Point, Progress, Resource, Skin, Snapshot, Weather, Weapon } from './types';
-import { moveCircle, resolveCircle, hasLineOfSight } from './collision';
+import type { GameEvent, InputState, MonsterAction, MonsterKind, Notification, Pet, PetAttribute, PetEffects, Point, Progress, Resource, Gender, Skin, Snapshot, Weather, Weapon } from './types';
+import { moveCircle, resolveCircle, hasLineOfSight, petFollowRoute, PLAYER_RADIUS } from './collision';
 import type { BoxCollider, CircleCollider } from './collision';
 import { CHUNK_SIZE, districtKind, districtKindLabel, districtName } from './districts';
-import { riverX } from './materials';
+import { random, riverX } from './materials';
+import { ROSTER, chargeSeconds, commissionHealth, enemyDamage, enemyName, isMonsterKind, isRareEnemy, monsterBehavior, nextStreetKind, streetHealth, streetReward, windupSeconds } from './enemyProfiles';
+export { ROSTER, monsterBehavior } from './enemyProfiles';
 import type { UrbanKind } from './architecture';
 
 export const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
@@ -17,27 +21,18 @@ export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 export const angleDelta = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 export const WEATHER_DURATION = 100;
 export const SAVE_KEY = 'shanghai-night-watch-v1';
+const WALK_SPEED = 5.6;
+const SPRINT_SPEED = 9.6;
+const SPRINT_STAMINA_MIN = 2;
+const SPRINT_STAMINA_RESUME = 18;
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
-export const ROSTER: { kind: MonsterKind; name: string; title: string; hp: number }[] = [
-  { kind: 'cat', name: '野猫', title: '窜逃翻包的野猫', hp: 420 },
-  { kind: 'dog', name: '不栓绳的野狗', title: '不栓绳还乱扑的野狗', hp: 560 },
-  { kind: 'ebike', name: '无牌电驴', title: '逆行乱窜的无牌电驴', hp: 700 },
-  { kind: 'racer', name: '鬼火少年', title: '深夜炸街的鬼火少年', hp: 860 },
-  { kind: 'hooligan', name: '地痞流氓', title: '收保护费的地痞流氓', hp: 1020 },
-  { kind: 'robber', name: '强盗', title: '持刀抢劫的强盗', hp: 1200 },
-  { kind: 'official', name: '贪官', title: '连夜外逃的贪官', hp: 1460 },
-];
 export const WEAPONS: { id: Weapon; name: string; desc: string; unlockLevel: number }[] = [
   { id: 'crowbar', name: '碳纤维战术棍', desc: '沉稳重击 · 防滑握柄', unlockLevel: 1 },
   { id: 'baton', name: '钛合金伸缩棍', desc: '快速连击 · 三节伸缩', unlockLevel: 1 },
   { id: 'umbrella', name: '霓虹长柄战术伞', desc: '攻守均衡 · 侠义三级解锁', unlockLevel: 3 },
 ];
-export const SKINS: { id: Skin; name: string; desc: string; palette: string[] }[] = [
-  { id: 'nightwatch', name: '夜鹰巡衣', desc: '藏青长风衣 · 铜扣连帽', palette: ['#28475f', '#3f8d91', '#bd8d4e'] },
-  { id: 'magnolia', name: '白玉兰礼装', desc: '月白长外套 · 酒红玉兰金饰', palette: ['#d8d2bd', '#8f3648', '#d2ac59'] },
-  { id: 'neon', name: '霓虹行者', desc: '紫黑短披风 · 青色光导护目镜', palette: ['#29263e', '#3fe2dc', '#784dba'] },
-];
+export { SKINS } from './heroProgress';
 export const weaponUnlocked = (weapon: Weapon, level: number) => (WEAPONS.find(w => w.id === weapon)?.unlockLevel ?? 99) <= level;
 
 export interface HuntSite extends Point { kind: UrbanKind; name: string }
@@ -57,18 +52,17 @@ export function huntSite(hunt: number): HuntSite {
   }
   return { x: 8, z: -12, kind, name: districtKindLabel[kind] };
 }
-export const monsterBehavior = (kind: MonsterKind) => kind === 'cat' || kind === 'dog' ? 'skirmisher'
-  : kind === 'ebike' || kind === 'racer' ? 'vehicle' : kind === 'hooligan' || kind === 'robber' ? 'bruiser' : 'elite';
-
 export const DEFAULT_PROGRESS: Progress = {
-  version: 3, parts: 2, cash: 350, level: 1, weapon: 'crowbar', hunts: 0, pet: 'orangeCat', skin: 'nightwatch', pets: newPets(), weaponLevel: 0,
+  version: 3, parts: 2, cash: 350, level: 1, weapon: 'crowbar', hunts: 0, pet: 'orangeCat', skin: 'nightwatch', gender: 'male', pets: newPets(), weaponLevel: 0,
 };
 export function readProgress(raw: string | null): Progress {
+  if (raw === null) return clone(DEFAULT_PROGRESS);
   try {
-    const p = JSON.parse(raw || 'null');
-    if (!p || (p.version !== 3 && p.version !== 2 && p.version !== 1)) return clone(DEFAULT_PROGRESS);
+    const p = JSON.parse(raw);
+    if (!p || typeof p !== 'object' || Array.isArray(p)) throw Error('存档内容异常');
+    if (p.version !== 3 && p.version !== 2 && p.version !== 1) throw Error('存档版本不支持');
     const number = (n: unknown, fallback: number, max = 99999) => typeof n === 'number' && Number.isFinite(n) ? clamp(Math.floor(n), 0, max) : fallback;
-    const level = clamp(number(p.level, 1), 1, 5);
+    const level = clamp(number(p.level, 1), 1, HERO_MAX_LEVEL);
     const requestedWeapon = p.weapon === 'baton' || p.weapon === 'umbrella' ? p.weapon as Weapon : 'crowbar';
     const progress: Progress = {
       version: 3,
@@ -76,12 +70,13 @@ export function readProgress(raw: string | null): Progress {
       weapon: weaponUnlocked(requestedWeapon, level) ? requestedWeapon : 'crowbar',
       hunts: number(p.hunts, 0, 999),
       pet: p.pet === 'corgi' || p.pet === 'shiba' ? p.pet : 'orangeCat',
-      skin: p.skin === 'magnolia' || p.skin === 'neon' ? p.skin : 'nightwatch',
+      skin: skinUnlocked(p.skin, level) ? p.skin : 'nightwatch',
+      gender: p.gender === 'female' ? 'female' : 'male',
       pets: readPets(p.version === 3 ? p.pets : null, p.version === 3 ? 1 : [1, 4, 7][clamp(number(p.petLevel, 1), 1, 3) - 1]), weaponLevel: clamp(number(p.weaponLevel, 0), 0, 3),
     };
     if (p.version === 3) progress.patrol = readCheckpoint(p.patrol, progress);
     return progress;
-  } catch { return clone(DEFAULT_PROGRESS); }
+  } catch (error) { throw Error(`${error instanceof Error && error.message === '存档版本不支持' ? error.message : '存档内容异常'}。原存档未覆盖，请从备份或文件恢复。`); }
 }
 
 export interface StreetEnemy {
@@ -93,13 +88,17 @@ export interface StreetEnemy {
 export const STREET_SLOTS = 3;
 
 export class Simulation {
+  private sprintExhausted = false;
   player = { x: 0, z: 20, facing: Math.PI, health: 100, stamina: 100, attackTime: 0, attackHeavy: false, attackWeapon: 'crowbar' as Weapon, attackDuration: 0, attackImpact: 0, dodgeTime: 0, dodgeDuration: DODGE.duration, dodgeSide: 1, invulnerable: 0, sprinting: false, moving: false, combo: 0, knockbackTime: 0, knockbackX: 0, knockbackZ: 0 };
-  monster = { x: 8, z: -12, facing: -0.85, health: 640, maxHealth: 640, action: 'idle' as MonsterAction, timer: 4, enraged: false, chargeX: 0, chargeZ: 0, attackCount: 0, kind: 'cat' as MonsterKind };
+  monster = { x: 8, z: -12, facing: -0.85, health: 640, maxHealth: 640, action: 'idle' as MonsterAction, timer: 4, enraged: false, chargeX: 0, chargeZ: 0, attackCount: 0, attackDone: false, kind: 'cat' as MonsterKind };
   progress: Progress;
   resources: Resource[] = [];
   streetEnemies: StreetEnemy[] = [];
   streetDefeated = 0;
   private streetSerial = 0;
+  private rareMisses = 0;
+  private streetLockId: number | null = null;
+  private travelFacing: number | undefined;
   private streetEngaged = false;
   private mainCombat = false;
   colliders: CircleCollider[] = [];
@@ -108,7 +107,9 @@ export class Simulation {
   questPhase: Snapshot['questPhase'] = 'tracking'; dead = false; locked = false; paused = false; combat = false;
   saveStatus: Snapshot['saveStatus'] = 'idle';
   attackCooldown = 0; healingCooldown = 0; petCooldown = 0; notifications: Notification[] = [];
+  private dodgeCooldown = 0;
   rescueAvailable = true; rescueTime = 0; death: Snapshot['death'] = null;
+  retryOrigin: Point | undefined; recoveryProtection = 0;
   petEffects: PetEffects = emptyPetEffects();
   petGuide: Point[] = []; petSupply: Resource | null = null; petAnimation = 0;
   private guideRefresh = 0; private checkpointTimer = 0; private rewarded = new Set<string>();
@@ -118,11 +119,13 @@ export class Simulation {
   private noticeTimes = new Map<number, number>();
   private pendingStrike = false;
   private dodgeDirection = { x: 0, z: 1 };
-  private comboTimer = 0; private monsterHit = false; private idleHeal = 0;
+  private comboTimer = 0; private idleHeal = 0;
+  private detours = new WeakMap<Point, { until: number; waypoint?: Point }>();
   private event: (event: GameEvent) => void;
   private save: (progress: Progress) => void;
   private saveRevision = 0;
   pendingSave: Promise<void> = Promise.resolve();
+  colliderRevision = 0;
   private streamedColliders = new Map<string, { circles: Set<CircleCollider>; boxes: Set<BoxCollider> }>();
 
   constructor(progress?: Progress, event: (e: GameEvent) => void = () => { }, save: (p: Progress) => void | Promise<void> = () => { }) {
@@ -151,25 +154,38 @@ export class Simulation {
   persist() {
     this.progress.patrol = {
       hunt: this.hunt, phase: this.questPhase, tracked: this.tracked, time: this.time, weather: this.weather, weatherTime: this.weatherTime,
-      player: { x: this.player.x, z: this.player.z, facing: this.player.facing, health: this.player.health, stamina: this.player.stamina, invulnerable: this.player.invulnerable },
-      monster: { ...this.monster }, street: this.streetEnemies.map(m => ({ ...m })), streetSerial: this.streetSerial, streetDefeated: this.streetDefeated,
+      player: { x: this.player.x, z: this.player.z, facing: this.player.facing, health: this.player.health, stamina: this.player.stamina, invulnerable: this.player.invulnerable, travelFacing: this.travelFacing },
+      monster: { ...this.monster }, street: this.streetEnemies.map(m => ({ ...m })), streetSerial: this.streetSerial, streetDefeated: this.streetDefeated, rareMisses: this.rareMisses,
       resources: this.resources.map(r => ({ ...r })), potions: this.potions, petCooldown: this.petCooldown, healingCooldown: this.healingCooldown,
       rescueAvailable: this.rescueAvailable, rescueTime: this.rescueTime, dead: this.dead, death: this.death ? { ...this.death } : null,
       effects: { ...this.petEffects }, rewarded: [...this.rewarded],
+      combatState: { main: this.mainCombat, street: this.streetEngaged, locked: this.locked, streetLockId: this.locked ? this.streetLockId ?? undefined : undefined },
+      retryOrigin: this.retryOrigin ? { ...this.retryOrigin } : undefined, recoveryProtection: this.recoveryProtection,
     };
     this.save(this.progress);
   }
   private restoreCheckpoint() {
     const c = this.progress.patrol; if (!c) return;
     this.hunt = c.hunt; this.questPhase = c.phase; this.tracked = c.tracked; this.time = c.time; this.weather = c.weather; this.weatherTime = c.weatherTime;
+    this.travelFacing = c.player.travelFacing;
+    this.rareMisses = c.rareMisses ?? 0;
     Object.assign(this.player, c.player); Object.assign(this.monster, c.monster);
     this.resetResources();
     this.resources.forEach(r => { r.collected = c.resources.find(saved => saved.id === r.id)?.collected ?? false; });
+    this.resources.push(...c.resources.filter(r => /^drop-(snack|parts)-[0-3]$/.test(r.id) && r.id.startsWith(`drop-${r.kind}-`) && !r.collected));
     if (c.street.length === STREET_SLOTS) this.streetEnemies = c.street.map(m => ({ ...m }));
     this.streetSerial = Math.max(c.streetSerial, ...this.streetEnemies.map(m => m.id + 1)); this.streetDefeated = c.streetDefeated;
     this.potions = c.potions; this.petCooldown = c.petCooldown; this.healingCooldown = c.healingCooldown;
     this.rescueAvailable = c.rescueAvailable; this.rescueTime = c.rescueTime; this.dead = c.dead || (c.player.health <= 0 && !c.rescueTime); this.death = c.death;
     this.petEffects = { ...c.effects }; this.rewarded = new Set(c.rewarded);
+    this.mainCombat = c.combatState?.main === true && this.targetRevealed && this.monster.health > 0 && !this.dead;
+    this.streetEngaged = c.combatState?.street === true && !this.dead;
+    this.combat = this.mainCombat || this.streetEngaged;
+    this.streetLockId = c.combatState?.streetLockId ?? null;
+    this.locked = c.combatState?.locked === true && !this.dead;
+    if (!this.lockedEnemy) this.locked = false;
+    this.refreshEnemyHealth();
+    this.retryOrigin = c.retryOrigin; this.recoveryProtection = c.recoveryProtection ?? 0;
     if (this.petEffects.guideTime > 0) { const goal = this.guideGoal(); this.petGuide = goal ? petRoute(this.player, goal, this.colliders, this.boxColliders) : []; if (this.petGrowth.level >= 3) this.petSupply = this.resources.find(r => !r.collected && (r.kind === 'snack' || r.kind === 'parts') && distance(r, this.player) <= this.petStats.range && hasLineOfSight(this.player,r,this.boxColliders)) ?? null; }
   }
   returnToCamp() {
@@ -181,12 +197,37 @@ export class Simulation {
     if (this.monster.health > 0) { this.monster.action = 'idle'; this.monster.timer = 2; }
     return this.rest();
   }
-  get maxHealth() { return 100 + (this.progress.level - 1) * 18; }
+  get recoveryOrigin(): Point {
+    return this.retryOrigin ?? (this.questPhase === 'hunting' ? huntSite(this.hunt) : this.player);
+  }
+  retryEncounter() {
+    if (!this.dead) return false;
+    const origin = { ...this.recoveryOrigin };
+    if (this.monster.health > 0) {
+      this.setMonsterForHunt(this.hunt);
+      Object.assign(this.monster, { action: 'idle', timer: 2, enraged: false, chargeX: 0, chargeZ: 0, attackCount: 0, attackDone: false });
+    }
+    const threats = [...this.streetEnemies.filter(m => m.health > 0), ...(this.monster.health > 0 ? [this.monster] : [])];
+    const point = findRecoveryPoint(origin, threats, this.colliders, this.boxColliders, this.player.facing);
+    this.dead = false; this.death = null; this.retryOrigin = undefined;
+    this.combat = this.mainCombat = this.streetEngaged = this.locked = false;
+    Object.assign(this.player, point ?? CAMP, { health: this.maxHealth, stamina: 100, invulnerable: RECOVERY.protectionSeconds,
+      facing: point ? Math.atan2(origin.x - point.x, origin.z - point.z) : Math.PI,
+      attackTime: 0, dodgeTime: 0, knockbackTime: 0, knockbackX: 0, knockbackZ: 0, moving: false, sprinting: false, combo: 0 });
+    this.attackCooldown = this.healingCooldown = this.dodgeCooldown = this.comboTimer = this.idleHeal = 0; this.pendingStrike = false; this.monster.attackDone = false;
+    this.potions = Math.max(5, this.potions); this.rescueAvailable = true; this.rescueTime = 0;
+    this.recoveryProtection = RECOVERY.protectionSeconds;
+    for (const m of this.streetEnemies) if (m.health > 0) Object.assign(m, { action: 'idle', timer: 2, attackDone: false, chargeX: 0, chargeZ: 0 });
+    this.notifications = []; this.noticeTimes.clear(); this.rescueNoticeId = null;
+    if (!point) this.notify('已回到安全营地', '附近没有安全落脚处，调查和收益都保留。');
+    this.event({ type: 'revive' }); this.persist(); return true;
+  }
+  get maxHealth() { return 100 + (combatLevel(this.progress.level) - 1) * 18; }
   get rosterEntry() { return ROSTER[this.hunt % ROSTER.length]; }
   get monsterName() { return this.rosterEntry.name; }
   get monsterTitle() { return this.rosterEntry.title; }
-  get nextMonsterHealth() { return this.rosterEntry.hp + Math.floor(this.progress.hunts / ROSTER.length) * 220 + Math.min(this.progress.hunts % ROSTER.length, 4) * 60; }
-  get attackDamage() { return (this.progress.weapon === 'crowbar' ? 44 : this.progress.weapon === 'umbrella' ? 38 : 30) + (this.progress.level - 1) * 13 + this.progress.weaponLevel * 5; }
+  get nextMonsterHealth() { return commissionHealth(this.progress.hunts, this.progress.level, false); }
+  get attackDamage() { return (this.progress.weapon === 'crowbar' ? 44 : this.progress.weapon === 'umbrella' ? 38 : 30) + (combatLevel(this.progress.level) - 1) * 13 + this.progress.weaponLevel * 5; }
   get questReward() { return Math.round((800 + this.hunt * 100) * (this.elite ? 1.5 : 1)); }
   get elite() { return this.hunt > 0 && (this.hunt + 1) % 4 === 0 || this.rosterEntry.kind === 'official'; }
   get targetRevealed() { return this.tracked >= 3 || this.questPhase === 'harvest' || this.questPhase === 'complete'; }
@@ -201,8 +242,18 @@ export class Simulation {
   private setMonsterForHunt(hunt: number) {
     const entry = ROSTER[hunt % ROSTER.length];
     this.monster.kind = entry.kind;
-    this.monster.maxHealth = this.monster.health = Math.round((entry.hp + Math.floor(hunt / ROSTER.length) * 220 + Math.min(hunt % ROSTER.length, 4) * 60) * (this.elite ? 1.3 : 1));
+    this.monster.maxHealth = this.monster.health = commissionHealth(hunt, this.progress.level);
     const site = huntSite(hunt); this.monster.x = site.x; this.monster.z = site.z - (hunt === 0 ? 0 : 9);
+  }
+  private refreshEnemyHealth() {
+    const level = this.progress.level;
+    const resize = (enemy: { health: number; maxHealth: number }, maxHealth: number) => {
+      if (enemy.maxHealth === maxHealth) return;
+      enemy.health = Math.round(maxHealth * clamp(enemy.health / enemy.maxHealth, 0, 1));
+      enemy.maxHealth = maxHealth;
+    };
+    resize(this.monster, commissionHealth(this.hunt, level));
+    this.streetEnemies.forEach(enemy => resize(enemy, streetHealth(enemy.kind, level)));
   }
   resetResources() {
     const site = huntSite(this.hunt), remote = this.hunt > 0;
@@ -223,7 +274,7 @@ export class Simulation {
   /** Streamed obstacles are removed by identity when their district leaves the active radius. */
   addChunkColliders(key: string, circles: CircleCollider[], boxes: BoxCollider[]) {
     this.removeChunkColliders(key);
-    this.streamedColliders.set(key, { circles: new Set(circles), boxes: new Set(boxes) });
+    this.colliderRevision++; this.streamedColliders.set(key, { circles: new Set(circles), boxes: new Set(boxes) });
     this.colliders.push(...circles); this.boxColliders.push(...boxes);
   }
   removeChunkColliders(key: string) {
@@ -231,16 +282,18 @@ export class Simulation {
     if (!active) return;
     this.colliders = this.colliders.filter(c => !active.circles.has(c));
     this.boxColliders = this.boxColliders.filter(b => !active.boxes.has(b));
-    this.streamedColliders.delete(key);
+    this.colliderRevision++; this.streamedColliders.delete(key);
   }
   notify(title: string, description: string, kind: Notification['kind'] = 'info') {
     const id = ++this.noticeId;
+    this.notifications.slice(0, -2).forEach(n => this.noticeTimes.delete(n.id));
     this.notifications = [...this.notifications.slice(-2), { id, title, description, kind }];
     this.noticeTimes.set(id, this.time); return id;
   }
   tick(dt: number, input: InputState) {
     if (this.paused || this.dead) return;
     dt = clamp(dt, 0, 0.05); this.time += dt; this.weatherTime += dt;
+    this.recoveryProtection = Math.max(0, this.recoveryProtection - dt);
     if (this.weatherTime >= WEATHER_DURATION) this.cycleWeather();
     this.notifications = this.notifications.filter(n => {
       if (this.time - (this.noticeTimes.get(n.id) ?? 0) < 6) return true;
@@ -261,45 +314,76 @@ export class Simulation {
     this.checkpointTimer += dt;
     if (this.checkpointTimer >= 2) { this.checkpointTimer = 0; this.persist(); }
     this.attackCooldown = Math.max(0, this.attackCooldown - dt); this.healingCooldown = Math.max(0, this.healingCooldown - dt);
+    this.dodgeCooldown = Math.max(0, this.dodgeCooldown - dt);
     this.petCooldown = Math.max(0, this.petCooldown - dt * (this.weather === '晴夜' ? 1.15 : 1));
     p.attackTime = Math.max(0, p.attackTime - dt);
     if (this.pendingStrike && p.attackDuration - p.attackTime >= p.attackImpact) { this.pendingStrike = false; this.resolveStrike(); }
     p.invulnerable = Math.max(0, p.invulnerable - dt);
     this.comboTimer = Math.max(0, this.comboTimer - dt); if (!this.comboTimer) p.combo = 0;
     const length = Math.hypot(input.x, input.z);
-    p.moving = length > 0.05; p.sprinting = input.sprint && p.moving && p.stamina > 2 && !p.attackTime && p.dodgeTime <= 0;
+    const steering = length > .05 && p.dodgeTime <= 0 && p.knockbackTime <= 0;
+    if (p.stamina <= SPRINT_STAMINA_MIN) this.sprintExhausted = true;
+    if (p.stamina >= SPRINT_STAMINA_RESUME) this.sprintExhausted = false;
+    const wantsSprint = input.sprint && steering && !this.sprintExhausted && !p.attackTime;
     const movement = { x: 0, z: 0 };
     if (p.dodgeTime > 0) {
       const step = Math.min(dt, p.dodgeTime); p.dodgeTime = Math.max(0, p.dodgeTime - dt); movement.x = this.dodgeDirection.x * DODGE.speed * step; movement.z = this.dodgeDirection.z * DODGE.speed * step;
     } else if (p.knockbackTime > 0) {
       p.knockbackTime = Math.max(0, p.knockbackTime - dt);
       movement.x = p.knockbackX * dt; movement.z = p.knockbackZ * dt;
-    } else if (p.moving) {
-      const speed = (p.sprinting ? 7.8 : 4.5) * (p.attackTime ? 0.35 : 1);
+    } else if (steering) {
+      const speed = (wantsSprint ? SPRINT_SPEED : WALK_SPEED) * (p.attackTime ? 0.35 : 1);
       movement.x = input.x / Math.max(1, length) * speed * dt; movement.z = input.z / Math.max(1, length) * speed * dt;
       if (!this.locked) p.facing += angleDelta(p.facing, Math.atan2(input.x, input.z)) * Math.min(1, dt * 14);
     }
-    const moved = moveCircle(p, movement, .34, this.colliders, this.boxColliders);
+    const moved = moveCircle(p, movement, PLAYER_RADIUS, this.colliders, this.boxColliders);
+    // Corrections at a wall are not forward movement. A slide along it still counts.
+    const forwardTravel = length > .05 ? ((moved.x - p.x) * input.x + (moved.z - p.z) * input.z) / length : 0;
+    p.moving = steering && forwardTravel > dt * .1;
+    p.sprinting = wantsSprint && p.moving;
+    if (p.moving || (p.dodgeTime > 0 && distance(p, moved) > .01)) this.travelFacing = Math.atan2(moved.x - p.x, moved.z - p.z);
     p.x = moved.x; p.z = moved.z;
-    if (this.locked && this.monster.health > 0) p.facing += angleDelta(p.facing, Math.atan2(this.monster.x - p.x, this.monster.z - p.z)) * Math.min(1, dt * 15);
+    const lockedEnemy = this.lockedEnemy;
+    if (!lockedEnemy) this.locked = false;
+    else p.facing += angleDelta(p.facing, Math.atan2(lockedEnemy.x - p.x, lockedEnemy.z - p.z)) * Math.min(1, dt * 15);
     if (p.sprinting) p.stamina = Math.max(0, p.stamina - dt * this.staminaCost(13));
     else if (p.dodgeTime <= 0 && !p.attackTime) p.stamina = Math.min(100, p.stamina + dt * (this.weather === '雾霾' ? 17 : 21) + dt * (this.progress.pet === 'corgi' ? this.petStats.regen : 0));
     this.updateMonster(dt);
+    if (this.dead || this.rescueTime > 0) return;
     this.updateStreetThreats(dt);
+    if (this.dead || this.rescueTime > 0) return;
     this.combat = this.mainCombat || this.streetEngaged;
     if (this.monster.health > 0 && p.dodgeTime <= 0 && p.knockbackTime <= 0 && this.monster.action !== 'charge') {
       const dx = p.x - this.monster.x, dz = p.z - this.monster.z, d = Math.hypot(dx, dz);
       const minimum = this.monster.kind === 'ebike' || this.monster.kind === 'racer' ? 1.35 : 1.05;
       if (d < minimum) {
         const push = Math.min(.1, (minimum - d) * .22), angle = d > .001 ? Math.atan2(dx, dz) : p.facing + Math.PI;
-        const separated = moveCircle(p, { x: Math.sin(angle) * push, z: Math.cos(angle) * push }, .34, this.colliders, this.boxColliders);
+        const separated = moveCircle(p, { x: Math.sin(angle) * push, z: Math.cos(angle) * push }, PLAYER_RADIUS, this.colliders, this.boxColliders);
         p.x = separated.x; p.z = separated.z;
       }
     }
-    const resolved = resolveCircle(p, .34, this.colliders, this.boxColliders);
+    const resolved = resolveCircle(p, PLAYER_RADIUS, this.colliders, this.boxColliders);
     p.x = resolved.x; p.z = resolved.z;
-    if (!this.combat && this.questPhase !== 'harvest') { this.idleHeal += dt; if (this.idleHeal > 10) p.health = Math.min(this.maxHealth, p.health + dt * 2); }
-    else this.idleHeal = 0;
+    if (this.combat) this.idleHeal = 0;
+    else {
+      this.idleHeal += dt;
+      if (this.idleHeal >= 5) p.health = Math.min(this.maxHealth, p.health + dt * (1.4 + (this.progress.level - 1) * .15));
+    }
+  }
+  private pursue(enemy: Point, angle: number, step: number) {
+    const moved = moveCircle(enemy, { x: Math.sin(angle) * step, z: Math.cos(angle) * step }, .46, this.colliders, this.boxColliders);
+    if (distance(enemy, moved) >= step * .3) return moved;
+    const previous = this.detours.get(enemy);
+    if (!previous || this.time >= previous.until) {
+      const route = petFollowRoute(enemy, this.player, this.colliders, this.boxColliders, .46);
+      this.detours.set(enemy, { until: this.time + .45, waypoint: route[0] });
+    }
+    const waypoint = this.detours.get(enemy)?.waypoint;
+    if (!waypoint) return moved;
+    const gap = distance(enemy, waypoint);
+    if (gap <= .03) { this.detours.delete(enemy); return moved; }
+    const fraction = Math.min(1, step / gap);
+    return moveCircle(enemy, { x: (waypoint.x - enemy.x) * fraction, z: (waypoint.z - enemy.z) * fraction }, .46, this.colliders, this.boxColliders);
   }
   updateMonster(dt: number) {
     const m = this.monster, p = this.player, behavior = monsterBehavior(m.kind);
@@ -320,7 +404,8 @@ export class Simulation {
     if (m.health < m.maxHealth * (this.elite ? .55 : .4) && !m.enraged) {
       m.enraged = true; this.notify(this.elite ? '精英目标暴怒' : '它急眼了', '动作明显变快，等它收势的间隙再反击。', 'warning'); this.event({ type: 'roar', kind: m.kind, x: m.x, z: m.z });
     }
-    const enrage = m.enraged ? 1.22 : 1, rain = this.weather === '暴雨' ? behavior === 'vehicle' ? 1.18 : 1.05 : 1;
+    const aggression = 1 + (this.progress.level - 1) * .025;
+    const enrage = (m.enraged ? 1.22 : 1) * aggression, rain = this.weather === '暴雨' ? behavior === 'vehicle' ? 1.18 : 1.05 : 1;
     switch (m.action) {
       case 'idle': m.action = 'stalk'; m.timer = 1; break;
       case 'stalk': {
@@ -329,13 +414,13 @@ export class Simulation {
         const preferred = behavior === 'bruiser' ? 3.7 : behavior === 'vehicle' ? 7 : 4.4;
         if (dist > preferred) {
           const base = behavior === 'skirmisher' ? 3.1 : behavior === 'vehicle' ? 2.8 : behavior === 'elite' ? 2.9 : 2.3;
-          const moved = moveCircle(m, { x: Math.sin(toPlayer) * dt * base * enrage * rain, z: Math.cos(toPlayer) * dt * base * enrage * rain }, .46, this.colliders, this.boxColliders);
+          const moved = this.pursue(m, toPlayer, dt * base * enrage * rain);
           m.x = moved.x; m.z = moved.z;
         }
         if (m.timer <= 0 && dist < (behavior === 'vehicle' ? 22 : 14)) {
           if (behavior === 'bruiser' && m.attackCount % 3 === 2) { m.action = 'guard'; m.timer = 1.35; m.attackCount++; break; }
-          m.action = 'windup'; m.timer = (behavior === 'skirmisher' ? .95 : behavior === 'vehicle' ? 1.4 : behavior === 'elite' ? .85 : 1.1) * (m.enraged ? .82 : 1);
-          this.monsterHit = false; m.attackCount++; this.event({ type: 'roar', kind: m.kind, x: m.x, z: m.z });
+          m.action = 'windup'; m.timer = windupSeconds(m.kind, false, m.enraged);
+          m.attackDone = false; m.attackCount++; this.event({ type: 'roar', kind: m.kind, x: m.x, z: m.z });
         }
         break;
       }
@@ -346,19 +431,19 @@ export class Simulation {
       case 'windup':
         m.facing += angleDelta(m.facing, toPlayer) * Math.min(1, dt * (behavior === 'vehicle' ? .7 : 1.5));
         if (m.timer <= 0) {
-          m.action = 'charge'; m.timer = behavior === 'vehicle' ? 1.05 : behavior === 'skirmisher' ? .58 : behavior === 'elite' ? .72 : .65;
+          m.action = 'charge'; m.timer = chargeSeconds(m.kind, false);
           m.chargeX = Math.sin(m.facing); m.chargeZ = Math.cos(m.facing);
         }
         break;
       case 'charge': {
-        const base = behavior === 'vehicle' ? 18 : behavior === 'skirmisher' ? 12 : behavior === 'elite' ? 14 : 10;
+        const base = m.kind === 'dog' ? 8 : behavior === 'vehicle' ? 18 : behavior === 'skirmisher' ? 12 : behavior === 'elite' ? 14 : 10;
         const beforeX = m.x, beforeZ = m.z;
         const moved = moveCircle(m, { x: m.chargeX * dt * base * enrage * rain, z: m.chargeZ * dt * base * enrage * rain }, .46, this.colliders, this.boxColliders);
         m.x = moved.x; m.z = moved.z; dist = distance(m, p);
         const hitRange = behavior === 'vehicle' ? 2.15 : 1.85;
-        if (dist < hitRange && !this.monsterHit) {
-          const damage = behavior === 'skirmisher' ? 18 : behavior === 'vehicle' ? 26 : behavior === 'elite' ? 28 : 24;
-          this.hurt(damage + (m.enraged ? 6 : 0), m); this.monsterHit = true;
+        if (dist < hitRange && !m.attackDone && hasLineOfSight(m, p, this.boxColliders)) {
+          m.attackDone = true;
+          this.hurt(enemyDamage(m.kind, this.progress.level, this.hunt, false) + (m.enraged ? 6 : 0), m);
         }
         const blocked = Math.hypot(moved.x - beforeX, moved.z - beforeZ) < base * dt * .25;
         if (blocked && behavior === 'vehicle') { m.action = 'stagger'; m.timer = 2.6; this.notify('撞上障碍了', '电驴收势不住，趁现在反击！', 'success'); }
@@ -366,32 +451,38 @@ export class Simulation {
         break;
       }
       case 'recover': case 'stagger':
-        if (m.timer <= 0) { m.action = 'stalk'; m.timer = m.enraged ? 1.1 : 1.8; }
+        if (m.timer <= 0) { m.action = 'stalk'; m.timer = (m.enraged ? 1.1 : 1.8) / aggression; }
         break;
     }
     if (dist > 38) {
-      this.mainCombat = false; this.locked = false; m.action = 'idle'; m.timer = 5;
+      this.mainCombat = false; if (this.streetLockId === null) this.locked = false; m.action = 'idle'; m.timer = 5;
       m.health = Math.min(m.maxHealth, m.health + m.maxHealth * .25);
       this.notify('目标退回街区', '它恢复了部分状态。重新接近会再次开战，别用拉扯消耗它。');
     }
   }
   /** Three bounded, renewable street encounters keep a patrol active between commissions. */
   private resetStreetEnemy(slot: number, initial = false) {
-    const serial = this.streetSerial++, entry = ROSTER[(serial * 2 + slot * 2 + Math.floor(serial / 3)) % 6];
+    const serial = this.streetSerial++;
+    const allowRare = !initial && !this.streetEnemies.some(enemy => enemy.slot !== slot && enemy.health > 0 && isRareEnemy(enemy.kind));
+    const kind = nextStreetKind(serial, slot, this.progress.level, allowRare, this.rareMisses);
+    if (allowRare && this.progress.level >= 2) {
+      this.rareMisses = isRareEnemy(kind) ? 0 : this.rareMisses + 1;
+      if (isRareEnemy(kind)) this.notify('高级目标出没', `${enemyName(kind)} · 地图紫点`, 'warning');
+    }
     const p = this.player, seed = Math.abs(Math.sin((serial + 1) * 12.9898 + slot * 78.233));
     let point = { x: p.x - 12 - slot * 2, z: p.z - 7 + slot * 6 };
     for (let attempt = 0; attempt < 28; attempt++) {
       const angle = seed * Math.PI * 2 + attempt * 2.39996;
-      const radius = 13 + (attempt % 6) * 2.6;
+      const radius = (this.recoveryProtection > 0 ? 20 : 13) + (attempt % 6) * 2.6;
       const candidate = { x: p.x + Math.sin(angle) * radius, z: p.z + Math.cos(angle) * radius };
       if (Math.abs(candidate.x - riverX(candidate.z)) < 8.7) continue;
       if (this.boxColliders.some(b => Math.abs(candidate.x - b.x) < b.halfWidth + .7 && Math.abs(candidate.z - b.z) < b.halfDepth + .7)) continue;
       if (this.colliders.some(c => distance(candidate, c) < c.radius + .7)) continue;
       point = candidate; break;
     }
-    const maxHealth = 150 + ROSTER.indexOf(entry) * 24 + (this.progress.level - 1) * 12;
+    const maxHealth = streetHealth(kind, this.progress.level);
     this.streetEnemies[slot] = {
-      id: serial, slot, kind: entry.kind, x: point.x, z: point.z, facing: seed * Math.PI * 2,
+      id: serial, slot, kind, x: point.x, z: point.z, facing: seed * Math.PI * 2,
       health: maxHealth, maxHealth, action: 'idle', timer: initial ? 1.2 + slot * .8 : 1,
       enraged: false, chargeX: 0, chargeZ: 0, attackCount: 0, respawn: 0, attackDone: false,
     };
@@ -400,6 +491,7 @@ export class Simulation {
     const p = this.player;
     if (this.atCamp) { this.streetEngaged = false; this.streetEnemies.forEach(m => { if (m.health > 0) { m.action = 'idle'; m.timer = 2; } }); return; }
     let nearby = false;
+    const aggression = 1 + (this.progress.level - 1) * .025;
     for (const m of this.streetEnemies) {
       if (m.health <= 0) {
         m.respawn -= dt;
@@ -417,29 +509,31 @@ export class Simulation {
         m.facing += angleDelta(m.facing, toPlayer) * Math.min(1, dt * (behavior === 'vehicle' ? 1.4 : 3));
         if (dist > (behavior === 'vehicle' ? 4.5 : 2.2)) {
           const speed = behavior === 'skirmisher' ? 2.7 : behavior === 'vehicle' ? 2.4 : 2;
-          const moved = moveCircle(m, { x: Math.sin(toPlayer) * dt * speed, z: Math.cos(toPlayer) * dt * speed }, .46, this.colliders, this.boxColliders);
+          const moved = this.pursue(m, toPlayer, dt * speed * aggression);
           m.x = moved.x; m.z = moved.z;
         }
         if (m.timer <= 0 && dist < (behavior === 'vehicle' ? 11 : 6)) {
-          m.action = 'windup'; m.timer = behavior === 'vehicle' ? 1.25 : behavior === 'skirmisher' ? .85 : 1;
+          m.action = 'windup'; m.timer = windupSeconds(m.kind, true, false);
           m.attackDone = false; m.attackCount++; this.event({ type: 'roar', kind: m.kind, x: m.x, z: m.z });
         }
       } else if (m.action === 'windup') {
         m.facing += angleDelta(m.facing, toPlayer) * Math.min(1, dt * (behavior === 'vehicle' ? .8 : 1.8));
         if (m.timer <= 0) {
-          m.action = 'charge'; m.timer = behavior === 'vehicle' ? .8 : .48;
+          m.action = 'charge'; m.timer = chargeSeconds(m.kind, true);
           m.chargeX = Math.sin(m.facing); m.chargeZ = Math.cos(m.facing);
         }
       } else if (m.action === 'charge') {
-        const speed = behavior === 'vehicle' ? 12 : 8;
+        const speed = (m.kind === 'dog' ? 5.8 : behavior === 'vehicle' ? 12 : 8) * aggression;
         const moved = moveCircle(m, { x: m.chargeX * speed * dt, z: m.chargeZ * speed * dt }, .46, this.colliders, this.boxColliders);
         m.x = moved.x; m.z = moved.z; dist = distance(m, p);
-        if (dist < (behavior === 'vehicle' ? 1.9 : 1.55) && !m.attackDone) {
-          this.hurt(behavior === 'vehicle' ? 15 : behavior === 'skirmisher' ? 9 : 12, m); m.attackDone = true;
+        if (dist < (behavior === 'vehicle' ? 1.9 : 1.55) && !m.attackDone && hasLineOfSight(m, p, this.boxColliders)) {
+          m.attackDone = true;
+          this.hurt(enemyDamage(m.kind, this.progress.level, this.hunt, true), m);
+          if (this.dead || this.rescueTime > 0) return;
         }
         if (m.timer <= 0) { m.action = 'recover'; m.timer = behavior === 'vehicle' ? 2.2 : 1.55; }
       } else if ((m.action === 'recover' || m.action === 'stagger' || m.action === 'guard') && m.timer <= 0) {
-        m.action = 'stalk'; m.timer = 1.4;
+        m.action = 'stalk'; m.timer = 1.4 / aggression;
       }
     }
     const wasEngaged = this.streetEngaged;
@@ -467,7 +561,9 @@ export class Simulation {
     const candidates = [...this.streetEnemies, ...(this.targetRevealed ? [this.monster] : [])]
       .filter(m => m.health > 0 && distance(p, m) <= range && hasLineOfSight(p, m, this.boxColliders))
       .sort((a, b) => distance(p, a) - distance(p, b));
-    const m = candidates.find(target => Math.abs(angleDelta(p.facing, Math.atan2(target.x - p.x, target.z - p.z))) <= (this.locked ? 1.5 : 1.2));
+    const locked = this.lockedEnemy;
+    const withinArc = (target: Point) => Math.abs(angleDelta(p.facing, Math.atan2(target.x - p.x, target.z - p.z))) <= (locked ? 1.5 : 1.2);
+    const m = locked && candidates.includes(locked) && withinArc(locked) ? locked : candidates.find(withinArc);
     if (!m) return;
     const targetAngle = Math.atan2(m.x - p.x, m.z - p.z), street = 'slot' in m;
     p.facing += clamp(angleDelta(p.facing, targetAngle), -.32, .32);
@@ -476,17 +572,22 @@ export class Simulation {
     const markBonus = marked ? this.petStats.weakness * (this.petEffects.markSecond ? .5 : 1) : 0;
     if (marked) { this.petEffects.markHits--; this.petEffects.markSecond = true; if (this.petEffects.markHits <= 0) this.petEffects.markTime = 0; }
     const damage = Math.round(this.attackDamage * (1 + markBonus) * (heavy ? 1.95 : 1) * (p.combo === 3 ? 1.35 : 1) * (weakness ? 1.3 : 1) * (guarded ? heavy ? .8 : .35 : 1));
-    m.health = Math.max(0, m.health - damage); this.event({ type: 'hit', value: damage, x: m.x, z: m.z, heavy, blocked: guarded && !heavy, weapon: p.attackWeapon, kind: m.kind });
+    m.health = Math.max(0, m.health - damage); this.event({ type: 'hit', value: damage, x: m.x, z: m.z, heavy, blocked: guarded && !heavy, weapon: p.attackWeapon, kind: m.kind, targetId: street ? (m as StreetEnemy).id : -1 });
     if (guarded && heavy) { m.action = 'stagger'; m.timer = 2; this.notify('破防成功', '重击拆开架势，目标陷入硬直。', 'success'); }
     else if (heavy && weakness) { m.action = 'stagger'; m.timer = 2.3; }
     if (m.health <= 0) {
-      m.action = 'dead'; this.locked = false;
+      m.action = 'dead';
+      if (m === locked) this.locked = false;
       if (street) {
         const enemy = m as StreetEnemy;
         enemy.respawn = 5 + enemy.slot; this.streetDefeated++;
-        const cash = 24 + ROSTER.findIndex(entry => entry.kind === m.kind) * 4, parts = this.streetDefeated % 2 === 0 ? 1 : 0;
-        this.progress.cash += cash; this.progress.parts += parts; this.awardPetXp(`street-${enemy.id}`, 5); this.persist();
-        this.notify('街区恢复清净', `+${cash} 现金${parts ? ' · +1 零件' : ''} · 稍后会有新的街区目标`, 'success');
+        const cash = streetReward(m.kind), parts = isRareEnemy(m.kind) || this.streetDefeated % 2 === 0 ? 1 : 0;
+        this.progress.cash += cash; this.progress.parts += parts; this.awardPetXp(`street-${enemy.id}`, 5);
+        const drop = this.dropFrom(enemy);
+        const calm = !this.mainCombat && !this.streetEnemies.some(other => other.health > 0 && distance(other, p) < 10.5);
+        this.notify(calm ? '街区恢复清净' : '街区目标已制伏', `+${cash} 现金${parts ? ' · +1 零件' : ''}${drop === 'snack' ? ' · 地上有奶茶' : drop === 'parts' ? ' · 地上有零件' : ''}`, 'success');
+        if (calm) this.streetEngaged = false;
+        if (calm) this.notify('继续夜巡', '地图红点提示下一处任务', 'info');
       } else {
         this.mainCombat = false; this.questPhase = 'harvest'; this.awardPetXp('main-target', 20); this.persist();
         this.notify('制伏成功', '靠近目标，按 E 收缴赃物与奖励。', 'success');
@@ -496,12 +597,29 @@ export class Simulation {
     } else if (street) { this.streetEngaged = true; this.combat = true; }
     this.persist();
   }
+  private dropFrom(enemy: StreetEnemy) {
+    const roll = random(enemy.id ^ 0x7153a62f)();
+    const kind = this.streetDefeated === 1 || (this.potions <= 1 && this.streetDefeated % 2 === 0) || roll < .55 ? 'snack'
+      : isRareEnemy(enemy.kind) || roll < .85 ? 'parts' : null;
+    if (!kind) return null;
+    const slots = Array.from({ length: 4 }, (_, i) => `drop-${kind}-${i}`);
+    const id = slots.find(id => !this.resources.some(r => r.id === id && !r.collected)) ?? slots[this.streetDefeated % slots.length];
+    const point = hasLineOfSight(this.player, enemy, this.boxColliders) && Math.abs(enemy.x - riverX(enemy.z)) >= 5 ? enemy : this.player;
+    this.resources = this.resources.filter(r => r.id !== id);
+    this.resources.push({ id, kind, x: point.x, z: point.z, collected: false });
+    return kind;
+  }
   dodge() {
     const p = this.player;
-    if (this.paused || this.dead || this.rescueTime > 0 || p.dodgeTime > 0 || p.stamina < this.staminaCost(23)) return false;
+    if (this.paused || this.dead || this.rescueTime > 0 || p.dodgeTime > 0 || this.dodgeCooldown > 0 || p.stamina < this.staminaCost(23)) return false;
     const route = chooseDodge(p, p.facing, this.colliders, this.boxColliders);
-    if (!route) { this.notify('没有闪避空间', '左右后方都被挡住了，先挪开一步。', 'warning'); return false; }
+    if (!route) {
+      this.dodgeCooldown = DODGE.blockedRetry;
+      if (!this.notifications.some(n => n.title === '没有闪避空间')) this.notify('没有闪避空间', '左右后方都被挡住了，先挪开一步。', 'warning');
+      return false;
+    }
     p.stamina -= this.staminaCost(23); p.dodgeTime = p.dodgeDuration = Math.min(DODGE.duration, route.clearance / DODGE.speed); p.dodgeSide = route.side; p.invulnerable = Math.max(p.invulnerable, p.dodgeTime + .24); p.attackTime = 0;
+    this.dodgeCooldown = p.dodgeDuration + DODGE.recovery;
     this.pendingStrike = false; this.dodgeDirection = route;
     this.event({ type: 'dodge' }); return true;
   }
@@ -509,9 +627,10 @@ export class Simulation {
     const p = this.player;
     if (p.invulnerable > 0 || this.dead || this.rescueTime > 0) return;
     const guard = this.progress.pet === 'orangeCat' ? this.petStats.guard : 0;
-    let damage = Math.max(5, amount - (this.progress.level - 1) * 3 - guard);
+    let damage = Math.max(5, amount - (combatLevel(this.progress.level) - 1) * 3 - guard);
     if (this.petEffects.shieldTime > 0) { const absorbed = Math.min(damage, this.petEffects.shield); this.petEffects.shield -= absorbed; damage -= absorbed; }
     if (damage <= 0) { this.event({ type: 'pet' }); this.persist(); return; }
+    this.idleHeal = 0;
     p.health = Math.max(0, p.health - damage); p.invulnerable = .8;
     p.attackTime = 0; this.pendingStrike = false;
     if (source) {
@@ -526,8 +645,10 @@ export class Simulation {
         this.rescueNoticeId = this.notify(`${PET_NAMES[this.progress.pet]}正在救你`, '稍候就能站起来，本轮救援已用完。', 'warning'); this.event({ type: 'pet' });
       } else {
         const kind = source && 'kind' in source ? source.kind : null;
-        this.death = { source: ROSTER.find(entry => entry.kind === kind)?.name ?? '街区袭击', damage: Math.round(damage) };
+        this.retryOrigin = this.mainCombat ? { ...huntSite(this.hunt) } : { x: p.x, z: p.z };
+        this.death = { source: isMonsterKind(kind) ? enemyName(kind) : '街区袭击', damage: Math.round(damage) };
         this.dead = true; this.combat = false; this.mainCombat = false; this.streetEngaged = false;
+        this.recoveryProtection = 0; this.event({ type: 'fall' });
       }
     } else if (this.progress.pet === 'orangeCat' && p.health < this.maxHealth * .3 && this.petEffects.autoCooldown <= 0) {
       p.health = Math.min(this.maxHealth, p.health + this.maxHealth * (.08 + (this.petGrowth.level === 10 ? .05 : 0)));
@@ -545,7 +666,8 @@ export class Simulation {
   }
   private skillTarget() {
     const visible = (m: typeof this.monster | StreetEnemy) => m.health > 0 && distance(m, this.player) <= this.petStats.range && hasLineOfSight(this.player, m, this.boxColliders);
-    if (this.targetRevealed && this.locked && visible(this.monster)) return this.monster;
+    const locked = this.lockedEnemy;
+    if (locked && visible(locked)) return locked;
     return [...this.streetEnemies.filter(m => distance(m, this.player) < 10.5 || m.action === 'windup' || m.action === 'charge'), ...(this.targetRevealed && this.combat ? [this.monster] : [])].filter(visible).sort((a, b) => distance(a, this.player) - distance(b, this.player))[0];
   }
   private guideGoal() {
@@ -652,7 +774,7 @@ export class Simulation {
   getInteraction(): Snapshot['interact'] {
     if (this.dead) return null;
     if (this.questPhase === 'harvest' && distance(this.player, this.monster) < 9) return { id: 'harvest', label: `制伏 · 收缴${this.monsterName}`, detail: '夺回赃物，领取街坊悬赏' };
-    const near = this.resources.filter(r => !r.collected && distance(r, this.player) < 3.3).sort((a, b) => distance(a, this.player) - distance(b, this.player))[0];
+    const near = this.resources.filter(r => !r.collected && (r.kind !== 'snack' || !r.id.startsWith('drop-') || this.potions < 9) && distance(r, this.player) < 3.3).sort((a, b) => distance(a, this.player) - distance(b, this.player))[0];
     if (near) {
       const eventNames = ['找回遗失证件', '护送晚归街坊', '清理占道杂物'];
       return {
@@ -684,7 +806,7 @@ export class Simulation {
     const resource = this.resources.find(r => r.id === target.id)!; resource.collected = true;
     if (resource.kind === 'clue') {
       this.tracked = Math.min(3, this.tracked + 1); this.awardPetXp(resource.id, 8);
-      this.notify(this.tracked === 3 ? '发现目标了' : '发现可疑痕迹', this.tracked === 3 ? '跟着金色光点走，目标就在附近。' : `线索收集 · ${this.tracked} / 3`, 'success');
+      this.notify(this.tracked === 3 ? '发现目标了' : '发现可疑痕迹', this.tracked === 3 ? '脱战后看地图红点，找到委托目标' : `线索收集 · ${this.tracked} / 3`, 'success');
       if (this.tracked === 3) this.questPhase = 'hunting';
     } else if (resource.kind === 'snack') {
       this.potions = Math.min(9, this.potions + 1); this.notify('奶茶到手', '+1 奶茶 · 战斗间隙回血用', 'success');
@@ -713,12 +835,13 @@ export class Simulation {
   /** 简化升级：单一侠义等级，只消耗零件 + 现金。 */
   levelUp() {
     const level = this.progress.level;
-    const cost = { parts: 3 + level, cash: level * 400 };
-    if (level >= 5 || this.progress.parts < cost.parts || this.progress.cash < cost.cash) return false;
+    const cost = heroUpgradeCost(level);
+    if (level >= HERO_MAX_LEVEL || this.progress.parts < cost.parts || this.progress.cash < cost.cash) return false;
     this.progress.parts -= cost.parts; this.progress.cash -= cost.cash;
     this.progress.level++;
-    this.player.health = Math.min(this.maxHealth, this.player.health + 18);
-    this.persist(); this.event({ type: 'forge' }); this.notify('侠义提升', `你的侠义等级升至 ${this.progress.level} 级，攻防兼备。`, 'success'); return true;
+    this.refreshEnemyHealth();
+    this.player.health = Math.min(this.maxHealth, this.player.health + (level < 5 ? 18 : 0));
+    this.persist(); this.event({ type: 'forge' }); this.notify('侠义提升', `升至 ${this.progress.level} 级 · ${heroUpgradeReward(this.progress.level)}`, 'success'); return true;
   }
   equip(weapon: Weapon) {
     if (this.combat || this.player.attackTime > 0 || !weaponUnlocked(weapon, this.progress.level)) return false;
@@ -730,54 +853,80 @@ export class Simulation {
     this.petEffects = { ...emptyPetEffects(), autoCooldown: this.petEffects.autoCooldown }; this.petGuide = []; this.petSupply = null;
     this.progress.pet = pet; this.persist(); return true;
   }
+  get canChangeAppearance() { return !this.combat && !this.dead && this.rescueTime <= 0 && this.recoveryProtection <= 0 && this.player.attackTime <= 0 && this.player.dodgeTime <= 0; }
+  setGender(gender: Gender) {
+    if (!this.canChangeAppearance || (gender !== 'male' && gender !== 'female')) return false;
+    if (gender === this.progress.gender) return true;
+    this.progress.gender = gender; this.persist(); return true;
+  }
   setSkin(skin: Skin) {
+    if (!this.canChangeAppearance || !skinUnlocked(skin, this.progress.level)) return false;
+    if (skin === this.progress.skin) return true;
     this.progress.skin = skin; this.persist(); return true;
   }
+  get lockedEnemy() {
+    if (!this.locked) return undefined;
+    const enemy = this.streetLockId === null ? (this.targetRevealed ? this.monster : undefined) : this.streetEnemies.find(m => m.id === this.streetLockId);
+    return enemy && enemy.health > 0 && distance(enemy, this.player) <= 25 ? enemy : undefined;
+  }
   toggleLock() {
-    if (this.monster.health <= 0 || this.dead || this.paused || !this.targetRevealed) return;
-    this.locked = !this.locked; if (this.locked) this.notify('锁定目标', '盯住它周旋。再按 Q 解除锁定。');
+    if (this.dead || this.paused || this.rescueTime > 0) return;
+    if (this.locked) {
+      this.locked = false; this.streetLockId = null;
+      this.notify('已解除锁定', '', 'info');
+      return;
+    }
+    const enemy = [...this.streetEnemies, ...(this.targetRevealed ? [this.monster] : [])]
+      .filter(m => m.health > 0 && distance(m, this.player) <= 20 && hasLineOfSight(this.player, m, this.boxColliders))
+      .sort((a, b) => distance(a, this.player) - distance(b, this.player))[0];
+    if (!enemy) { this.notify('附近没有可锁定目标', '靠近敌人后再点锁定', 'info'); return; }
+    this.streetLockId = 'slot' in enemy ? (enemy as StreetEnemy).id : null;
+    this.locked = true;
+    this.notify('已锁定', `${enemyName(enemy.kind)} · 再点解除`, 'info');
   }
   newHunt() {
+    this.retryOrigin = undefined; this.recoveryProtection = 0; this.travelFacing = undefined;
     this.hunt = this.progress.hunts; this.rescueAvailable = true; this.rescueTime = 0; this.death = null; this.petEffects = emptyPetEffects(); this.petGuide = []; this.petSupply = null; this.rewarded.clear();
     this.pendingStrike = false; this.player = { x: 0, z: 20, facing: Math.PI, health: this.maxHealth, stamina: 100, attackTime: 0, attackHeavy: false, attackWeapon: 'crowbar' as Weapon, attackDuration: 0, attackImpact: 0, dodgeTime: 0, dodgeDuration: DODGE.duration, dodgeSide: 1, invulnerable: 0, sprinting: false, moving: false, combo: 0, knockbackTime: 0, knockbackX: 0, knockbackZ: 0 };
-    this.monster = { x: 8, z: -12, facing: -0.85, health: 0, maxHealth: 0, action: 'idle', timer: 4, enraged: false, chargeX: 0, chargeZ: 0, attackCount: 0, kind: this.monster.kind };
+    this.monster = { x: 8, z: -12, facing: -0.85, health: 0, maxHealth: 0, action: 'idle', timer: 4, enraged: false, chargeX: 0, chargeZ: 0, attackCount: 0, attackDone: false, kind: this.monster.kind };
     this.setMonsterForHunt(this.progress.hunts);
     this.potions = 5; this.dead = false; this.combat = false; this.mainCombat = false; this.streetEngaged = false; this.locked = false; this.questPhase = 'tracking'; this.tracked = 0;
-    this.time = 0; this.weatherTime = 0; this.weather = '晴夜'; this.attackCooldown = 0; this.healingCooldown = 0; this.petCooldown = 0; this.comboTimer = 0;
-    this.monsterHit = false; this.idleHeal = 0; this.dodgeDirection = { x: 0, z: 1 };
+    this.time = 0; this.weatherTime = 0; this.weather = '晴夜'; this.attackCooldown = 0; this.healingCooldown = 0; this.dodgeCooldown = 0; this.petCooldown = 0; this.comboTimer = 0;
+    this.monster.attackDone = false; this.idleHeal = 0; this.dodgeDirection = { x: 0, z: 1 };
     this.notifications = []; this.noticeTimes.clear(); this.rescueNoticeId = null; this.resetResources();
     for (let slot = 0; slot < STREET_SLOTS; slot++) this.resetStreetEnemy(slot, true);
     this.persist();
   }
   snapshot(): Snapshot {
-    const nearestStreet = this.streetEnemies.filter(m => m.health > 0 && distance(m, this.player) < 26).sort((a, b) => distance(a, this.player) - distance(b, this.player))[0];
+    const lock = this.lockedEnemy;
+    const nearestStreet = lock && lock !== this.monster ? lock : this.streetEnemies.filter(m => m.health > 0 && distance(m, this.player) < 26).sort((a, b) => distance(a, this.player) - distance(b, this.player))[0];
     const mainEncounter = this.targetRevealed && this.monster.health > 0 && distance(this.monster, this.player) < 30;
-    const encounter = nearestStreet && (!this.mainCombat || !mainEncounter) ? {
-      name: `${ROSTER.find(entry => entry.kind === nearestStreet.kind)?.name ?? '街区目标'} · 游荡`, health: nearestStreet.health,
-      maxHealth: nearestStreet.maxHealth, action: nearestStreet.action, enraged: false, elite: false, street: true,
+    const encounter = nearestStreet && (nearestStreet === lock || lock !== this.monster && (!this.mainCombat || !mainEncounter)) ? {
+      kind: nearestStreet.kind, name: `${enemyName(nearestStreet.kind)} · 游荡`, health: nearestStreet.health,
+      maxHealth: nearestStreet.maxHealth, action: nearestStreet.action, enraged: false, elite: isRareEnemy(nearestStreet.kind), street: true,
     } : mainEncounter ? {
-      name: this.monsterName, health: this.monster.health, maxHealth: this.monster.maxHealth,
+      kind: this.monster.kind, name: this.monsterName, health: this.monster.health, maxHealth: this.monster.maxHealth,
       action: this.monster.action, enraged: this.monster.enraged, elite: this.elite, street: false,
     } : null;
     return {
-      saveStatus: this.saveStatus,
+      saveStatus: this.saveStatus, hunt: this.hunt,
       health: this.player.health, maxHealth: this.maxHealth, stamina: this.player.stamina, potions: this.potions,
       monsterHealth: this.monster.health, monsterMaxHealth: this.monster.maxHealth, monsterAction: this.monster.action,
       monsterDistance: distance(this.player, this.monster), monsterName: this.monsterName, monsterTitle: this.monsterTitle, monsterEnraged: this.monster.enraged,
       weather: this.weather, weatherProgress: this.weatherTime / WEATHER_DURATION, time: this.time, tracked: this.tracked,
       questPhase: this.questPhase, player: { x: this.player.x, z: this.player.z }, monster: { x: this.monster.x, z: this.monster.z },
-      facing: this.player.facing, heading: 0, combat: this.combat, dead: this.dead, locked: this.locked, sprinting: this.player.sprinting,
+      facing: this.player.facing, travelFacing: this.travelFacing, heading: 0, lockedName: lock ? enemyName(lock.kind) : undefined, combat: this.combat, dead: this.dead, locked: this.locked, sprinting: this.player.sprinting,
       attacking: this.player.attackTime > 0, dodging: this.player.dodgeTime > 0, cooldown: this.attackCooldown, interact: this.getInteraction(), progress: clone({ ...this.progress, patrol: undefined }),
       resources: this.resources.map(r => ({ ...r })), notifications: [...this.notifications], combo: this.player.combo,
       questDistrict: this.questDistrict, questReward: this.questReward, monsterElite: this.elite, targetRevealed: this.targetRevealed,
       petCooldown: this.petCooldown, petSkillName: this.petSkillName, petSkillAvailable: this.petSkillAvailable, rescueAvailable: this.rescueAvailable, rescueTime: this.rescueTime, death: this.death, petShield: this.petEffects.shield, petEconomy: this.petEffects.economyTime,
       streetThreats: this.streetEnemies.map(m => ({
-        id: m.id, kind: m.kind, name: ROSTER.find(entry => entry.kind === m.kind)?.name ?? '街区目标',
+        id: m.id, kind: m.kind, name: enemyName(m.kind),
         x: m.x, z: m.z, facing: m.facing, health: m.health, maxHealth: m.maxHealth,
         action: m.action, distance: distance(m, this.player),
       })),
       streetActive: this.streetEnemies.filter(m => m.health > 0).length,
-      streetDefeated: this.streetDefeated, encounter,
+      streetDefeated: this.streetDefeated, encounter, recoveryProtection: this.recoveryProtection,
     };
   }
 }
