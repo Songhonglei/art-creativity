@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>__TITLE__</title>
+    <script type="application/json" id="project-license">__LICENSE__</script>
+    <style>
+      __CSS__
+    </style>
+  </head>
+  <body data-theme="__THEME__">
+    <header id="bar">
+      <nav aria-label="阅读导航">
+        <button id="toc" aria-label="目录" title="目录"><i data-icon="list"></i><span>目录</span></button>
+        <button id="focusMode" aria-label="沉浸阅读" title="沉浸阅读" aria-pressed="false"><i data-icon="expand"></i></button>
+        __STUDIO__
+      </nav>
+      <button id="titleButton" title="查看封面"><span id="bookName"></span></button>
+      <nav aria-label="阅读工具">
+        <button id="notes" aria-label="批注" title="批注"><i data-icon="note"></i></button>
+        <button id="sound" aria-label="翻页音效" title="翻页音效"><i data-icon="silent"></i></button>
+        <button id="settings" aria-label="阅读设置" title="阅读设置">Aa</button>
+      </nav>
+    </header>
+    <main>
+      <section id="cover" hidden>
+        <div class="inscription">
+          <h1></h1>
+          <p></p>
+        </div>
+        <img id="coverImage" hidden alt="" />
+        <button id="unseal">开卷</button>
+        <button id="skip">直接阅读</button>
+      </section>
+      <button id="prev" class="arrow" aria-label="上一页"><i data-icon="prev"></i></button>
+      <div id="volume">
+        <div id="spread"></div>
+        <button id="ribbon" title="书签" aria-label="书签">✧</button>
+      </div>
+      <button id="next" class="arrow" aria-label="下一页"><i data-icon="next"></i></button>
+    </main>
+    <footer id="progress">
+      <button id="back" hidden>返回原处</button>
+      <span id="position"></span
+      ><input id="scrub" type="range" aria-label="本章进度" min="1" value="1" /><output
+        id="count"
+        aria-live="polite"
+      ></output>
+    </footer>
+    <dialog id="menu">
+      <div class="dialogHead">
+        <h2 id="heading"></h2>
+        <button id="dismiss" aria-label="关闭">×</button>
+      </div>
+      <div id="tools"></div>
+    </dialog>
+    <button id="annotate" hidden>划线批注</button>
+    <div id="status" role="status"></div>
+    <script id="data" type="application/json">
+      __BOOK__
+    </script>
+    <script>
+      __JS__
+      openBook();
+    </script>
+  </body>
+</html>

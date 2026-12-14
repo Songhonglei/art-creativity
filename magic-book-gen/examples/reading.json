@@ -1,0 +1,9 @@
+{
+  "book": {
+    "theme": "dawn",
+    "intro": true,
+    "size": 19,
+    "lineHeight": 1.8
+  },
+  "images": {"previewSide": 960, "zoomSide": 1800, "quality": 88}
+}

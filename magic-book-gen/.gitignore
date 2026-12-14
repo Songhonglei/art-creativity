@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+.ruff_cache/
+dist/
+build/
+.env*
+.DS_Store
+*.book.json
+model.json
+output/

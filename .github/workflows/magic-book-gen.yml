@@ -1,0 +1,85 @@
+name: Magic Book Gen
+on:
+  push:
+    branches: [main]
+    paths: ['magic-book-gen/**', '.github/workflows/magic-book-gen.yml', 'docs/images/magic-book-gen.jpg']
+  pull_request:
+    paths: ['magic-book-gen/**', '.github/workflows/magic-book-gen.yml', 'docs/images/magic-book-gen.jpg']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: magic-book-gen-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: magic-book-gen
+jobs:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: check
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 tests/changes.py
+  install:
+    needs: scope
+    if: needs.scope.outputs.build == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, python: '3.10'}
+          - {os: windows-latest, python: '3.13'}
+          - {os: macos-latest, python: '3.13'}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install .
+      - run: python tests/test_cli.py
+      - run: magic-book-gen build examples/journal.md --config examples/reading.json --output "dist/晨光 journal.html" --json
+  browser:
+    needs: scope
+    if: needs.scope.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13'
+      - run: python3 -m pip install uv==0.9.11
+      - run: uv sync --locked --extra dev
+      - run: .venv/bin/ruff check .
+      - run: .venv/bin/python -m playwright install --with-deps chromium webkit
+      - run: .venv/bin/python -m magic_book_gen.publisher
+      - run: .venv/bin/magic-book-gen check examples/journal.md --verify-layout --json
+      - run: .venv/bin/python tests/browser_suite.py
+      - run: uv build
+      - run: python3 -m zipfile -c dist/magic-book-gen-skill.zip skills/magic-book-gen
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: magic-book-gen-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            magic-book-gen/dist/*.whl
+            magic-book-gen/dist/*.tar.gz
+            magic-book-gen/dist/*.zip
+            magic-book-gen/dist/*.html
+            magic-book-gen/NOTICE
+            magic-book-gen/LICENSE
+            magic-book-gen/OUTPUT-LICENSE.md
