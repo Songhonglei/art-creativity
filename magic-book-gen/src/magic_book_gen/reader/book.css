@@ -520,7 +520,7 @@ dialog::backdrop {
   );
   box-shadow: inset 0 0 9px #66360d54;
 }
-.sheet::before,
+.paper-texture,
 .sheet::after {
   content: '';
   position: absolute;
@@ -528,7 +528,7 @@ dialog::backdrop {
   border-radius: inherit;
   pointer-events: none;
 }
-.sheet::before {
+.paper-texture {
   background:
     var(--paper-light),
     var(--leaf-texture) center/100% 100%,
@@ -538,7 +538,7 @@ dialog::backdrop {
 .sheet::after {
   background: var(--lightfall);
 }
-.sheet::before,
+.paper-texture,
 .sheet::after {
   z-index: -1;
 }
@@ -1207,7 +1207,7 @@ body.closed :is(#volume, .arrow, #progress, #toc, #titleButton, #settings, #note
   .make {
     border: 1px solid ButtonText;
   }
-  .sheet::before,
+  .paper-texture,
   .sheet::after {
     display: none;
   }

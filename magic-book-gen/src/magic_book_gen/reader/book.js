@@ -197,8 +197,15 @@ function renderPiece(piece, measuring = false) {
   el.dataset.end = end;
   return el;
 }
+function paper(className) {
+  const el = make('div', className);
+  const texture = make('div', 'paper-texture');
+  texture.setAttribute('aria-hidden', 'true');
+  el.append(texture);
+  return el;
+}
 function sheet(left, which = chapter) {
-  const el = make('div', columns === 1 ? 'sheet' : left ? 'sheet verso' : 'sheet recto');
+  const el = paper(columns === 1 ? 'sheet' : left ? 'sheet verso' : 'sheet recto');
   const tag = make('div', 'running');
   tag.append(make('span', '', left ? book.title : chapters[which].title));
   el.append(tag, make('div', 'content'), make('div', 'folio'));

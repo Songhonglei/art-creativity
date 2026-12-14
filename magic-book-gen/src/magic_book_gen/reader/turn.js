@@ -20,7 +20,7 @@ function liftLeaf(direction, target, fromTop = false) {
   const incoming = sheetsFor(target.which, target.layout, target.first);
   const outer = direction > 0 ? columns - 1 : 0;
   const front = original[outer];
-  const back = columns === 2 ? incoming[1 - outer] : make('div', 'sheet blank');
+  const back = columns === 2 ? incoming[1 - outer] : paper('sheet blank');
   const layer = make('div', 'turning');
   layer.inert = true;
   layer.setAttribute('aria-hidden', 'true');
@@ -312,7 +312,7 @@ function closeBinding() {
   const board = make('div', 'closing-board');
   const edge = make('div', 'page-edges');
   const shadow = make('div', 'binding-shadow');
-  const leaf = single ? make('div', 'sheet verso') : spread.firstElementChild;
+  const leaf = single ? paper('sheet verso') : spread.firstElementChild;
   const controls = [$('#bar'), $('main'), $('#progress')];
   const coverSize = cover.getBoundingClientRect();
   const bounds = volume.getBoundingClientRect();

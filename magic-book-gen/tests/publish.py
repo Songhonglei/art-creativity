@@ -47,13 +47,13 @@ def check_theme(frame, theme):
     """A theme flag alone cannot prove that the cover and actual paper changed."""
     frame.locator(f'body[data-ready][data-theme="{theme}"]').wait_for(timeout=6000)
     prefix = "dawn-" if theme == "dawn" else ""
-    for texture, selector, pseudo in [
-        ("binding", "#cover", None),
-        ("desk", "body", None),
-        ("leaf", ".sheet", "::before"),
+    for texture, selector in [
+        ("binding", "#cover"),
+        ("desk", "body"),
+        ("leaf", "#spread .paper-texture"),
     ]:
         current = frame.locator(selector).first.evaluate(
-            "(el,pseudo)=>getComputedStyle(el,pseudo).backgroundImage", pseudo
+            "el=>getComputedStyle(el).backgroundImage"
         )
         content = (
             ROOT / "src/magic_book_gen/assets" / f"{prefix}{texture}.webp"
