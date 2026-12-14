@@ -82,6 +82,12 @@ def gestures(browser):
     for key in ("ArrowRight", "ArrowRight", "ArrowLeft", "ArrowLeft"):
         page.keyboard.press(key)
     assert page.evaluate("chapter===0 && index===0")
+    page.evaluate("()=>{turnQuality='light'; lastTurn=-Infinity;turn(1)}")
+    assert page.evaluate("movingLeaf.flap.style.overflow==='hidden'")
+    page.wait_for_function("!activeTurn")
+    page.keyboard.press("ArrowLeft")
+    page.wait_for_function("!activeTurn")
+    assert page.evaluate("index===0 && !movingLeaf")
     page.emulate_media(reduced_motion="reduce")
     page.keyboard.press("ArrowRight")
     assert page.locator(".turning").count() == 0
@@ -223,6 +229,8 @@ def bench(browser, url):
     tasks = page.evaluate("longTasks")
     max_handler = page.evaluate("Math.max(...handlers)")
     print(
+        "turn_mode",
+        page.evaluate("turnQuality"),
         "ready_ms",
         round(opened),
         "rapid_p95_ms",

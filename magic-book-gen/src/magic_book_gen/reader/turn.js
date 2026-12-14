@@ -155,6 +155,69 @@ function paintDrag(drag) {
   for (const key of Object.keys(frame)) Object.assign(drag.leaf[key].style, frame[key]);
 }
 
+// Profile one uninterrupted turn on this display. Slow compositors can use
+// moving rectangular windows instead of repainting curved masks every frame.
+let turnQuality = 'sampling';
+function sampleCadence(leaf) {
+  let previous = 0;
+  let slow = 0;
+  let frames = 0;
+  function sample(now) {
+    if (leaf !== movingLeaf || document.hidden) return;
+    if (previous) {
+      frames++;
+      if (now - previous > 27) slow++;
+    }
+    previous = now;
+    if (slow >= 4) turnQuality = 'light';
+    else if (frames >= 18) turnQuality = 'curved';
+    else requestAnimationFrame(sample);
+  }
+  requestAnimationFrame(sample);
+}
+
+function slidingFold(leaf, duration) {
+  const d = leaf.direction;
+  const travel = d * leaf.width;
+  const skew = d * Math.atan((0.21 * leaf.width) / leaf.height);
+  const timings = { duration, fill: 'both', easing: 'cubic-bezier(.36,.08,.35,1)' };
+  const windowFrames = [0, 0.5, 1].map((p) => ({
+    transform: 'translateX(' + -travel * p + 'px) skewX(' + (p === 0.5 ? skew : 0) + 'rad)',
+  }));
+  // Counter-transform the printed side so only the fold crosses the text.
+  for (const side of [leaf.face, leaf.flap]) {
+    side.style.overflow = 'hidden';
+    side.style.transformOrigin = 'center';
+    side.style.willChange = 'transform';
+  }
+  leaf.face.animate(windowFrames, timings);
+  leaf.face.firstElementChild.animate(
+    [0, 0.5, 1].map((p) => ({
+      transform: 'skewX(' + (p === 0.5 ? -skew : 0) + 'rad) translateX(' + travel * p + 'px)',
+    })),
+    timings,
+  );
+  leaf.flap.firstElementChild.animate(
+    [
+      { transform: 'translateX(' + travel + 'px)' },
+      { transform: 'translateX(' + travel / 2 + 'px) rotate(' + -skew * 0.65 + 'rad)' },
+      { transform: 'translateX(0px)' },
+    ],
+    timings,
+  );
+  leaf.roll.style.transform =
+    'translate(' + (d > 0 ? '100%' : '0%') + ', 50%) scaleX(' + -d * 0.38 + ')';
+  leaf.roll.animate([{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }], timings);
+  leaf.cast.animate(
+    [0, 0.5, 1].map((p) => ({
+      transform: `translate(${(d > 0 ? 1 - p : p) * 100}%, 16.6667%) skewX(${p === 0.5 ? skew : 0}rad) scaleX(${d * 0.4})`,
+      opacity: p === 0.5 ? 1 : 0,
+    })),
+    timings,
+  );
+  return leaf.flap.animate(windowFrames, timings);
+}
+
 function settleLeaf(leaf, complete, start = 0, tilt = 0, speed = 0) {
   const end = complete ? 1 : 0;
   const distance = Math.abs(end - start);
@@ -170,6 +233,15 @@ function settleLeaf(leaf, complete, start = 0, tilt = 0, speed = 0) {
           (1 + speed * 0.26),
       )
     : 360;
+  // Pointer gestures keep the exact geometry the user has already pulled.
+  if (complete && !start && turnQuality === 'light') {
+    activeTurn = slidingFold(leaf, duration);
+    activeTurn.onfinish = () => {
+      if (movingLeaf === leaf) finishTurn();
+    };
+    return;
+  }
+  if (complete && !start && turnQuality === 'sampling') sampleCadence(leaf);
   const count = Math.ceil(duration / 24);
   const tracks = { face: [], flap: [], cast: [], roll: [] };
   // Hermite interpolation keeps the release velocity and comes to rest at the
