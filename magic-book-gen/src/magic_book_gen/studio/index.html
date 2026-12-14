@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>魔法书 · 制书台</title>
+    <link rel="icon" type="image/webp" href="/press.webp" />
+    <link rel="preload" as="font" href="/press.woff2" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/studio.css" />
+  </head>
+  <body>
+    <header>
+      <a href="/" class="brand" title="打开样书">
+        <img src="/press.webp" width="58" height="58" alt="" />
+        <span class="wordmark">魔法书</span><span class="press-title">制书台</span>
+      </a>
+      <div class="actions">
+        <a id="preferencesLink" href="/settings" target="_blank" rel="noopener" title="在新标签页打开设置">设置</a>
+        <button id="save">保存工程</button
+        ><button id="export" class="primary" disabled>导出书籍</button>
+      </div>
+    </header>
+    <main>
+      <section class="editor">
+        <div class="line">
+          <h1>书稿</h1>
+          <div>
+            <button id="open" class="quiet">打开工程</button><button id="import">导入书稿</button>
+          </div>
+        </div>
+        <input hidden type="file" id="project" accept=".json" /><input
+          hidden
+          type="file"
+          id="document"
+          accept=".md,.markdown,.txt"
+        />
+        <input
+          hidden
+          type="file"
+          id="photos"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          multiple
+        />
+        <div class="fields">
+          <label>书名<input id="title" maxlength="140" placeholder="未命名手稿" /></label
+          ><label>署名<input id="author" maxlength="100" placeholder="选填" /></label>
+        </div>
+        <div class="line tools">
+          <div><button id="image">＋ 配图</button><button id="breakPage">插入分页</button></div>
+          <select id="format" aria-label="书稿格式">
+            <option value="md">Markdown</option>
+            <option value="txt">纯文本</option>
+          </select>
+        </div>
+        <textarea
+          id="source"
+          aria-label="书稿正文"
+          placeholder="在这里粘贴文字，或导入 Markdown、TXT 文件。用 # 标记章名。"
+          spellcheck="false"
+        ></textarea>
+        <div class="line meta">
+          <span id="length">0 字</span><button id="sample" class="quiet">载入示例</button>
+        </div>
+        <div id="assets"></div>
+        <details id="structure">
+          <summary>章节顺序</summary>
+          <div id="chapters"></div>
+        </details>
+        <details>
+          <summary>封面与阅读</summary>
+          <button type="button" id="applyDefaults" class="quiet" disabled>应用新书默认值</button>
+          <label
+            >主题<select id="theme">
+              <option value="forest">夜航 · 孔雀绿</option>
+              <option value="dawn">晨曦 · 赤陶红</option>
+            </select></label
+          >
+          <label
+            >封面图<select id="cover">
+              <option value="">默认装帧</option>
+            </select></label
+          >
+          <label><input type="checkbox" id="intro" checked />首次打开时显示封面</label>
+          <label><input type="checkbox" id="sound" />启用翻页音效</label>
+        </details>
+        <details id="inserts">
+          <summary>批注与互动</summary>
+          <div class="tools">
+            <button id="authorNote">插入作者批注</button> <button id="star">插入星盘</button>
+          </div>
+          <p class="hint">编辑插入的文本。星盘第一行是问题，后续行是打开后显示的内容。</p>
+        </details>
+        <details id="assistant">
+          <summary>AI 加工</summary>
+          <p id="provider" class="hint">检查本机模型配置…</p>
+          <div id="aiControls" hidden>
+            <label>章节<select id="part"></select></label>
+            <label
+              >加工方式<select id="task">
+                <option>撰写导语</option>
+                <option>改编本章</option>
+                <option>生成摘要</option>
+                <option>章节结构建议</option>
+                <option>插图提示</option>
+              </select></label
+            >
+            <button id="ask">生成建议</button> <button id="stop" hidden>停止</button>
+            <div id="aiStatus" role="status"></div>
+            <div id="suggestion" hidden>
+              <label>原文<textarea id="original" readonly></textarea></label>
+              <label>建议稿<textarea id="proposal"></textarea></label>
+              <button id="apply" class="primary">应用到本章</button><button id="discard">放弃</button>
+            </div>
+            <button id="undo" hidden>撤销上次应用</button>
+          </div>
+        </details>
+        <div class="generate">
+          <button id="build" class="primary">生成预览</button>
+          <div id="message" role="status"></div>
+        </div>
+      </section>
+      <section class="preview">
+        <div class="line">
+          <div class="tabs">
+            <button id="wide" aria-pressed="true">桌面</button
+            ><button id="narrow" aria-pressed="false">手机</button>
+          </div>
+          <button id="full">全屏预览</button>
+        </div>
+        <div id="stage"><iframe id="reader" title="图书预览" src="/"></iframe></div>
+        <div id="checks" aria-live="polite">当前展示样书《星夜观测手记》</div>
+      </section>
+    </main>
+    <dialog id="downloads">
+      <div class="line">
+        <h2>导出书籍</h2>
+        <button id="cancel" aria-label="关闭">×</button>
+      </div>
+      <p id="report"></p>
+      <button id="zip" class="primary">下载静态文件夹 ZIP</button>
+      <p>解压后将整个目录放到静态服务器，入口为 index.html。</p>
+      <button id="html">下载单个 HTML</button>
+      <p id="estimate"></p>
+      <div id="downloadStatus" role="status"></div>
+    </dialog>
+    <script src="/studio.js"></script>
+  </body>
+</html>

@@ -48,7 +48,12 @@
 <p>九座中国城市的公路车骑行赛。躲车抢检查点，攒连击换星级，完赛生成一张能直接发出去的领奖台晒图。</p>
 <p><a href="#run-locally">本地体验</a> · <a href="city-rider/">源码与说明</a></p>
 </td>
-<td width="50%" valign="top"></td>
+<td width="50%" valign="top">
+<a href="magic-book-gen/"><img src="docs/images/magic-book-gen.jpg" alt="Magic Book Gen" width="100%"></a>
+<h3>Magic Book Gen</h3>
+<p>从 Markdown 或纯文本生成离线翻页书，支持制书台和 Agent 命令行。</p>
+<p><a href="magic-book-gen/">安装和示例</a></p>
+</td>
 </tr>
 </table>
 
@@ -84,6 +89,7 @@ npm run dev
 
 | 项目 | 内容 | 技术栈 |
 | --- | --- | --- |
+| [Magic Book Gen](magic-book-gen/) | 从 Markdown 或纯文本生成离线翻页书，支持制书台和 Agent 命令行。 | Python + HTML / CSS / JavaScript |
 | [沪上游侠](shanghai-ranger/) | 都市夜巡、战斗与宠物成长 | Vite + React + Three.js |
 | [牛马求生记](niuma-week-game/) | 职场剧情选择与跨局档案 | HTML / CSS / JavaScript |
 | [城市骑行侠](city-rider/) | 九城骑行、道具连击与领奖台晒图 | HTML / CSS / Canvas / WebAudio |
@@ -96,3 +102,5 @@ npm run dev
 ## 许可
 
 自有代码及随软件提供的原创内容采用 [PolyForm Noncommercial 1.0.0](LICENSE)。这是源码公开的非商业许可，不属于 OSI 定义的开源许可。第三方依赖、字体和素材保留各自许可，历史版本已授予的权利不追溯撤销。详见 [LICENSING.md](LICENSING.md)。
+
+Magic Book Gen 另有[成书商用授权](magic-book-gen/OUTPUT-LICENSE.md)，可销售和分发制作出的书籍。

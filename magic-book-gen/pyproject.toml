@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "magic-book-gen"
+version = "0.1.0"
+description = "A local illustrated flipbook studio and command line publisher"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "LicenseRef-PolyForm-Noncommercial-1.0.0"
+license-files = ["LICENSE", "NOTICE", "OUTPUT-LICENSE.md", "src/magic_book_gen/assets/OFL*.txt"]
+dependencies = ["fonttools[woff]>=4.55,<5", "markdown-it-py>=3,<5", "Pillow>=10,<14"]
+
+[project.optional-dependencies]
+check = ["playwright>=1.56,<2"]
+dev = ["playwright==1.56.0", "ruff>=0.12,<1"]
+
+[project.scripts]
+magic-book-gen = "magic_book_gen.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/magic_book_gen"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"project-license.json" = "magic_book_gen/project-license.json"
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/examples", "/skills", "/AGENTS.md", "/*.md", "/project-license.json", "/LICENSE", "/NOTICE", "/pyproject.toml"]

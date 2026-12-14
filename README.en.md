@@ -48,7 +48,12 @@ Creative web experiences, browser games, and interactive 3D studies built with A
 <p>Road-bike time trials through nine Chinese cities. Dodge traffic, hit checkpoints, chain coin combos, and finish with a shareable podium poster.</p>
 <p><a href="#run-locally">Run locally</a> · <a href="city-rider/">Source & guide</a></p>
 </td>
-<td width="50%" valign="top"></td>
+<td width="50%" valign="top">
+<a href="magic-book-gen/README.en.md"><img src="docs/images/magic-book-gen.jpg" alt="Magic Book Gen" width="100%"></a>
+<h3>Magic Book Gen</h3>
+<p>Build offline flipbooks from Markdown or plain text in a local studio or from an agent CLI.</p>
+<p><a href="magic-book-gen/README.en.md">Install and try</a></p>
+</td>
 </tr>
 </table>
 
@@ -84,6 +89,7 @@ Upcycle AI Tool also runs on Node.js (>= 18) but has no third-party dependencies
 
 | Project | Experience | Stack |
 | --- | --- | --- |
+| [Magic Book Gen](magic-book-gen/README.en.md) | Build offline flipbooks from Markdown or plain text in a local studio or from an agent CLI. | Python + HTML / CSS / JavaScript |
 | [Shanghai Ranger](shanghai-ranger/) | City patrols, combat, and pet progression | Vite + React + Three.js |
 | [Office Survival](niuma-week-game/) | Workplace choices and persistent career records | HTML / CSS / JavaScript |
 | [City Rider](city-rider/) | Nine-city cycling, power-ups, and podium posters | HTML / CSS / Canvas / WebAudio |
@@ -96,3 +102,5 @@ Language links switch the repository documentation. Most application interfaces 
 ## License
 
 Copyright-holder-owned code and original content supplied with the software use the [PolyForm Noncommercial License 1.0.0](LICENSE). This is source-available software with noncommercial restrictions, not OSI-defined open source. Third-party dependencies, fonts, and assets retain their own licenses. Rights already granted under earlier versions are not retroactively revoked. See [LICENSING.md](LICENSING.md) for scope and commercial licensing.
+
+Magic Book Gen includes [additional permission for commercial distribution of finished books](magic-book-gen/OUTPUT-LICENSE.md).

@@ -48,7 +48,12 @@ AI を活用して制作した、創作 Web ページ、ブラウザゲーム、
 <p>中国 9 都市の街並みを走るロードバイクのタイムトライアル。車列を避け、チェックポイントで時間を伸ばし、コインの連続取得で星を集め、完走すると表彰台のポスターを生成します。</p>
 <p><a href="#run-locally">ローカルで実行</a> · <a href="city-rider/">ソースと説明</a></p>
 </td>
-<td width="50%" valign="top"></td>
+<td width="50%" valign="top">
+<a href="magic-book-gen/README.en.md"><img src="docs/images/magic-book-gen.jpg" alt="Magic Book Gen" width="100%"></a>
+<h3>Magic Book Gen</h3>
+<p>Markdown やテキストから、ブラウザと CLI でオフライン閲覧できる本を作成します。</p>
+<p><a href="magic-book-gen/README.en.md">導入と使い方</a></p>
+</td>
 </tr>
 </table>
 
@@ -84,6 +89,7 @@ Upcycle AI Tool も Node.js（>= 18）で動作しますが、サードパーテ
 
 | プロジェクト | 内容 | 技術構成 |
 | --- | --- | --- |
+| [Magic Book Gen](magic-book-gen/README.en.md) | Markdown やテキストから、ブラウザと CLI でオフライン閲覧できる本を作成します。 | Python + HTML / CSS / JavaScript |
 | [Shanghai Ranger](shanghai-ranger/) | 都市の夜間巡回、戦闘、ペット育成 | Vite + React + Three.js |
 | [Office Survival](niuma-week-game/) | 職場での選択と周回をまたぐ記録 | HTML / CSS / JavaScript |
 | [City Rider](city-rider/) | 9 都市のサイクリング、アイテムと表彰台ポスター | HTML / CSS / Canvas / WebAudio |
@@ -96,3 +102,5 @@ Upcycle AI Tool も Node.js（>= 18）で動作しますが、サードパーテ
 ## ライセンス
 
 権利者が保有するコードと、ソフトウェアに含まれるオリジナルコンテンツには [PolyForm Noncommercial License 1.0.0](LICENSE) が適用されます。ソースは公開されていますが、非商用制限があるため、OSI の定義によるオープンソースではありません。第三者の依存パッケージ、フォント、素材は各自のライセンスに従います。過去のバージョンで既に付与された権利は遡って撤回されません。適用範囲と商用許諾については [LICENSING.md](LICENSING.md) を参照してください。
+
+Magic Book Gen には[完成した書籍の販売・配布に関する追加許諾](magic-book-gen/OUTPUT-LICENSE.md)があります。

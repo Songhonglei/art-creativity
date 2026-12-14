@@ -1,0 +1,1 @@
+"""Generate portable illustrated books."""

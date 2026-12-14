@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>设置 · 魔法书制书台</title>
+    <link rel="icon" href="/press.webp" />
+    <link rel="stylesheet" href="/studio.css" />
+    <link rel="stylesheet" href="/settings.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="/press.webp" alt="" width="54" height="54" /><span class="wordmark">魔法书</span
+        ><span class="press-title">设置</span>
+      </div>
+      <div class="actions">
+        <a href="/studio" id="return">返回制书台</a
+        ><button class="primary" form="preferences" id="commit" disabled>保存设置</button>
+      </div>
+    </header>
+    <div class="workspace">
+      <nav aria-label="设置分类">
+        <a href="#connection">AI 连接</a><a href="#generation">生成参数</a
+        ><a href="#prompts">加工提示词</a> <a href="#book">新书默认值</a><a href="#motion">阅读动效</a
+        ><a href="#images">图片处理</a><a href="#service">本机服务</a>
+      </nav>
+      <div class="panel">
+        <div id="message" role="status">加载设置…</div>
+        <form id="preferences" hidden autocomplete="off">
+          <section id="connection">
+            <div class="section-head">
+              <h1>AI 连接</h1>
+              <div>
+                <input type="checkbox" id="enabled" /><label for="enabled">启用 AI 加工</label>
+              </div>
+            </div>
+            <p class="hint" id="auth"></p>
+            <label for="api_base">接口地址</label>
+            <input
+              type="url"
+              id="api_base"
+              spellcheck="false"
+              placeholder="https://…/v1"
+              aria-describedby="endpoint-tip"
+            />
+            <p id="endpoint-tip" class="hint">
+              支持 HTTPS 和本机 HTTP，包含版本路径。应用会追加 /chat/completions。
+            </p>
+            <label for="model">模型名称</label>
+            <div class="model-row">
+              <input id="model" list="models" spellcheck="false" /><datalist id="models"></datalist
+              ><button type="button" id="fetchModels">读取模型</button>
+            </div>
+            <p id="modelStatus" class="hint" role="status"></p>
+            <div class="test">
+              <button type="button" id="test">测试连接</button
+              ><span class="hint">用当前填写的参数发送一次测试短句，可能消耗额度。</span>
+            </div>
+            <div id="testStatus" role="status"></div>
+          </section>
+          <section id="generation">
+            <div class="section-head">
+              <h2>生成参数</h2>
+              <button type="button" data-reset="generation">恢复默认</button>
+            </div>
+            <p class="hint">
+              温度、Top P 和最大输出留空时沿用模型默认值。部分模型只支持默认采样参数。
+            </p>
+            <div class="grid" id="generationFields"></div>
+          </section>
+          <section id="prompts">
+            <h2>加工提示词</h2>
+            <p class="hint">每次只使用所选任务的提示词和章稿。保存后下次生成时生效。</p>
+            <div id="promptFields"></div>
+          </section>
+          <section id="book">
+            <div class="section-head">
+              <h2>新书默认值</h2>
+              <button type="button" data-reset="book">恢复默认</button>
+            </div>
+            <p class="hint">
+              用于新书。正在编辑的书可在「封面与阅读」中手动应用。读者可按自己的习惯调节字号和阅读方式。
+            </p>
+            <div class="grid">
+              <div>
+                <label for="theme">装帧主题</label
+                ><select id="theme">
+                  <option value="forest">夜航 · 孔雀绿</option>
+                  <option value="dawn">晨曦 · 赤陶红</option>
+                </select>
+              </div>
+              <div>
+                <label for="size">正文字号</label
+                ><select id="size"></select>
+              </div>
+            </div>
+            <div class="grid" id="readingFields"></div>
+            <div class="flags">
+              <div><input type="checkbox" id="intro" /><label for="intro">首次显示封面</label></div>
+              <div><input type="checkbox" id="sound" /><label for="sound">开启音效</label></div>
+              <div><input type="checkbox" id="scroll" /><label for="scroll">连续阅读</label></div>
+            </div>
+          </section>
+          <section id="motion">
+            <div class="section-head">
+              <h2>阅读动效</h2>
+              <button type="button" data-reset="motion">恢复默认</button>
+            </div>
+            <p class="hint">单位为毫秒，数值越大越慢。工具栏淡出延迟设为 0 时常显。</p>
+            <div class="grid" id="motionFields"></div>
+          </section>
+          <section id="images">
+            <div class="section-head">
+              <h2>图片处理</h2>
+              <button type="button" data-reset="images">恢复默认</button>
+            </div>
+            <p class="hint">只对之后添加的图片生效。大图尺寸越高，导出文件通常越大。</p>
+            <div class="grid" id="imageFields"></div>
+          </section>
+          <section id="service">
+            <h2>本机服务</h2>
+            <dl id="runtime"></dl>
+            <p class="hint">
+              端口由启动参数 --port 指定，修改后需重启。阅读进度、书签和批注按书保存在读者浏览器中。
+            </p>
+          </section>
+        </form>
+      </div>
+    </div>
+    <script src="/settings.js"></script>
+  </body>
+</html>
