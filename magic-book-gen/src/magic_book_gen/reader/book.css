@@ -720,6 +720,20 @@ dialog::backdrop {
 .turning[data-side='right'] > .sheet {
   left: 0;
 }
+.paper-face,
+.paper-back {
+  /* These layers exist only during a curl. Keep the printed pages rasterized
+     separately from the changing masks and highlights. */
+  will-change: transform, clip-path;
+}
+.turning .sheet {
+  contain: layout style paint;
+  transform: translateZ(0);
+}
+.turning .roll,
+.turning .cast {
+  will-change: transform, opacity;
+}
 .paper-face > .sheet,
 .paper-back > .sheet {
   position: absolute;

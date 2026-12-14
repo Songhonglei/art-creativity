@@ -177,7 +177,18 @@ def bench(browser, url):
     page.goto(url)
     page.wait_for_selector("body[data-ready]")
     opened = page.evaluate("performance.now()")
-    page.evaluate("""()=>{
+    # Measure the first fully drawn page separately, then warm both directions.
+    # The first forward curl used to be cancelled on the very next frame.
+    page.evaluate("""async()=>{
+      await document.fonts.ready;
+      await Promise.all([...document.querySelectorAll('#spread img')].map(i=>i.decode()));
+      for(const button of ['#next','#prev']){
+        lastTurn=-Infinity;
+        document.querySelector(button).click();
+        while(activeTurn)await new Promise(requestAnimationFrame);
+      }
+      await new Promise(requestAnimationFrame);
+      window.handlers=[];
       window.longTasks=[];
       new PerformanceObserver(list=>longTasks.push(...list.getEntries().map(e=>e.duration))).observe({type:'longtask'});
     }""")
@@ -187,6 +198,7 @@ def bench(browser, url):
         await new Promise(requestAnimationFrame);
         const t=performance.now();
         document.querySelector(i%2?'#prev':'#next').click();
+        handlers.push(performance.now()-t);
         await new Promise(requestAnimationFrame);
         if(i>1)durations.push(performance.now()-t);
       }
@@ -197,8 +209,10 @@ def bench(browser, url):
       lastTurn=0;
       const intervals=[];
       await new Promise(requestAnimationFrame);
+      const begin=performance.now();
       document.querySelector('#next').click();
       let last=performance.now();
+      handlers.push(last-begin);
       while(activeTurn){
         const now=await new Promise(requestAnimationFrame);
         intervals.push(now-last);
@@ -207,6 +221,7 @@ def bench(browser, url):
       return intervals;
     }""")
     tasks = page.evaluate("longTasks")
+    max_handler = page.evaluate("Math.max(...handlers)")
     print(
         "ready_ms",
         round(opened),
@@ -216,6 +231,8 @@ def bench(browser, url):
         round(max(samples), 1),
         "long_tasks",
         tasks,
+        "max_handler_ms",
+        round(max_handler, 1),
         "animation_median_frame_ms",
         round(statistics.median(frames), 1),
         "animation_p95_frame_ms",
@@ -226,6 +243,7 @@ def bench(browser, url):
     assert (
         opened < 1500
         and samples[47] < 100
+        and max_handler < 50
         and not tasks
         and not page.locator(".turning").count()
     )
