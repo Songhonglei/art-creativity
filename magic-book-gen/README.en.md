@@ -2,6 +2,8 @@
 
 Publish a UTF-8 Markdown manuscript, text file or version 1 studio project as a self-contained HTML book, static folder or ZIP. The Chinese-language studio and command line share one renderer. No account or AI service is required.
 
+The optional [Web and CloudBase deployment guide](deploy/README.md) covers the loopback web server, Python event function and in-browser fallback. The offline CLI works independently.
+
 ## Quick start
 
 Use Python 3.10+ in a virtual environment. From the repository root run:

@@ -6,8 +6,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 from .assistant_api import config, list_models, suggest, test_model
-from .manuscript import compile_book
-from .publisher import ASSETS, ROOT, font_for, package, render, sample
+from .generate import generate
+from .publisher import ASSETS, ROOT, font_for, render, sample
 from .settings import current, public_settings, save_settings
 
 MAX_BYTES = 72 * 1024 * 1024
@@ -110,22 +110,10 @@ class LocalHandler(BaseHTTPRequestHandler):
                 return self.send_data(suggest(data))
             if self.path not in ("/api/build", "/api/zip"):
                 return self.send_error(404)
-            book, issues, ranges = compile_book(data)
+            result = generate(self.path.split("/")[-1], data)
             if self.path == "/api/zip":
-                if any(x["error"] for x in issues):
-                    raise ValueError("请先补全缺少的图片")
-                return self.send_data(package(book), "application/zip")
-            return self.send_data(
-                {
-                    "html": render(book),
-                    "issues": issues,
-                    "sections": ranges,
-                    "chapters": [
-                        {"title": ch["title"], "sourceIndex": ch["sourceIndex"]}
-                        for ch in book["chapters"]
-                    ],
-                }
-            )
+                return self.send_data(result, "application/zip")
+            return self.send_data(result)
         except (ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
             self.send_data(
                 {

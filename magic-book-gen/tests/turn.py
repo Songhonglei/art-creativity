@@ -89,6 +89,7 @@ def gestures(browser):
     page.wait_for_function("!activeTurn")
     assert page.evaluate("index===0 && !movingLeaf")
     page.emulate_media(reduced_motion="reduce")
+    page.wait_for_function("reduced.matches")
     page.keyboard.press("ArrowRight")
     assert page.locator(".turning").count() == 0
     page.click("#ribbon")
@@ -103,6 +104,7 @@ def gestures(browser):
     page.click("#unseal")
     assert page.evaluate("index===0 && chapter===0")
     page.emulate_media(reduced_motion="no-preference")
+    page.wait_for_function("!reduced.matches")
     page.set_viewport_size({"width": 390, "height": 844})
     page.wait_for_function("columns===1 && pageWidth<390")
     page.evaluate("()=>{lastTurn=-Infinity;turn(1)}")

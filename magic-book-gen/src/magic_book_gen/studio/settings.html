@@ -4,14 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>设置 · 魔法书制书台</title>
-    <link rel="icon" href="/press.webp" />
-    <link rel="stylesheet" href="/studio.css" />
-    <link rel="stylesheet" href="/settings.css" />
+    <link rel="icon" href="./press.webp" />
+    <link rel="stylesheet" href="./studio.css" />
+    <link rel="stylesheet" href="./settings.css" />
   </head>
   <body>
     <header>
       <div class="brand">
-        <img src="/press.webp" alt="" width="54" height="54" /><span class="wordmark">魔法书</span
+        <img src="./press.webp" alt="" width="54" height="54" /><span class="wordmark">魔法书</span
         ><span class="press-title">设置</span>
       </div>
       <div class="actions">
@@ -35,7 +35,9 @@
                 <input type="checkbox" id="enabled" /><label for="enabled">启用 AI 加工</label>
               </div>
             </div>
+            <!-- model route -->
             <p class="hint" id="auth"></p>
+            <div id="directSettings">
             <label for="api_base">接口地址</label>
             <input
               type="url"
@@ -53,6 +55,7 @@
               ><button type="button" id="fetchModels">读取模型</button>
             </div>
             <p id="modelStatus" class="hint" role="status"></p>
+            </div>
             <div class="test">
               <button type="button" id="test">测试连接</button
               ><span class="hint">用当前填写的参数发送一次测试短句，可能消耗额度。</span>
@@ -128,6 +131,7 @@
         </form>
       </div>
     </div>
-    <script src="/settings.js"></script>
+    <!-- deployment scripts -->
+    <script src="./settings.js"></script>
   </body>
 </html>

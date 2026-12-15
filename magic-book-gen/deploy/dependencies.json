@@ -1,0 +1,52 @@
+{
+  "shared": {
+    "markdown_it_py-4.3.0-py3-none-any.whl": [
+      "https://files.pythonhosted.org/packages/c9/31/5f0ac2f1a1c67423c995c731a11cd4ad05d081a2be969d74f868bdb9cc70/markdown_it_py-4.3.0-py3-none-any.whl",
+      "sha256:7aa1511a46c39138de78d9eba92ce47e63124d8003fc98b3a351909e04239efa"
+    ],
+    "mdurl-0.1.2-py3-none-any.whl": [
+      "https://files.pythonhosted.org/packages/b3/38/89ba8ad64ae25be8de66a6d463314cf1eb366222074cfda9ee839c56a4b4/mdurl-0.1.2-py3-none-any.whl",
+      "sha256:84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8"
+    ]
+  },
+  "scf": {
+    "brotli-1.2.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": [
+      "https://files.pythonhosted.org/packages/71/7e/c1d314406ce47a39180fc66114681d9ac10c2c667e14e4dc1a5e5089f4fb/brotli-1.2.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "sha256:6b3c3d5794212a54434b4856f808f7bdf7ad48eacadaadb5b2346fc9a639365a"
+    ],
+    "fonttools-4.69.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": [
+      "https://files.pythonhosted.org/packages/36/73/2e685084251b7b5724d20a4caddcb4e60b027d0b3a60cec7d78a3bc9f98f/fonttools-4.69.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "sha256:d1f2c6857c79609d3680efb63f8de06d4604752a8a57f6d684e8651b13d424f5"
+    ],
+    "pillow-13.0.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": [
+      "https://files.pythonhosted.org/packages/36/46/f509b74787f40ce0627501089d630b2c741b63b244c1f40b640b3b01e181/pillow-13.0.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "sha256:a625df9a2a5597fa5e5266e01aefc82604bb85d291e3547981e863560d75da6c"
+    ]
+  },
+  "web": {
+    "PYODIDE-LICENSE.txt": [
+      "https://raw.githubusercontent.com/pyodide/pyodide/0.29.3/LICENSE",
+      "sha256:1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5"
+    ],
+    "PYTHON-LICENSE.txt": [
+      "https://raw.githubusercontent.com/python/cpython/3.13/LICENSE",
+      "sha256:78b12c3a81360b357002334f0e70ea0e92eebf7a9b358805c03c48484945f3bb"
+    ],
+    "brotli-1.2.0-cp313-cp313-pyodide_2025_0_wasm32.whl": [
+      "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/brotli-1.2.0-cp313-cp313-pyodide_2025_0_wasm32.whl",
+      "sha256:5ab0f27efecb1504448bed4e78bc617fe61bdb8d7eac33dcf611e3712324161c"
+    ],
+    "fonttools-4.56.0-py3-none-any.whl": [
+      "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/fonttools-4.56.0-py3-none-any.whl",
+      "sha256:9d6518c8ad4d88019bc72045108eca154301014215222408aa047cf4955c726d"
+    ],
+    "pillow-11.3.0-cp313-cp313-pyodide_2025_0_wasm32.whl": [
+      "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pillow-11.3.0-cp313-cp313-pyodide_2025_0_wasm32.whl",
+      "sha256:7e1168616481f685f277d7fad1d197f3a625540542a2cd292cdc8958ab083d6e"
+    ],
+    "pyodide.tgz": [
+      "https://registry.npmjs.org/pyodide/-/pyodide-0.29.3.tgz",
+      "sha512:db6501ba13896b08fbbca5274bbfc5df12bee75e4b25d8e23001e809fb92ebf3db1e23ab4905676300defb6b1b57088e677b0c31ec5d5c809ec3a36a38c40680"
+    ]
+  }
+}
