@@ -1,4 +1,5 @@
 'use strict';
+const web = window.bookWeb;
 const byId = (id) => document.getElementById(id);
 const form = byId('preferences');
 let settings,
@@ -27,6 +28,7 @@ function feedback(message, error = false, node = byId('message')) {
   node.classList.toggle('error', error);
 }
 async function api(name, payload) {
+  if (web) return web.invoke(name, payload);
   const response = await fetch(
     '/api/' + name,
     payload
@@ -84,11 +86,14 @@ function createFields() {
     details.append(element('summary', task), label, area, reset);
     byId('promptFields').append(details);
   }
+  const runtime = web
+    ? [['设置保存在', '当前浏览器'], ['排版引擎', web.local ? '本机服务或浏览器' : '云函数或浏览器']]
+    : [['连接配置', settings.managed ? '环境变量' : '本机配置文件'],
+       ['设置文件', '启动时指定的配置，默认 ~/.config/magic-book-gen/model.json']];
   for (const [label, value] of [
     ['服务地址', location.origin],
     ['工程提交上限', settings.server.maxBytes / 1048576 + ' MiB（含图片编码）'],
-    ['连接配置', settings.managed ? '环境变量' : '本机配置文件'],
-    ['设置文件', '启动时指定的配置，默认 ~/.config/magic-book-gen/model.json'],
+    ...runtime,
   ])
     byId('runtime').append(element('dt', label), element('dd', String(value)));
 }
@@ -105,6 +110,7 @@ function fill(values) {
 function readValues() {
   const values = structuredClone(settings.values);
   for (const name of ['api_base', 'model']) values[name] = byId(name).value.trim();
+  if (web) values.aiRoute = byId('aiRoute').value;
   values.enabled = byId('enabled').checked;
   for (const group of ['book', 'images', 'generation', 'prompts']) {
     for (const key of Object.keys(values[group])) {
@@ -117,17 +123,39 @@ function readValues() {
   }
   return values;
 }
+let serverReady = false,
+  serverText = '正在检查服务端模型…';
+async function checkModel() {
+  const info = await web.health().catch(() => null);
+  serverReady = !!info?.ai?.available;
+  serverText = serverReady
+    ? '由服务端调用 ' +
+      info.ai.host +
+      ' 的 ' +
+      info.ai.model +
+      (info.ai.protected ? '，每次需要访问码。' : '。')
+    : '服务端未配置模型或暂时不可用。可选浏览器直连，也可关闭 AI 继续制书。';
+  if (settings) updateControls();
+}
+if (web) checkModel();
 function updateControls() {
   const active = byId('enabled').checked;
-  byId('api_base').required = byId('model').required = active;
+  const managed = web && byId('aiRoute').value === 'server';
+  byId('directSettings').hidden = managed;
+  byId('api_base').disabled = byId('model').disabled = managed;
+  if (web) byId('auth').textContent = managed
+    ? serverText
+    : '浏览器直接请求你指定的模型服务，密钥仅用于当次请求，不随设置保存。';
+  byId('api_base').required = byId('model').required = active && !managed;
   byId('fetchModels').disabled = !byId('api_base').value.trim();
-  byId('test').disabled = !active || testing;
+  byId('test').disabled = !active || testing || (managed && !serverReady);
   byId('zoomSide').setCustomValidity(
     +byId('zoomSide').value < +byId('previewSide').value ? '放大图尺寸不能小于阅读图尺寸' : '',
   );
 }
 function render() {
   const v = settings.values;
+  if (web) byId('aiRoute').value = v.aiRoute || 'direct';
   fill({
     api_base: v.api_base,
     model: v.model,
@@ -219,7 +247,7 @@ form.onsubmit = async (event) => {
     dirty = false;
     feedback('已保存 · AI 参数下次调用生效，阅读默认值用于新书');
     try {
-      localStorage.setItem('magic-book:settings', settings.revision);
+      localStorage.setItem(web?.notification || 'magic-book:settings', settings.revision);
     } catch {}
   } catch (error) {
     feedback(error.message + '。本页输入已保留。', true);
@@ -234,7 +262,7 @@ window.addEventListener('beforeunload', (event) => {
     event.returnValue = true;
   }
 });
-if (document.referrer && new URL(document.referrer).pathname === '/studio') {
+if (document.referrer && new URL(document.referrer).pathname === (web ? new URL('./', location.href).pathname : '/studio')) {
   byId('return').textContent = '关闭设置';
   byId('return').onclick = (event) => {
     event.preventDefault();
@@ -261,7 +289,7 @@ api('settings')
     render();
     form.hidden = false;
     byId('commit').disabled = false;
-    feedback('本机设置');
+    feedback(web ? '当前浏览器的设置' : '本机设置');
     if (links.some((link) => link.hash === location.hash))
       document.querySelector(location.hash).scrollIntoView();
     highlight();

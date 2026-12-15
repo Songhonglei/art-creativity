@@ -1,0 +1,4 @@
+Pyodide 0.29.3, MPL-2.0. Source: https://github.com/pyodide/pyodide/tree/0.29.3
+Python 3.13 https://github.com/python/cpython/tree/3.13
+Package licenses are included inside each Python wheel and the engine archive.
+Magic Book Gen: https://github.com/Songhonglei/art-creativity/tree/main/magic-book-gen

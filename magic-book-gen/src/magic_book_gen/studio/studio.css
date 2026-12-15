@@ -74,7 +74,7 @@ header,
 }
 @font-face {
   font-family: PressTitle;
-  src: url('/press.woff2') format('woff2');
+  src: url('./press.woff2') format('woff2');
   font-display: swap;
 }
 header {

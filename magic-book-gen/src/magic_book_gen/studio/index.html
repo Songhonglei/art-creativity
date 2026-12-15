@@ -4,14 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>魔法书 · 制书台</title>
-    <link rel="icon" type="image/webp" href="/press.webp" />
-    <link rel="preload" as="font" href="/press.woff2" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/studio.css" />
+    <link rel="icon" type="image/webp" href="./press.webp" />
+    <link rel="preload" as="font" href="./press.woff2" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./studio.css" />
   </head>
   <body>
     <header>
       <a href="/" class="brand" title="打开样书">
-        <img src="/press.webp" width="58" height="58" alt="" />
+        <img src="./press.webp" width="58" height="58" alt="" />
         <span class="wordmark">魔法书</span><span class="press-title">制书台</span>
       </a>
       <div class="actions">
@@ -61,6 +61,7 @@
         <div class="line meta">
           <span id="length">0 字</span><button id="sample" class="quiet">载入示例</button>
         </div>
+        <!-- layout controls -->
         <div id="assets"></div>
         <details id="structure">
           <summary>章节顺序</summary>
@@ -131,6 +132,7 @@
         <div id="checks" aria-live="polite">当前展示样书《星夜观测手记》</div>
       </section>
     </main>
+    <!-- layout choice -->
     <dialog id="downloads">
       <div class="line">
         <h2>导出书籍</h2>
@@ -143,6 +145,7 @@
       <p id="estimate"></p>
       <div id="downloadStatus" role="status"></div>
     </dialog>
-    <script src="/studio.js"></script>
+    <!-- deployment scripts -->
+    <script src="./studio.js"></script>
   </body>
 </html>

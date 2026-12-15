@@ -1,0 +1,14 @@
+{
+  "functionRoot": "dist/functions",
+  "functions": [
+    {
+      "name": "magic-book-api",
+      "runtime": "Python3.11",
+      "handler": "index.main",
+      "timeout": 45,
+      "memorySize": 1024,
+      "installDependency": false,
+      "description": "Magic Book Gen - stateless book renderer and optional model API"
+    }
+  ]
+}

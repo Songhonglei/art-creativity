@@ -1,4 +1,6 @@
 'use strict';
+const web = window.bookWeb;
+const sampleUrl = theme => web ? './' + theme + '.html' : '/?theme=' + theme;
 const $ = (q) => document.querySelector(q);
 const reader = $('#reader'),
   stage = $('#stage'),
@@ -260,6 +262,7 @@ $('#sample').onclick = () => {
   build();
 };
 async function request(path, payload, signal) {
+  if (web) return web.request(path, payload, signal, status);
   const response = await fetch('/api/' + path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -345,7 +348,7 @@ function showChecks(issues) {
 }
 function previewSample() {
   const theme = $('#theme');
-  const url = '/?theme=' + theme.value;
+  const url = sampleUrl(theme.value);
   if (reader.getAttribute('src') !== url) reader.src = url;
   reader.removeAttribute('srcdoc');
   $('#checks').textContent = '样书《星夜观测手记》 · ' + theme.selectedOptions[0].textContent;
@@ -380,7 +383,8 @@ async function build() {
     showChecks(data.issues);
     const count = data.issues.filter((x) => x.error).length;
     $('#export').disabled = count > 0;
-    status(count ? '需修复 ' + count + ' 项' : data.chapters.length + ' 章 · 已生成预览', !!count);
+    const where = web?.renderedBy ? ' · ' + web.renderedBy : '';
+    status(count ? '需修复 ' + count + ' 项' : data.chapters.length + ' 章 · 已生成预览' + where, !!count);
     if (innerWidth <= 830) stage.scrollIntoView({ block: 'center' });
   } catch (error) {
     if (revision === stamp) status(error.message, true);
@@ -442,10 +446,14 @@ function clearSuggestion() {
 $('#discard').onclick = clearSuggestion;
 $('#part').onchange = $('#task').onchange = clearSuggestion;
 $('#stop').onclick = () => pending?.abort();
-async function refreshSettings() {
+async function localSettings() {
   const response = await fetch('/api/settings');
   const data = await response.json();
   if (!response.ok) throw Error(data.error);
+  return data;
+}
+async function refreshSettings() {
+  const data = await (web ? web.settings() : localSettings());
   const settings = data.values;
   localDefaults = settings.book;
   modelRevision = data.revision;
@@ -456,12 +464,23 @@ async function refreshSettings() {
     if (
       settings.book.theme === 'dawn' ||
       reader.hasAttribute('srcdoc') ||
-      reader.getAttribute('src') !== '/'
+      reader.getAttribute('src') !== (web ? './forest.html' : '/')
     ) {
-      reader.src = '/?theme=' + settings.book.theme;
+      reader.src = sampleUrl(settings.book.theme);
       $('#checks').textContent =
         '样书《星夜观测手记》 · ' + $('#theme').selectedOptions[0].textContent;
     }
+  }
+  if (web && settings.aiRoute === 'server') {
+    const info = await web.health().catch(() => null);
+    const ai = info?.ai;
+    $('#aiControls').hidden = !(settings.enabled && ai?.available);
+    $('#provider').textContent = !settings.enabled
+      ? '请在设置中启用 AI 加工。'
+      : ai?.available
+        ? '仅将所选章节经服务端发给 ' + ai.host + ' 的 ' + ai.model + '，可能产生费用。'
+        : '服务端模型暂不可用，可在设置中切换为浏览器直连。';
+    return;
   }
   const enabled = settings.enabled && settings.api_base && settings.model;
   $('#aiControls').hidden = !enabled;
@@ -478,12 +497,12 @@ async function refreshSettings() {
 function loadSettings() {
   refreshSettings().catch(() => {
     $('#aiControls').hidden = true;
-    $('#provider').textContent = '无法读取设置，请检查本机服务。';
+    $('#provider').textContent = web ? '请检查浏览器存储权限和网络。' : '无法读取设置，请检查本机服务。';
   });
 }
 loadSettings();
 window.addEventListener('storage', (event) => {
-  if (event.key === 'magic-book:settings') loadSettings();
+  if (event.key === (web?.notification || 'magic-book:settings')) loadSettings();
 });
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) loadSettings();
