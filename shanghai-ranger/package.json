@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
+    "postbuild": "node scripts/check-web-build.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
     "assets:check": "node scripts/check-assets.mjs"
