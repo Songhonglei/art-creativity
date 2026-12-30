@@ -198,10 +198,15 @@ window.UI = (function () {
       </label>`).join("")}</div></fieldset>`;
   }
   function bindThemePicker() {
-    $$('#overlay-card input[name="theme"]').forEach(input => input.addEventListener("change", () => {
-      if (!input.checked || !window.Theme.apply(input.value)) return;
-      $$(".theme-option").forEach(label => label.classList.toggle("selected", label.dataset.themeOption === input.value));
-    }));
+    // 再次点选当前配色只触发 click；键盘切换单选项时也响应 change。
+    const choose = ({ currentTarget: input }) => {
+      if (!input.checked || $("#overlay").classList.contains("hidden")) return;
+      if (window.Theme.apply(input.value)) closeOverlay();
+    };
+    $$('#overlay-card input[name="theme"]').forEach(input => {
+      input.addEventListener("click", choose);
+      input.addEventListener("change", choose);
+    });
   }
   function showThemes() {
     overlay(`<h2 id="dialog-title">外观</h2>${themePickerHtml()}`, "themes", true);

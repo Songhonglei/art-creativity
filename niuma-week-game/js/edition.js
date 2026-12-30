@@ -5,10 +5,10 @@ window.Edition = (() => {
   const formalSheet = document.getElementById("formal-css");
   const roughSheet = document.getElementById("rough-css");
   const isRough = () => root.dataset.edition === "rough";
-  const label = () => isRough() ? "粗糙" : "正式";
+  const label = () => isRough() ? "粗糙" : "体面";
 
   function updateControl(button) {
-    const next = isRough() ? "正式" : "粗糙";
+    const next = isRough() ? "体面" : "粗糙";
     button.querySelector(".edition-name").textContent = label();
     button.setAttribute("aria-label", `当前画风为${label()}版，切换到${next}版`);
     button.title = `切换到${next}版`;

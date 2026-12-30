@@ -358,7 +358,7 @@ true;
     check("封面和导航图标已加载，装饰矢量图不参与读屏", art.cover && art.hidden && art.ready);
     check("全部人设与 NPC 都有工牌头像，符号 ID 唯一", art.faces && art.unique);
 
-    console.log("\n[A2] 正式与粗糙两种画风");
+    console.log("\n[A2] 体面与粗糙两种画风");
     await require("./e2e_edition")({ evalJson, check, loadPage });
 
     // ---------- B. 存档与结局快照的防御 ----------
