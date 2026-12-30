@@ -19,6 +19,7 @@ const os = require("os");
 const path = require("path");
 const http = require("http");
 const { spawn } = require("child_process");
+const { isDeepStrictEqual } = require("node:util");
 
 const ROOT = path.resolve(__dirname, "..");
 const MIME = {
@@ -133,25 +134,32 @@ if (!window.__e2eRuntime) {
 }
 window.__e2e = {
   sleep: (ms) => new Promise(r => setTimeout(r, ms)),
+  start(cfg) {
+    window.App.newGame(cfg);
+    document.querySelector('#overlay:not(.hidden) #mission-ignore').click();
+    document.querySelector('#overlay:not(.hidden) #day-skip')?.click();
+  },
+  fixture(cfg) {
+    window.GameState.fresh(cfg);
+    window.Missions.accept(window.GameState.data, []);
+  },
   async playWeek(job, persona, maxSteps) {
-    const steps = maxSteps || 900;
+    const steps = maxSteps || 180;
+    let seed = 20261014;
+    Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
     localStorage.clear();
-    window.App.newGame({ job, persona, dept: 'tech', name: 'E2E', no: 'JJ1' });
-    await window.__e2e.sleep(250);
-    const ov0 = document.querySelector('#overlay:not(.hidden)');
-    if (ov0) { ov0.click(); await window.__e2e.sleep(200); }
+    window.__e2e.start({ job, persona, dept: 'tech', name: 'E2E', no: 'JJ1' });
+
     let n = 0;
     while (n < steps) {
       n++;
-      const inline = document.querySelector('#reply-continue');
-      if (inline) { inline.click(); await window.__e2e.sleep(2); continue; }
-      const b = document.querySelector('#overlay:not(.hidden) #ov-btn');
-      if (b) { b.click(); await window.__e2e.sleep(2); continue; }
-      const ov = document.querySelector('#overlay:not(.hidden)');
-      if (ov) { ov.click(); await window.__e2e.sleep(2); continue; }
+      const overlay = document.querySelector('#overlay:not(.hidden)');
+      const next = overlay ? overlay.querySelector('#ov-btn, #day-skip') : document.querySelector('#reply-continue:enabled');
+      if (next) { next.click(); await window.__e2e.sleep(2); continue; }
+      if (overlay) throw Error('未处理的弹层 ' + overlay.innerText.slice(0, 60));
       const es = document.querySelector('#screen-ending');
       if (es && !es.classList.contains('hidden')) break;
-      const cs = document.querySelectorAll('#choices .choice');
+      const cs = document.querySelectorAll('#choices .choice:not(:disabled)');
       if (cs.length) { cs[Math.floor(Math.random() * cs.length)].click(); await window.__e2e.sleep(2); continue; }
       await window.__e2e.sleep(12);
     }
@@ -256,6 +264,7 @@ true;
   // 注意：chrome-headless-shell 加 --headless=new 会让渲染进程崩溃；
   // 且必须带 --no-sandbox --disable-dev-shm-usage，否则 macOS 上 attach 后立即 targetCrashed
   const child = spawn(browserPath, [
+    ...(/headless.shell/.test(browserPath) || process.argv.includes("--keep-open") ? [] : ["--headless=new"]),
     "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage", "--hide-scrollbars",
     "--no-first-run", "--no-default-browser-check",
     "--remote-debugging-port=0", "--user-data-dir=" + profile, "about:blank"
@@ -296,14 +305,27 @@ true;
     return r.result.value;
   };
 
+  async function loadPage(reload = false) {
+    const ready = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("等待页面载入超时")), 12000);
+      const listener = msg => {
+        if (msg.sessionId !== sessionId || msg.method !== "Page.loadEventFired") return;
+        clearTimeout(timer);
+        cdp.handlers = cdp.handlers.filter(h => h !== listener);
+        resolve();
+      };
+      cdp.on(listener);
+    });
+    await Promise.all([ready, reload ? cdp.send("Page.reload", { ignoreCache: true }, sessionId)
+      : cdp.send("Page.navigate", { url: base + "/index.html" }, sessionId)]);
+    await evalJson(PAGE_HELPERS);
+  }
   try {
     const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
     ({ sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true }));
     await cdp.send("Page.enable", {}, sessionId);
     await cdp.send("Runtime.enable", {}, sessionId);
-    await cdp.send("Page.navigate", { url: base + "/index.html" }, sessionId);
-    await new Promise(r => setTimeout(r, 900));
-    await evalJson(PAGE_HELPERS);
+    await loadPage();
 
     // ---------- A. 加载与静态资源 ----------
     console.log("\n[A] 页面加载");
@@ -313,23 +335,38 @@ true;
       noscript: !!document.querySelector('noscript'),
       version: (document.querySelector('link[href*="v="]') || {}).href,
       hasApp: !!window.App, hasEngine: !!window.Engine, hasUI: !!window.UI,
-      screens: ['screen-title','screen-create','screen-main','screen-review','screen-ending'].every(id => !!document.getElementById(id)),
-      eventCount: (window.EV_GENERAL||[]).length + (window.EV_LINE_A||[]).length + (window.EV_LINE_B||[]).length + (window.EV_LINE_C||[]).length + (window.EV_BOSSES||[]).length
+      screens: ['screen-title','screen-create','screen-main','screen-review','screen-ending','screen-collection'].every(id => !!document.getElementById(id)),
+      eventCount: (window.EV_GENERAL||[]).length + (window.EV_LINE_A||[]).length + (window.EV_LINE_B||[]).length + (window.EV_LINE_C||[]).length + (window.EV_BOSSES||[]).length + (window.EV_RELATIONS||[]).length
     }))()`);
     check("标题正确", boot.title.includes("牛马求生记"), boot.title);
     check("lang=zh-CN", boot.lang === "zh-CN", boot.lang);
     check("有 noscript 兜底", boot.noscript === true);
     check("资源带版本号", /v=\d+\.\d+/.test(boot.version || ""), boot.version);
     check("App/Engine/UI 均已挂载", boot.hasApp && boot.hasEngine && boot.hasUI);
-    check("五个屏幕齐备", boot.screens === true);
-    check("事件总数 = 91", boot.eventCount === 91, String(boot.eventCount));
+    check("六个屏幕齐备", boot.screens === true);
+    check("剧情总数 = 95", boot.eventCount === 95, String(boot.eventCount));
+
+    const art = await evalJson(`(() => {
+      const ids = Array.from(document.querySelectorAll("symbol[id]"), n => n.id);
+      const faces = [...Object.keys(CHARACTERS.personas), ...Object.keys(CHARACTERS.npcs).map(k => 'npc_' + k)];
+      const hidden = Array.from(document.querySelectorAll('#screen-title svg')).every(s => s.getAttribute('aria-hidden') === 'true');
+      const buttons = Array.from(document.querySelectorAll('#screen-title [data-icon] .jj-icon use'));
+      const ready = buttons.every(node => ids.includes(node.getAttribute('href').slice(1)));
+      return { hidden, faces: faces.every(k => ids.includes('jj-art-face-' + k)), ready: ready && buttons.length >= 5,
+        unique: new Set(ids).size === ids.length, cover: document.querySelector('.office-art svg')?.getBoundingClientRect().width > 0 };
+    })()`);
+    check("封面和导航图标已加载，装饰矢量图不参与读屏", art.cover && art.hidden && art.ready);
+    check("全部人设与 NPC 都有工牌头像，符号 ID 唯一", art.faces && art.unique);
+
+    console.log("\n[A2] 体面与粗糙两种画风");
+    await require("./e2e_edition")({ evalJson, check, loadPage });
 
     // ---------- B. 存档与结局快照的防御 ----------
     console.log("\n[B] 存档防御（篡改 / 脏数据）");
     const defense = await evalJson(`(() => {
       const out = {};
       localStorage.clear();
-      window.App.newGame({ job: 'staff', persona: 'huang', dept: 'tech', name: 't', no: 'JJ1' });
+      window.__e2e.start({ job: 'staff', persona: 'huang', dept: 'tech', name: 't', no: 'JJ1' });
       const st = JSON.parse(JSON.stringify(window.App.state())); st.done = false;
       // 篡改结局快照（尝试注入 HTML）
       localStorage.setItem('niuma_last_ending_v1', JSON.stringify({
@@ -376,12 +413,10 @@ true;
     console.log("\n[B2] 回看 / 刷新 / 老板底牌回归");
     const readonly = await evalJson(`(() => {
       localStorage.clear();
-      window.App.newGame({ job:'staff', persona:'huang', name:'旧角色', no:'OLD1' });
-      document.querySelector('#overlay').click();
+      window.__e2e.start({ job:'staff', persona:'huang', name:'旧角色', no:'OLD1' });
       window.App.useItem('resign');
       const old = window.GameState.loadLastEnding();
-      window.App.newGame({ job:'staff', persona:'zhen', name:'新角色', no:'NEW1' });
-      document.querySelector('#overlay').click();
+      window.__e2e.start({ job:'staff', persona:'zhen', name:'新角色', no:'NEW1' });
       const active = window.App.state();
       const saved = localStorage.getItem(window.GameState.SAVE_KEY);
       window.UI.showScreen('screen-title'); window.UI.refreshTitle();
@@ -408,8 +443,7 @@ true;
 
     const lethal = await evalJson(`(() => {
       localStorage.clear();
-      window.App.newGame({ job:'staff', persona:'huang', name:'致命回合', no:'END1' });
-      document.querySelector('#overlay').click();
+      window.__e2e.start({ job:'staff', persona:'huang', name:'致命回合', no:'END1' });
       window.App.state().stats.mood = 1;
       document.querySelector('#choices .choice').click();
       const rec = window.GameState.loadLastEnding();
@@ -424,9 +458,7 @@ true;
     check("致命回复未关闭已保存本局完整结局", lethal.replyVisible && lethal.snapshot && lethal.finalAchievements);
     check("心态归零的结局不会保留全勤成就", lethal.noFalseFull);
     check("刷新前流程无被捕获异常", lethal.errors === 0);
-    await cdp.send("Page.reload", { ignoreCache: true }, sessionId);
-    await new Promise(r => setTimeout(r, 900));
-    await evalJson(PAGE_HELPERS);
+    await loadPage(true);
     const restoredEnd = await evalJson(`(() => {
       document.querySelector('#btn-last-ending').click();
       return !document.querySelector('#screen-ending').classList.contains('hidden') &&
@@ -437,7 +469,7 @@ true;
 
     const fillerSnapshot = await evalJson(`(() => {
       localStorage.clear();
-      window.GameState.fresh({job:'staff',persona:'huang',name:'微事件',no:'FILL1'});
+      window.__e2e.fixture({job:'staff',persona:'huang',name:'微事件',no:'FILL1'});
       const st = window.GameState.data, ev = window.EV_FILLER[0];
       st.day=2; st.slotIdx=3; st.usedEvents=[ev.id]; st.usedToday=[ev.id];
       st.counters['rep_'+ev.id]=1;
@@ -445,9 +477,7 @@ true;
       window.UI.showScreen('screen-main'); window.UI.renderEvent(st,ev,window.Engine.visibleChoices(st,ev));
       return {id:ev.id,title:window.Engine.eventTitle(st,ev),save:localStorage.getItem(window.GameState.SAVE_KEY)};
     })()`);
-    await cdp.send("Page.reload", { ignoreCache: true }, sessionId);
-    await new Promise(r => setTimeout(r, 900));
-    await evalJson(PAGE_HELPERS);
+    await loadPage(true);
     const restoredFiller = await evalJson(`(() => {
       document.querySelector('#btn-continue').click();
       const st=window.App.state();
@@ -458,12 +488,12 @@ true;
       return out;
     })()`);
     check("微事件真实刷新后恢复原题，计数和存档不变", restoredFiller.id === fillerSnapshot.id &&
-      restoredFiller.title === fillerSnapshot.title && restoredFiller.save === fillerSnapshot.save);
+      restoredFiller.title === fillerSnapshot.title && isDeepStrictEqual(JSON.parse(restoredFiller.save), JSON.parse(fillerSnapshot.save)));
     check("恢复的微事件可正常作答且只结算一次", restoredFiller.resolved);
 
     const interceptClick = await evalJson(`(() => {
       localStorage.clear();
-      window.GameState.fresh({job:'mid',persona:'shetou',name:'拦截来源',no:'SKILL1'});
+      window.__e2e.fixture({job:'mid',persona:'shetou',name:'拦截来源',no:'SKILL1'});
       const st=window.GameState.data;
       st.day=3; st.slotIdx=1;
       st.turn={eventId:'ev_mid_chain_promise',round:0,pendingFollowup:null}; window.GameState.save();
@@ -481,8 +511,7 @@ true;
 
     const bossExit = await evalJson(`(() => {
       localStorage.clear();
-      window.App.newGame({job:'boss',persona:'normal',name:'老板退出',no:'EXIT1'});
-      document.querySelector('#overlay').click();
+      window.__e2e.start({job:'boss',persona:'normal',name:'老板退出',no:'EXIT1'});
       document.querySelector('#side-toggle').click();
       const button=document.querySelector('#overlay-card button[data-item="exit"]');
       if (!button) return {clickable:false};
@@ -497,7 +526,7 @@ true;
     console.log("\n[B3] 成就阶段 / 技能道具流水 / 坏档恢复");
     const processAch = await evalJson(`(() => {
       localStorage.clear();
-      window.GameState.fresh({job:'staff',persona:'cai',name:'瞬时成就',no:'ACH1'});
+      window.__e2e.fixture({job:'staff',persona:'cai',name:'瞬时成就',no:'ACH1'});
       const st=window.GameState.data; st.stats.kpi=89; st.counters.overtimeStreak=2;
       st.slotIdx=4; st.turn={eventId:'ev_evening_staff',round:0,pendingFollowup:null};
       window.GameState.save(); window.UI.showScreen('screen-title'); window.UI.refreshTitle();
@@ -512,8 +541,7 @@ true;
 
     const earlyEnd = await evalJson(`(() => {
       localStorage.clear();
-      window.App.newGame({job:'staff',persona:'huang',name:'短局结算',no:'SHORT1'});
-      document.querySelector('#overlay').click();
+      window.__e2e.start({job:'staff',persona:'huang',name:'短局结算',no:'SHORT1'});
       const before=window.App.state().achievements.includes('full');
       document.querySelector('#side-toggle').click();
       document.querySelector('#overlay-card button[data-item="resign"]').click();
@@ -525,7 +553,7 @@ true;
 
     const movement = await evalJson(`(() => {
       localStorage.clear();
-      window.GameState.fresh({job:'boss',persona:'normal',name:'完整流水',no:'LOG1'});
+      window.__e2e.fixture({job:'boss',persona:'normal',name:'完整流水',no:'LOG1'});
       const st=window.GameState.data; st.stats.mood=60; st.stats.bond=60; st.minMood=60;
       st.items.push('coffee'); st.turn={eventId:'ev_fill_calm',round:0,pendingFollowup:null};
       window.GameState.save(); window.UI.showScreen('screen-title'); window.UI.refreshTitle();
@@ -551,7 +579,7 @@ true;
 
     const dirtyRecovery = await evalJson(`(() => {
       localStorage.clear();
-      window.GameState.fresh({job:'staff',persona:'huang',name:'修复坏档',no:'SAFE1'});
+      window.__e2e.fixture({job:'staff',persona:'huang',name:'修复坏档',no:'SAFE1'});
       const st=window.GameState.data; st.day=3; st.slotIdx=2;
       st.items.push('removed_item'); st.scheduled=[null]; st.forced=[null];
       window.GameState.save(); window.UI.showScreen('screen-title'); window.UI.refreshTitle();
@@ -573,6 +601,9 @@ true;
       return rejects && safe;
     })()`);
     check("非法计数器被拒绝，渲染层也转义 HTML", numericXss);
+
+    console.log("\n[B4] 多页面进度、覆盖确认与续玩");
+    await require("./e2e_progress")({ evalJson, check, loadPage });
 
     // ---------- C/D. 三条线各打一周 ----------
     console.log("\n[C/D] 三条线完整一周（含老板线视角）");
@@ -600,9 +631,7 @@ true;
     const STAFF_POV = POV_PAIRS.map(p => p[0]);
     const BOSS_POV = POV_PAIRS.map(p => p[1]);
     for (const [job, persona] of [["staff", "huang"], ["mid", "baoyu"], ["boss", "normal"]]) {
-      await cdp.send("Page.navigate", { url: base + "/index.html" }, sessionId);
-      await new Promise(r => setTimeout(r, 700));
-      await evalJson(PAGE_HELPERS);
+      await loadPage();
       const r = await evalJson(`window.__e2e.playWeek(${JSON.stringify(job)}, ${JSON.stringify(persona)})`);
       const label = `${job}/${persona}`;
       check(`${label} 能打完一周并进入结局`, r.ended === true, `steps=${r.steps}`);
@@ -644,7 +673,7 @@ true;
       const ach = window.ACHIEVEMENTS;
       const badTest = ach.filter(a => !/^(flag |ending )?[A-Za-z_]+(>=|<=|>|<)\\d+(\\.\\d+)?$|^flag \\w+$|^ending \\w+$/.test(a.test));
       const dupIds = ach.map(a => a.id).filter((x, i) => ach.map(a => a.id).indexOf(x) !== i);
-      const evs = [].concat(window.EV_GENERAL, window.EV_LINE_A, window.EV_LINE_B, window.EV_LINE_C, window.EV_BOSSES);
+      const evs = [].concat(window.EV_GENERAL, window.EV_LINE_A, window.EV_LINE_B, window.EV_LINE_C, window.EV_BOSSES, window.EV_RELATIONS);
       const ids = evs.map(e => e.id);
       return {
         achCount: ach.length,
@@ -707,13 +736,13 @@ true;
     console.log("\n[G] 样式层截图对比");
     await cdp.send("Emulation.setDeviceMetricsOverride",
       { width: 430, height: 932, deviceScaleFactor: 2, mobile: true }, sessionId);
-    const BASELINE_DIR = path.join(__dirname, "baseline");
+    const BASELINE_DIR = process.env.NIUMA_BASELINE_DIR || path.join(__dirname, "baseline");
     const updateBaseline = process.argv.includes("--update-baseline");
 
     const SETUPS = [
       ["01-title", `window.__e2e.seed("localStorage.clear(); window.GameState.clear(); window.UI.showScreen('screen-title'); window.UI.refreshTitle();")`],
       ["02-create", `window.__e2e.seed("localStorage.clear(); window.GameState.clear(); document.getElementById('btn-new').click();")`],
-      ["03-main-event", `window.__e2e.seed("localStorage.clear(); window.App.newGame({job:'staff',persona:'huang',dept:'tech',name:'E2E',no:'JJ1'}); var ov=document.querySelector('#overlay'); if(ov) ov.click(); var st=window.App.state(); var ev=window.Engine.byId('ev_gen_late'); window.UI.showScreen('screen-main'); window.UI.renderEvent(st, ev, window.Engine.visibleChoices(st, ev));")`],
+      ["03-main-event", `window.__e2e.seed("localStorage.clear(); window.__e2e.start({job:'staff',persona:'huang',dept:'tech',name:'E2E',no:'JJ1'}); var st=window.App.state(); var ev=window.Engine.byId('ev_gen_late'); window.UI.showScreen('screen-main'); window.UI.renderEvent(st, ev, window.Engine.visibleChoices(st, ev));")`],
       ["04-ending", `window.__e2e.seed("var st=window.App.state(); st.done=true; var e=window.Engine.applyPersonaEnding(st,{id:'normal',name:'平平无奇打工周',text:'第一行：这一周结束了。\\\\n第二行：你活着走出来了。\\\\n第三行：下周继续。',emoji:'🙂',grade:'B',gradeLabel:'3.5',perf:'3.5',numeric:true,bossWord:'很好',bossNote:'董事会：方向是对的。',bossSpin:'对外口径：稳中有进。',luck:null}); window.UI.showEnding(st, e);")`],
       ["05-review", `window.__e2e.seed("var st=window.App.state(); st.journal=[{day:1,slot:0,evId:'ev_gen_late',title:'【通勤】电梯惊魂',text:'低头看手机，装作没看见',delta:{mood:-2,fish:3},cdelta:{pot:0},isDui:false,judged:true,round:0,flags:[],counters:[],npc:[]},{day:1,slot:3,evId:'ev_gen_at_all',title:'【紧急】@所有人',text:'秒回「收到」',delta:{mood:-8,trust:5},cdelta:{pot:0},isDui:false,judged:true,round:1,flags:['standFirm'],counters:[],npc:[]},{day:2,slot:2,evId:'ev_gen_toilet',title:'【午休】带薪如厕',text:'标准 15 分钟套餐',delta:{fish:10,mood:6},cdelta:{pot:0},isDui:false,judged:true,round:0,flags:[],counters:['fishToilet'],npc:[]},{day:3,slot:4,evId:'ev_mid_blame_pingpong',title:'【甩锅】乒乓球',text:'当场拉群对质，甩出时间线',delta:{mood:8,trust:4},cdelta:{pot:1},isDui:true,judged:true,round:0,flags:[],counters:[],npc:[]},{day:4,slot:1,evId:'ev_wang',title:'【扫地僧】王阿姨',text:'聊两句心里话',delta:{mood:8},cdelta:{pot:0},isDui:false,judged:true,round:0,flags:[],counters:['wangTalks'],npc:[]},{day:5,slot:3,evId:'ev_evening_staff',title:'【晚间】走，还是留？',text:'留下把活干完',delta:{kpi:5,mood:-6},cdelta:{pot:0},isDui:false,judged:true,round:0,flags:[],overtime:true,counters:[],npc:[]}]; window.UI.showReview(st);")`]
     ];
@@ -728,7 +757,7 @@ true;
       const file = path.join(BASELINE_DIR, name + ".png");
       if (updateBaseline || !fs.existsSync(file)) {
         fs.writeFileSync(file, Buffer.from(shot, "base64"));
-        check(`[视觉] ${name} 基线已生成`, true, "tools/baseline/" + name + ".png");
+        check(`[视觉] ${name} 基线已生成`, true, path.relative(ROOT, file));
         continue;
       }
       const base = fs.readFileSync(file).toString("base64");
@@ -737,15 +766,12 @@ true;
       // 而「单个 CSS 变量微调」这类小面积改动会产生 0.38% 左右差异 —— 阈值必须低于它才抓得住。
       check(`[视觉] ${name} 与基线一致`, d.ratio < 0.0005, `${(d.ratio * 100).toFixed(3)}% 像素差异（阈值 0.05%，${d.size || ""}）`);
     }
-    // 视觉检查结束后恢复默认视口，避免影响后续断言
-    await cdp.send("Emulation.clearDeviceMetricsOverride", {}, sessionId);
-
+    // 移动端布局护栏继续使用移动视口。
     // ---------- H. 本轮修复的回归护栏 ----------
     console.log("\n[H] 修复护栏（移动端布局 / 可读性 / 老板口径）");
     const fixGuard = await evalJson(`(function(){
       localStorage.clear(); window.GameState.clear();
-      window.App.newGame({job:'boss', persona:'feiren', dept:'finance', name:'护栏', no:'JJ9'});
-      var ov = document.querySelector('#overlay:not(.hidden)'); if (ov) ov.click();
+      window.__e2e.start({job:'boss', persona:'feiren', dept:'finance', name:'护栏', no:'JJ9'});
       var st = window.App.state();
       var ev = window.Engine.byId('ev_boss_wed');
       window.UI.showScreen('screen-main');
@@ -753,7 +779,7 @@ true;
       var cardEl = document.querySelector('#event-card');
       var card = cardEl.getBoundingClientRect();
       var dock = document.querySelector('#action-dock').getBoundingClientRect();
-      var narr = document.querySelector('.chatline.sys');
+      var narr = document.querySelector('.chatline.sys .txt');
       var ncs = narr ? getComputedStyle(narr) : null;
       var lum = function(c){ var m=(c||'').match(/(\\d+),\\s*(\\d+),\\s*(\\d+)/); if(!m) return 0;
         var v=[+m[1],+m[2],+m[3]].map(function(x){x/=255;return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4);});
@@ -763,14 +789,16 @@ true;
       var contrast = ((Math.max(r1,r2)+0.05)/(Math.min(r1,r2)+0.05));
       var a0 = JSON.parse(JSON.stringify(st)), a1 = JSON.parse(JSON.stringify(st));
       a0.stats.fish = 0; a1.stats.fish = 100;   // perfScore 只读 stats/pot/flags/counters
-      var money = (document.querySelector('.statval.money')||{}).textContent || '';
+      document.querySelector('#profile-toggle').click();
+      var money = document.querySelector('#overlay-card .statval.money').textContent;
+      document.querySelector('#overlay-card .sheet-close').click();
       return {
         occlude: Math.max(0, Math.round(card.bottom - dock.top)),
         cardScrollable: getComputedStyle(cardEl).overflowY === 'auto',
         pageScroll: document.documentElement.scrollHeight > innerHeight + 1,
         narrSize: ncs ? parseFloat(ncs.fontSize) : 0,
         narrContrast: Math.round(contrast * 100) / 100,
-        weekProg: !!document.querySelector('.week-prog'),
+        weekProg: document.querySelector('.week-prog')?.getBoundingClientRect().width > 200,
         moneyText: money,
         bossItemExit: st.items.indexOf('exit') >= 0 && st.items.indexOf('resign') < 0,
         bossAchRenamed: (function(){
@@ -796,6 +824,7 @@ true;
     check("老板成就已换口径（带薪消失冠军 / 融资故事大王）", fixGuard.bossAchRenamed === true);
     check("老板档位不受「自由度」影响", fixGuard.fishNoPenalty === true);
     check("每日 Boss 的老板变体都有独立标题", fixGuard.bossTitles === true);
+    await cdp.send("Emulation.clearDeviceMetricsOverride", {}, sessionId);
 
     // ---------- F. 无运行期错误 ----------
     console.log("\n[F] 运行期错误");

@@ -541,4 +541,138 @@ test('旧档提前解锁的 full 被移除，过程成就与待命来源保留',
   assert.equal(S.data.armed.slot, 'job');
 });
 
+function isolate(g, id, day, slot) {
+  g.st.day = day;
+  g.st.slotIdx = slot;
+  g.st.usedEvents = g.S.events().filter(e => e.id !== id).map(e => e.id);
+  // repeat 事件只按 usedEvents 不足以排除，测试中同时占用当天名额。
+  g.st.usedToday = g.st.usedEvents.slice();
+  g.roll(0);
+  return g.E.pickEvent(g.st)?.id;
+}
+
+for (const [job, persona] of [['staff','huang'], ['mid','baoyu']]) {
+  test(job + ' 公开发文才有热搜，删除和小群均不触发', () => {
+    for (const idx of [0, 1, 2]) {
+      const g = game(job, persona);
+      const { E, st } = g;
+      st.day = 2; st.slotIdx = 5;
+      const intro = E.byId('ev_crazy_group');
+      E.resolveChoice(st, intro, E.visibleChoices(st, intro)[idx]);
+      E.endDay(st);
+      const picked = isolate(g, 'ev_crazy_fame', 3, 5);
+      assert.equal(picked === 'ev_crazy_fame', idx === 0);
+      assert.equal(E.computeEnding(st) === 'crazy_famous', idx === 0);
+      if (idx === 0) {
+        E.endDay(st); st.slotIdx = 5;
+        assert.notEqual(E.pickEvent(st)?.id, 'ev_crazy_fame');
+      }
+    }
+  });
+}
+
+test('发文机会一线与中层低于 55，老板保留原有门槛与独立热搜', () => {
+  for (const [job, persona, limit] of [['staff','huang',55], ['mid','baoyu',55], ['boss','normal',35]]) {
+    for (const mood of [limit - 1, limit]) {
+      const g = game(job, persona); g.st.stats.mood = mood;
+      assert.equal(isolate(g, 'ev_crazy_group', 2, 5) === 'ev_crazy_group', mood < limit);
+    }
+  }
+  assert.equal(isolate(game('boss','normal'),'ev_crazy_fame',3,5), 'ev_crazy_fame');
+});
+
+test('连锁不会在前置选项之前抽出，中层保留独立加单剧情', () => {
+  for (const [job, persona, id, slot] of [
+    ['staff','huang','ev_flag_overpromise',0], ['staff','huang','ev_chain_change_delete',1],
+    ['mid','baoyu','ev_mid_chain_promise',1], ['boss','normal','ev_chain_pua_remember',1]
+  ]) assert.notEqual(isolate(game(job,persona),id,3,slot),id);
+  const mid = game();
+  assert.equal(isolate(mid, 'ev_flag_overpromise', 3, 0), 'ev_flag_overpromise');
+  assert.match(mid.E.eventTitle(mid.st, mid.E.byId('ev_flag_overpromise')), /临时加单/);
+  const { st, E } = game('staff','huang');
+  const intro = E.byId('ev_a_fubao');
+  E.resolveChoice(st, intro, intro.choices[0].followup.choices[0]);
+  E.endDay(st);
+  assert.equal(E.pickEvent(st).id, 'ev_flag_overpromise');
+});
+
+test('周报按实际发生日期回填后续，去重且不改写原流水', () => {
+  const { E, st } = game();
+  const intro = E.byId('ev_mid_press_down');
+  E.resolveChoice(st, intro, intro.choices[0]);
+  const other = E.byId('ev_mid_report_killed');
+  E.resolveChoice(st, other, other.choices[0]);
+  assert.equal(st.scheduled.length, 1);
+  assert.equal(st.journal[1].chain, null);
+  assert.equal(E.reviewJournal(st)[0].outcome, null);
+  E.endDay(st); E.endDay(st); st.slotIdx = 3;
+  assert.equal(E.pickEvent(st).id, 'ev_boss_wed');
+  E.endDay(st); st.slotIdx = 3;
+  const fb = E.pickEvent(st);
+  assert.equal(fb.id, 'ev_mid_chain_promise');
+  E.resolveChoice(st, fb, fb.choices[1]);
+  const original = JSON.stringify(st.journal);
+  assert.equal(E.reviewJournal(st)[0].outcome.day, 4);
+  assert.equal(E.reviewJournal(st)[0].outcome.title, fb.title);
+  assert.equal(original, JSON.stringify(st.journal));
+});
+
+test('闷声干活没有抵扣就不消耗，低 KPI 只转移实际损失', () => {
+  for (const [id, idx] of [['ev_rel_juan_blame',0], ['ev_rel_lai_deleted',3]]) {
+    const { E, st } = game('staff','huang'), ev = E.byId(id);
+    E.armSkill(st, 'silent', 'persona', ev);
+    const r = E.resolveChoice(st, ev, ev.choices[idx]);
+    assert.equal(st.skillUses.persona, 2); assert.equal(st.armed, null);
+    assert.match(r.meta.join(' '), /未扣次数/);
+    assert.equal(r.delta.mood, ev.choices[idx].effects.mood);
+  }
+  const { E, st } = game('staff','huang'), ev = E.byId('ev_a_bug');
+  st.stats.kpi = 2; E.armSkill(st, 'silent', 'persona', ev);
+  const r = E.resolveChoice(st, ev, ev.choices[2]);
+  assert.equal(st.stats.kpi, 2); assert.equal(r.delta.mood, -12);
+  assert.equal(st.skillUses.persona, 1);
+  assert.match(r.meta.join(' '), /保住 2 点 KPI/);
+});
+
+test('新局草稿只留在内存，旧页面不能写入、结算、清除或覆盖新存档', () => {
+  const { S, ctx } = game();
+  const raw = S.raw(), draft = S.create({job:'staff',persona:'huang'});
+  assert.equal(S.raw(), raw);
+  const changed = JSON.stringify({ ...JSON.parse(raw), slotIdx: 2 });
+  ctx.localStorage.setItem(S.SAVE_KEY, changed);
+  assert.equal(S.begin(draft,raw),false);
+  assert.equal(S.save(),false);
+  assert.equal(S.saveLastEnding(S.data,{}),false);
+  assert.equal(S.clear(),false);
+  assert.equal(S.raw(),changed);
+  assert.equal(S.load(),true);
+  assert.equal(S.data.slotIdx,2);
+});
+
+test('新局无法首次写入时，放弃本局也不会误删上一局', () => {
+  const { S, ctx } = game();
+  const raw = S.raw();
+  ctx.localStorage.setItem = () => { throw Error('quota'); };
+  const candidate = S.create({job:'staff',persona:'huang'});
+  assert.equal(S.begin(candidate, raw), true);
+  assert.equal(S.failed.has(S.SAVE_KEY), true);
+  assert.equal(S.clear(), true);
+  assert.equal(S.raw(), raw);
+});
+
+test('进度和结局写入失败可分别重试，重试不会改掉另一局的结局', () => {
+  const { S, st, ctx } = game();
+  const store = ctx.localStorage, write = store.setItem;
+  store.setItem = () => { throw Error('quota'); };
+  st.slotIdx++;
+  assert.equal(S.save(), false); assert.equal(S.saveLastEnding(st,{}), false);
+  assert.equal(S.failed.size,2);
+  store.setItem = write;
+  assert.equal(S.save(),true); assert.equal(S.failed.size,1);
+  assert.equal(JSON.parse(S.raw()).slotIdx,1);
+  write(S.SAVE_KEY,'{}'); write(S.LAST_KEY,'other');
+  assert.equal(S.flushEnding(),false);
+  assert.equal(store.getItem(S.LAST_KEY),'other');
+});
+
 console.log('核心规则回归:', passed, '/', passed, '通过');

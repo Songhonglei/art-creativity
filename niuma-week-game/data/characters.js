@@ -37,7 +37,7 @@ window.CHARACTERS = {
       desc: "不敢拒绝，活得最累。全公司的「方便帮个忙吗」都精准降落在你头上。",
       mods: { mood: 5, kpi: 8, bond: -10 },
       skill: { id: "silent", name: "闷声干活", emoji: "🤐",
-        desc: "甩锅事件中发动：本次接锅不掉 KPI，改为心态-10（每局2次）",
+        desc: "甩锅事件中发动：本次回复损失的 KPI 改扣等量心态，未抵扣不消耗次数（每局2次）",
         uses: 2, trigger: "manual_blame", arm: "silent" },
       rules: { potMagnet: true }
     },

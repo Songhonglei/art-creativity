@@ -3,8 +3,11 @@ window.GameState = {
   SAVE_KEY: "niuma_week_save_v1",
   LAST_KEY: "niuma_last_ending_v1",
   data: null,
+  // 保存读取到的原始快照。旧档也能比较版本，不需要重写存档或迁移键名。
+  base: null,
+  failed: new Set(),
 
-  fresh(cfg) {
+  create(cfg) {
     const C = window.CHARACTERS;
     const job = C.jobs[cfg.job], persona = C.personas[cfg.persona];
     const stats = { mood: 0, kpi: 0, bond: 0, trust: 0, fish: 0, money: 0 };
@@ -15,7 +18,7 @@ window.GameState = {
     }
     stats.money = Math.max(0.5, Math.min(6, stats.money));
 
-    this.data = {
+    const data = {
       char: {
         job: cfg.job, persona: cfg.persona, dept: cfg.dept || "tech",
         name: cfg.name || "无名牛马", no: cfg.no || ("JJ" + String(1000 + Math.floor(Math.random() * 9000)))
@@ -46,12 +49,59 @@ window.GameState = {
       journal: [],         // 本周决策流水（周报回顾）
       startTs: Date.now()
     };
-    this.data.missions = window.Missions ? window.Missions.offer(this.data) : null;
+    data.missions = window.Missions ? window.Missions.offer(data) : null;
+    return data;
+  },
+
+  raw() {
+    try { return localStorage.getItem(this.SAVE_KEY); }
+    catch { return undefined; } // 不能读取时允许本页游玩，不能假设磁盘上没有旧局。
+  },
+
+  changed(base = this.base) {
+    const current = this.raw();
+    return current !== undefined && current !== (base ?? null);
+  },
+
+  begin(data, base) {
+    if (this.changed(base)) return false;
+    this.data = data;
+    this.base = base;
+    this.newRunPending = true;
     this.save();
+    return true;
+  },
+
+  fresh(cfg) {
+    return this.begin(this.create(cfg), this.raw());
+  },
+
+  storageResult(key, ok) {
+    const wasFailed = this.failed.has(key);
+    if (ok) this.failed.delete(key);
+    else this.failed.add(key);
+    if (wasFailed !== this.failed.has(key)) this.onStorageStatus?.();
+    return ok;
+  },
+
+  writeProgress(value) {
+    const current = this.raw();
+    if (current === undefined) return this.storageResult(this.SAVE_KEY, false);
+    if (current !== (this.base ?? null)) {
+      this.onConflict?.();
+      return false;
+    }
+    try {
+      if (value === null) localStorage.removeItem(this.SAVE_KEY);
+      else if (current !== value) localStorage.setItem(this.SAVE_KEY, value);
+      this.base = value;
+      this.newRunPending = false;
+    } catch { return this.storageResult(this.SAVE_KEY, false); }
+    return this.storageResult(this.SAVE_KEY, true);
   },
 
   save() {
-    try { localStorage.setItem(this.SAVE_KEY, JSON.stringify(this.snapshot(this.data))); } catch (e) { /* ignore */ }
+    return !!this.data && this.writeProgress(JSON.stringify(this.snapshot(this.data)));
   },
 
   snapshot(d) {
@@ -139,7 +189,8 @@ window.GameState = {
         delta: numbers(j.delta, statKeys), cdelta: numbers(j.cdelta, ["pot", "gang", "gossip"]),
         flags: strings(j.flags), counters: strings(j.counters), npc: strings(j.npc)
       });
-      for (const key of ["evId", "title", "text", "series", "rarity"]) out[key] = typeof j[key] === "string" ? j[key] : "";
+      for (const key of ["evId", "title", "text", "series", "rarity", "reply"]) out[key] = typeof j[key] === "string" ? j[key] : "";
+      out.chain = events.has(j.chain) ? j.chain : null;
       return out;
     }).slice(-80);
     // 首轮没有追问，不能让旧档中夹带的追问对象进入恢复流程。
@@ -151,9 +202,10 @@ window.GameState = {
       const ev = events.get(d.turn.eventId);
       const variant = ev && ev.variants && (ev.variants[d.char.job] || ev.variants.staff);
       const candidates = [];
-      const scan = (choices, depth) => (choices || []).forEach(ch => {
+      const scan = (choices, depth, priorLines = []) => (choices || []).forEach(ch => {
         if (!ch.followup || depth > 2) return;
-        candidates.push({ node: ch.followup, depth, parent: ch.text }); scan(ch.followup.choices, depth + 1);
+        candidates.push({ node: ch.followup, depth, parent: ch.text, priorLines });
+        scan(ch.followup.choices, depth + 1, [...priorLines, ch.followup.lines]);
       });
       scan((variant && variant.choices) || (ev && ev.choices), 1);
       const atRound = candidates.filter(x => x.depth === d.turn.round);
@@ -184,6 +236,7 @@ window.GameState = {
       }
       if (!canonical) return null;
       d.turn.followupId = canonical.node.id;
+      d.turn.priorLines = canonical.priorLines;
       d.turn.pendingFollowup = JSON.parse(JSON.stringify(canonical.node));
     }
     return d;
@@ -225,30 +278,42 @@ window.GameState = {
     return true;
   },
 
-  load() {
+  readSave(s = this.raw()) {
     try {
-      const s = localStorage.getItem(this.SAVE_KEY);
-      if (!s) return false;
+      if (!s) return null;
       const d = this.normalize(JSON.parse(s));
-      if (!this.valid(d)) return false;
-      this.data = d;
-      return true;
-    } catch (e) { return false; }
+      return this.valid(d) ? d : null;
+    } catch { return null; }
+  },
+
+  load() {
+    const raw = this.raw(), data = this.readSave(raw);
+    if (!data) return false;
+    this.data = data;
+    this.base = raw;
+    this.newRunPending = false;
+    this.storageResult(this.SAVE_KEY, true);
+    return true;
   },
 
   hasSave() {
-    try {
-      const s = localStorage.getItem(this.SAVE_KEY);
-      if (!s) return false;
-      return this.valid(this.normalize(JSON.parse(s)));
-    } catch (e) { return false; }
+    return !!this.readSave();
   },
 
   // ---- 结局记录：打完一周后额外存一份，刷新/重开也能回看结局与分享卡 ----
   saveLastEnding(st, ending, collectionNew) {
+    this.pendingEnding = JSON.stringify({ st: this.snapshot(st), ending, collectionNew, savedAt: Date.now() });
+    return this.flushEnding();
+  },
+
+  flushEnding() {
+    if (!this.pendingEnding) return true;
+    if (this.changed()) { this.onConflict?.(); return false; }
     try {
-      localStorage.setItem(this.LAST_KEY, JSON.stringify({ st: this.snapshot(st), ending, collectionNew, savedAt: Date.now() }));
-    } catch (e) { /* 忽略配额等异常 */ }
+      localStorage.setItem(this.LAST_KEY, this.pendingEnding);
+      this.pendingEnding = null;
+    } catch { return this.storageResult(this.LAST_KEY, false); }
+    return this.storageResult(this.LAST_KEY, true);
   },
 
   // 结局快照的形状校验：这份数据会被渲染进 DOM，改档者不该能注入任意 HTML
@@ -291,8 +356,19 @@ window.GameState = {
     try { localStorage.removeItem(this.LAST_KEY); } catch (e) { /* 忽略 */ }
   },
 
-  clear() {
-    try { localStorage.removeItem(this.SAVE_KEY); } catch (e) { /* ignore */ }
+  discardLocal() {
     this.data = null;
+    this.base = null;
+    this.newRunPending = false;
+    this.pendingEnding = null;
+    this.storageResult(this.SAVE_KEY, true);
+    this.storageResult(this.LAST_KEY, true);
+  },
+
+  clear() {
+    // 新局从未写入成功时，磁盘上的数据仍属于上一局。
+    if (!this.newRunPending && this.raw() != null && !this.writeProgress(null)) return false;
+    this.discardLocal();
+    return true;
   }
 };

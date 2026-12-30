@@ -179,6 +179,21 @@ def check_choice(where, ch, ids, errs, pool=None, cond=None, npcs=None):
                         if vis < 2:
                             errs.append(f"{fw}: {pid} 只有 {vis} 个可见选项（<2）")
 
+def check_conditions(e, where, errs):
+    if "cond" in e:
+        if not isinstance(e["cond"], dict):
+            errs.append(f"{where}: cond 应为对象")
+            return
+        allowed = {"trustLt","trustGt","kpiLt","kpiGt","moodLt","moodGt","bondLt","bondGt",
+                   "potGte","gangGte","dayGte","persona","job","flag","npcGte"}
+        for k, v in e["cond"].items():
+            if k not in allowed: errs.append(f"{where}: cond 键非法 {k}")
+            elif k == "persona" and v not in PERSONAS: errs.append(f"{where}: cond.persona 非法")
+            elif k == "job" and v not in JOBS: errs.append(f"{where}: cond.job 非法")
+            elif k == "npcGte" and not isinstance(v, dict): errs.append(f"{where}: cond.npcGte 非法")
+            elif k not in {"persona", "job", "flag", "npcGte"} and type(v) not in (int, float):
+                errs.append(f"{where}: cond.{k} 应为数值")
+
 def check_event(e, ids, errs, npcs=None):
     where = e.get("id", "???")
     if not re.match(r"^ev_[a-z0-9_]+$", where):
@@ -204,17 +219,11 @@ def check_event(e, ids, errs, npcs=None):
         errs.append(f"{where}: slots 非法 {e['slots']}")
     if "timer" in e and not (3 <= e["timer"] <= 15):
         errs.append(f"{where}: timer 应在 3~15 秒")
-    if "cond" in e:
-        allowed = {"trustLt","trustGt","kpiLt","kpiGt","moodLt","moodGt","bondLt","bondGt",
-                   "potGte","gangGte","dayGte","persona","job","flag","npcGte"}
-        for k, v in e["cond"].items():
-            if k not in allowed: errs.append(f"{where}: cond 键非法 {k}")
-            elif k == "persona" and v not in PERSONAS: errs.append(f"{where}: cond.persona 非法")
-            elif k == "job" and v not in JOBS: errs.append(f"{where}: cond.job 非法")
-            elif k == "npcGte" and not isinstance(v, dict): errs.append(f"{where}: cond.npcGte 非法")
+    check_conditions(e, where, errs)
     if "variants" in e:
         for job, var in e["variants"].items():
             if job not in JOBS: errs.append(f"{where}: variants 非法职级 {job}"); continue
+            check_conditions(var, f"{where}.variants.{job}", errs)
             if "lines" not in var or "choices" not in var:
                 errs.append(f"{where}.variants.{job} 缺 lines/choices"); continue
             if not (2 <= len(var["choices"]) <= 4):

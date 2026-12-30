@@ -78,6 +78,10 @@ const code = `
       let ev = null;
       try { ev = E.pickEvent(st); } catch (e) { errors.push('pick:' + e.message); break; }
       if (!ev) { st.slotIdx++; continue; }
+      if ((ev.scheduledOnly || ev.scheduledOnlyJobs?.includes(job)) &&
+          !st.journal.some(j => j.chain === ev.id && j.day < st.day)) {
+        errors.push('没有前置选择的后续剧情:' + job + '/' + ev.id);
+      }
       if (E.isDailyBoss(ev)) bossSeen[ev.id] = (bossSeen[ev.id] || 0) + 1;
       seen.add(ev.id);
       if (String(ev.id).indexOf("ev_fill_") === 0) { fillerTotal++; weekFillers++; fillerSeen[ev.id] = (fillerSeen[ev.id] || 0) + 1; }
@@ -98,7 +102,7 @@ const code = `
         const src = s0.slot === 'job' ? E.jobOf(st).skill : E.personaOf(st).skill;
         try {
           if (src.trigger === 'manual_any') { E.useManualAny(st, s0.slot); skillUse++; }
-          else { E.armSkill(st, src.arm || 'silent', s0.slot); skillUse++; }
+          else if (E.armSkill(st, src.arm || 'silent', s0.slot, ev)) skillUse++;
         } catch (e) { errors.push('skill:' + e.message); }
         if (st.done) break;
       }
@@ -124,6 +128,9 @@ const code = `
     played++;
     if (weekFillers > fillerMaxPerWeek) fillerMaxPerWeek = weekFillers;
     const end = E.computeEnding(st);
+    if (job !== 'boss' && end === 'crazy_famous' && !st.journal.some(j => j.chain === 'ev_crazy_fame')) {
+      errors.push('未公开发文就出圈:' + job + '/' + st.char.persona);
+    }
     // 成就可达性：统计每个成就是否被解锁过（防止条件写死到永远达不到）
     try {
       st.endingId = st.endingId || E.computeEnding(st);   // 与 finishWeek 一致：先定结局再算成就

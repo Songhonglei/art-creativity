@@ -1,23 +1,36 @@
 window.EV_GENERAL = [
   {
     "id": "ev_flag_overpromise", "series": "overtime", "pool": "general", "rarity": "rare", "weight": 8,
+    "scheduledOnlyJobs": ["staff"],
     "days": [2, 3, 4, 5, 6, 7], "slots": ["morning", "am", "noon", "pm", "evening"],
     "title": "【后账】你答应过的那份东西", "scene": "ticket",
     "lines": [
-      "昨天你答应的「今晚就写」，今天变成了日程表上的一格。",
+      "你答应的「今晚就写」，变成了日程表上的一格。",
       "贾总的日历里，9:30 那一行写着你的名字，备注是「他自己说的」。"
     ],
     "choices": [
       { "text": "把连夜写的版本直接交上去", "effects": { "kpi": 6, "trust": 6, "mood": -6 },
         "reply": "贾总翻了两页：「嗯，还行。」「还行」在老板词典里，等于「不错」。" },
       { "text": "坦白：还没写完，要半天", "effects": { "trust": -5, "mood": 4, "kpi": -2 },
-        "reply": "贾总看了你三秒：「那你昨天为什么说今晚？」这个问题没有正确答案。" },
+        "reply": "贾总看了你三秒：「那你当时为什么说今晚？」这个问题没有正确答案。" },
       { "text": "【发疯】交一份空白模板，标题写「待填充的人生」", "gang": 1, "isDui": true,
         "effects": { "mood": 12, "trust": -8, "bond": 8 },
         "reply": "贾总把空白模板投到了大屏上，全场安静三秒，然后有人笑出了声。你成了本周最有种的人。" }
     ]
   ,
-    "variants": { "boss": {
+    "variants": { "mid": {
+      "title": "【临时加单】给团队补份说明",
+      "lines": ["贾总把一张空白表格发给你：「把团队这周的安排补一下，九点半要。」", "你看了眼时间，九点二十七。"],
+      "choices": [
+        { "text": "把团队看板整理好发过去", "effects": { "kpi": 6, "trust": 6, "mood": -6 },
+          "reply": "你用三分钟解释了团队一周的工作，贾总用三秒回了一个「阅」。" },
+        { "text": "先确认用途，申请晚半天交", "effects": { "trust": -5, "mood": 4, "kpi": -2 },
+          "reply": "贾总回复「不急」。三分钟后，他又发来一个问号。" },
+        { "text": "【发疯】把贾总加进看板，邀请他自己看", "gang": 1, "isDui": true,
+          "effects": { "mood": 12, "trust": -8, "bond": 8 },
+          "reply": "贾总秒退。群里第一次有人给系统消息点了赞。" }
+      ]
+    }, "boss": {
       "title": "【后账】你画的那个饼，到期了",
       "lines": ["上周你在全员大会上承诺「下周出方案」，今天它变成了日程表上的一格。",
                 "贾总把会议室订好了，备注写着「老板自己说的」。"],
@@ -919,7 +932,7 @@ window.EV_GENERAL = [
   },
   {
     "id": "ev_crazy_group", "series": "story", "pool": "general", "rarity": "rare", "weight": 12,
-    "days": [2, 3, 4, 5, 6], "slots": ["off"], "cond": { "moodLt": 35 },
+    "days": [2, 3, 4, 5, 6], "slots": ["off"], "cond": { "moodLt": 55 },
     "title": "【凌晨】发疯的诱惑", "scene": "im",
     "lines": ["凌晨 1 点，你盯着全员群的输入框。", "心里那篇《关于我司的一些真话》已经写了 800 字。"],
     "choices": [
@@ -936,6 +949,7 @@ window.EV_GENERAL = [
   ,
     "variants": { "boss": {
       "title": "【凌晨】员工的那篇长文",
+      "cond": { "moodLt": 35 },
       "lines": ["凌晨 1 点，全员群里有人发了 800 字《关于我司的一些真话》。",
                 "你盯着输入框，光标闪了十分钟。"],
       "choices": [
@@ -950,6 +964,7 @@ window.EV_GENERAL = [
   },
   {
     "id": "ev_crazy_fame", "series": "story", "pool": "general", "rarity": "epic",
+    "scheduledOnlyJobs": ["staff", "mid"],
     "days": [3, 4, 5, 6], "slots": ["off"],
     "title": "【爆了】深夜独白刷屏", "scene": "boss",
     "lines": ["你早上醒来，手机 99+ 条消息。", "那篇长文被截图传出去了：热搜第七，标题《某大厂员工的深夜独白》。"],
@@ -1042,9 +1057,10 @@ window.EV_GENERAL = [
   },
   {
     "id": "ev_chain_pua_remember", "series": "pua", "pool": "general", "rarity": "rare",
+    "scheduledOnly": true,
     "days": [2, 3, 4, 5, 6], "slots": ["am", "pm"],
     "title": "【记仇】贾总的微笑", "scene": "im",
-    "lines": ["贾总路过你工位，停了半秒。", "「上次开会的话，我记得。」他微笑着说，微笑里没有温度。"],
+    "lines": ["贾总路过你工位，停了半秒。", "「上次咱们聊的事，我记得。」他微笑着说，微笑里没有温度。"],
     "choices": [
       { "text": "装傻：「啊？我说什么了？」", "effects": { "trust": -6, "mood": -4 },
         "reply": "你启动了失忆防御机制。贾总笑笑走了。这笑，你下周还会见到。" },
@@ -1058,7 +1074,7 @@ window.EV_GENERAL = [
     "variants": { "boss": {
       "title": "【记仇】陈老的微笑",
       "lines": ["陈老路过你的办公室，停了半秒。",
-                "「上次你说『下季度翻倍』，我记得。」他微笑着说，微笑里没有温度。"],
+                "「听说你邀请贾总坐你的位子？」他微笑着说，微笑里没有温度。"],
       "choices": [
         { "text": "装傻：「啊？我说什么了？」", "effects": { "trust": -6, "mood": -4 },
           "reply": "你启动了失忆防御。陈老笑笑走了。这个笑，你下周还会见到。" },
@@ -1071,6 +1087,7 @@ window.EV_GENERAL = [
   },
   {
     "id": "ev_chain_change_delete", "series": "blame", "pool": "general", "rarity": "epic",
+    "scheduledOnlyJobs": ["staff"],
     "days": [3, 4, 5, 6], "slots": ["am", "pm"],
     "title": "【事故】记录消失了", "scene": "boss",
     "lines": ["产品群里，常改发：「这个需求当初没说要改交互呀。」", "你翻聊天记录——那条消息不见了。常改撤回了它。"],

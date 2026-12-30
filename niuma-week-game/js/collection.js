@@ -61,7 +61,12 @@ window.Collection = (function () {
   }
   function write(value) {
     memory = normalize(value);
-    try { localStorage.setItem(KEY, JSON.stringify(memory)); } catch (e) { /* 本页仍可查看，跨刷新保存不可用 */ }
+    try { localStorage.setItem(KEY, JSON.stringify(memory)); }
+    catch { return window.GameState.storageResult(KEY, false); }
+    return window.GameState.storageResult(KEY, true);
+  }
+  function retry() {
+    if (window.GameState.failed.has(KEY)) write(read());
   }
   function collectStickers(st) {
     const state = read(), completed = window.Missions ? window.Missions.completed(st) : [];
@@ -101,5 +106,6 @@ window.Collection = (function () {
       achievements: state.achievements.length, achievementTotal: window.ACHIEVEMENTS.length,
       stickers: state.stickers.length, stickerTotal: window.Missions ? window.Missions.catalog().length : 0 };
   }
-  return { catalog, read, record, importLastEnding, summary, cleanDelta, collectStickers };
+  return { catalog, read, record, importLastEnding, summary, cleanDelta, collectStickers, retry,
+    unsaved: () => window.GameState.failed.has(KEY) };
 })();

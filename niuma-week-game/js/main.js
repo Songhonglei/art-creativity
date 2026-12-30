@@ -3,9 +3,45 @@ window.App = (function () {
   const st = () => window.GameState.data;
   let currentEvent = null;
   let lastCollectionNew = null;
+  let lastEnding = null;
+  const saves = window.GameState;
+
+  function continueGame() {
+    if (!saves.load()) {
+      window.UI.showScreen("screen-title");
+      window.UI.refreshTitle();
+      miniToast("当前没有可继续的进度");
+      return;
+    }
+    lastEnding = null;
+    prepareMissions(() => { enterMain(); resumeTurn(); });
+  }
+
+  function checkProgress() {
+    if (!saves.changed()) return true;
+    window.UI.showSaveConflict(continueGame);
+    return false;
+  }
+
+  function retrySave() {
+    if (st() && !checkProgress()) return;
+    if (saves.failed.has(saves.SAVE_KEY)) saves.save();
+    saves.flushEnding();
+    window.Collection.retry();
+    miniToast(saves.failed.size ? "仍无法保存，请检查浏览器存储空间和权限" : "已保存");
+  }
 
   function boot() {
+    // 本地直接打开没有可安装的站点，WebKit 也不允许读取 file: 清单。
+    if (location.protocol !== "file:") document.getElementById("app-manifest").rel = "manifest";
     window.Engine.init();
+    saves.onStorageStatus = window.UI.refreshSaveNotice;
+    saves.onConflict = () => window.UI.showSaveConflict(continueGame);
+    window.addEventListener("storage", e => {
+      if (e.key !== null && e.key !== saves.SAVE_KEY && e.key !== saves.LAST_KEY) return;
+      window.UI.refreshTitle();
+      if (st() && !document.getElementById("screen-main").classList.contains("hidden")) checkProgress();
+    });
     window.Collection.importLastEnding();
     document.getElementById("btn-theme").addEventListener("click", window.UI.showThemes);
     document.getElementById("btn-collection").addEventListener("click", () => window.UI.showCollection("screen-title"));
@@ -13,13 +49,11 @@ window.App = (function () {
       window.UI.renderCreate();
       window.UI.showScreen("screen-create");
     });
-    document.getElementById("btn-continue").addEventListener("click", () => {
-      if (window.GameState.load()) { prepareMissions(() => { enterMain(); resumeTurn(); }); }
-    });
+    document.getElementById("btn-continue").addEventListener("click", continueGame);
     document.getElementById("btn-settings").addEventListener("click", () => {
       window.UI.showSettings(() => {
-        window.UI.confirmAction("确定放弃本周，重新开始吗？", "当前存档将被覆盖。", () => {
-          window.GameState.clear();
+        window.UI.confirmAction("确定放弃本周，重新开始吗？", "本局进度将被清除，职场档案保留。", () => {
+          if (!saves.clear()) return;
           window.UI.showScreen("screen-title");
           window.UI.refreshTitle();
         });
@@ -27,7 +61,7 @@ window.App = (function () {
     });
     document.getElementById("err-skip").addEventListener("click", () => {
       window.UI.hideErrorBanner();
-      try { skip(); } catch (e) { onFatal(e, "recover"); }
+      window.App.skip();
     });
     document.getElementById("err-home").addEventListener("click", () => {
       window.UI.hideErrorBanner();
@@ -68,11 +102,22 @@ window.App = (function () {
   }
 
   function newGame(cfg) {
-    window.GameState.fresh(cfg);
-    prepareMissions(() => {
+    const base = saves.raw(), previous = saves.readSave(base);
+    const candidate = saves.create(cfg);
+    const start = () => {
+      if (!saves.begin(candidate, base)) { window.UI.showSaveConflict(continueGame); return; }
+      lastEnding = null;
       enterMain();
-      window.UI.showDayTransition(st(), "start", nextSlot);
-    });
+      window.UI.showDayTransition(candidate, "start", nextSlot);
+    };
+    // 目标选择和覆盖确认都完成之前，原存档保持不动。
+    window.UI.showMissionOffer(candidate, ids => {
+      window.Missions.accept(candidate, ids);
+      if (!previous) { start(); return; }
+      window.UI.confirmAction("覆盖当前进度？",
+        window.UI.saveSummary(previous) + "。开始新一局会覆盖这份进度，最近结局与职场档案保留。",
+        start, "覆盖并开始");
+    }, true);
   }
 
   function syncStickers() {
@@ -80,9 +125,9 @@ window.App = (function () {
   }
   function prepareMissions(onReady) {
     syncStickers();
-    window.GameState.save();
     if (st().missions?.status !== "pending" || st().done) { onReady(); return; }
     window.UI.showMissionOffer(st(), ids => {
+      if (!checkProgress()) return;
       window.Missions.accept(st(), ids);
       window.GameState.save();
       onReady();
@@ -103,12 +148,14 @@ window.App = (function () {
   }
 
   function nextSlot() {
+    if (!checkProgress()) return;
     const s = st();
     updateTopbar();
     if (s.done) { finishWeek(); return; }
     if (s.slotIdx >= window.Engine.slotsThisDay(s.day)) {
       if (s.day >= 7) { finishWeek(); return; }
       window.UI.showDayReport(s, () => {
+        if (!checkProgress()) return;
         const from = s.day;
         window.Engine.endDay(s);          // 进入新的一天
         window.GameState.save();
@@ -138,9 +185,8 @@ window.App = (function () {
   let round = 0;                // 追问轮次
   let activeChoices = [];       // 当前生效的选项表（首轮=事件选项，追问轮=追问选项）
 
-  let autoPick = false;          // 由 timeout() 置位：标记这一次是超时自动作答
-
-  function choose(i) {
+  function choose(i, autoPick = false) {
+    if (!checkProgress()) return;
     const s = st();
     // 回合幂等：结算后立刻清空当前选项表，任何重复点击/超时回调都取不到选项 → 直接返回
     const ch = activeChoices[i];
@@ -151,7 +197,6 @@ window.App = (function () {
     // 决策流水补记：这是第几轮追问、是否超时自动作答
     const j = s.journal && s.journal[s.journal.length - 1];
     if (j) { j.round = round; if (autoPick) j.auto = true; }
-    autoPick = false;
     pendingFollowup = res.followup || null;
     // 防御：追问最多 2 轮，避免数据写成环路
     if (pendingFollowup && round >= 2) pendingFollowup = null;
@@ -164,11 +209,10 @@ window.App = (function () {
       s.slotIdx++;
       s.turn = null;
     }
-    window.GameState.save(); // 先保存目标进度，刷新后可补记尚未写入档案的贴纸。
+    if (!s.done) saves.save(); // 先保存目标进度，刷新后可补记尚未写入档案的贴纸。
     res.newStickers = syncStickers();
     if (s.done) settleWeek();  // 致命回复尚未关闭也要保存完整结局，刷新可回看。
-    window.GameState.save();
-    window.UI.renderSidebar(s);
+    window.UI.renderSidebar(s, j?.slot);
     window.UI.showReply(currentEvent, ch, res);
   }
 
@@ -177,11 +221,11 @@ window.App = (function () {
     let idx = activeChoices.findIndex(c => c.timid && window.Engine.canAfford(st(), c));
     if (idx < 0) idx = activeChoices.findIndex(c => window.Engine.canAfford(st(), c));
     if (idx < 0) return;
-    autoPick = true;                          // 周报里标成「超时未答，系统替你怂了」
-    choose(idx);
+    choose(idx, true);
   }
 
   function afterReply() {
+    if (!checkProgress()) return;
     const s = st();
     if (s.done) { finishWeek(); return; }
     // 一题答完，接着出下一题（同一个事件内）
@@ -195,7 +239,6 @@ window.App = (function () {
     }
     round = 0;
     activeChoices = [];
-    window.GameState.save();
     nextSlot();
   }
 
@@ -209,7 +252,7 @@ window.App = (function () {
       currentEvent = ev;
       round = t.round || 0;
       activeChoices = window.Engine.visibleChoices(s, ev);
-      window.UI.renderEvent(s, ev, activeChoices);
+      window.UI.renderEvent(s, ev, activeChoices, !!t.pendingFollowup);
       if (t.pendingFollowup) {
         const fb = t.pendingFollowup;
         activeChoices = window.Engine.filterChoices(s, fb.choices);
@@ -223,6 +266,7 @@ window.App = (function () {
 
   // 兜底：事件没有任何可见选项时，直接进入下一时段，避免流程锁死
   function skip() {
+    if (!st() || !checkProgress()) return;
     const s = st();
     if (currentEvent) window.Engine.closeEvent(s, currentEvent.id);
     s.slotIdx++;
@@ -235,16 +279,18 @@ window.App = (function () {
   }
 
   function useItem(id) {
+    if (!checkProgress()) return;
     const s = st();
     const r = window.Engine.useItem(s, id);
     if (!r) return;
+    if (s.done) { finishWeek(); return; }
     window.GameState.save();
     window.UI.renderSidebar(s);
-    if (s.done) { finishWeek(); return; }
-    window.UI.showActionFeedback(s, { ...r, label: window.CHARACTERS.items[id].name, emoji: window.CHARACTERS.items[id].emoji, status: id === "report" ? "已待命" : "已使用" });
+    window.UI.showActionFeedback(s, { ...r, label: window.CHARACTERS.items[id].name, symbol: id, status: id === "report" ? "已待命" : "已使用" });
   }
 
   function useSkill(slot, ev) {
+    if (!checkProgress()) return;
     const s = st();
     if (slot === "job" || slot === "persona") {
       const key = slot === "job" ? "job" : "persona";
@@ -252,11 +298,11 @@ window.App = (function () {
       if (src && src.trigger === "manual_any") {
         const r = window.Engine.useManualAny(s, slot);
         if (r) {
-          if (s.done) { window.GameState.save(); finishWeek(); return; }
+          if (s.done) { finishWeek(); return; }
           window.GameState.save();
           window.UI.renderSidebar(s);
           window.UI.renderSkillBar(s, ev);
-          window.UI.showActionFeedback(s, { ...r, label: src.name, emoji: src.emoji, status: "已生效", remaining: s.skillUses[key] });
+          window.UI.showActionFeedback(s, { ...r, label: src.name, symbol: src.id, status: "已生效", remaining: s.skillUses[key] });
         }
         return;
       }
@@ -266,8 +312,9 @@ window.App = (function () {
         window.GameState.save();
         window.UI.renderSidebar(s);
         window.UI.renderSkillBar(s, ev);
-        window.UI.showActionFeedback(s, { label: src.name, emoji: src.emoji, status: "已待命",
-          text: armKind === "forceJudge" ? "仅在本题及追问中救场，未救场不扣次数。" : "遇到甩锅时自动生效，生效后扣除次数。", delta: {}, remaining: s.skillUses[key] });
+        window.UI.showActionFeedback(s, { label: src.name, symbol: src.id, status: "已待命",
+          text: armKind === "forceJudge" ? "仅在本题及追问中救场，未救场不扣次数。" :
+            armKind === "silent" ? "本次回复损失 KPI 时转扣心态，未抵扣不消耗次数。" : "本次回复接锅时自动拦截，未拦截不扣次数。", delta: {}, remaining: s.skillUses[key] });
       } else miniToast("已有待命技能，请先完成本次选择");
     }
   }
@@ -286,6 +333,7 @@ window.App = (function () {
 
   function settleWeek() {
     const s = st();
+    if (lastEnding) return lastEnding;
     s.done = true;
     s.endingId = s.endingId || window.Engine.computeEnding(s);
     let base = window.ENDINGS.find(e => e.id === s.endingId) || window.ENDINGS[0];
@@ -314,7 +362,8 @@ window.App = (function () {
     lastCollectionNew = collectionNew;
     window.GameState.save();
     // 额外存一份「结局快照」：即使 done 存档不可续玩，也让结局页可以回看
-    window.GameState.saveLastEnding(JSON.parse(JSON.stringify(s)), ending, collectionNew);
+    window.GameState.saveLastEnding(s, ending, collectionNew);
+    lastEnding = ending;
     return ending;
   }
 
@@ -337,6 +386,7 @@ window.App = (function () {
 
   return {
     newGame: guarded("newGame", newGame),
+    retrySave: guarded("retrySave", retrySave),
     choose: guarded("choose", choose),
     timeout: guarded("timeout", timeout),
     afterReply: guarded("afterReply", afterReply),
