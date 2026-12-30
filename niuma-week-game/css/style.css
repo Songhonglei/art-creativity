@@ -974,3 +974,20 @@ button { user-select: none; -webkit-user-select: none; }
 }
 #save-notice button { flex-shrink: 0; min-height: 44px; color: var(--txt); }
 .save-conflict .sheet-description, .confirm .sheet-description { overflow-wrap: anywhere; }
+
+/* 模式入口始终在主题左边，换画风不移动焦点和正在操作的按钮。 */
+:root:not([data-edition="rough"]) .rough-only,
+:root[data-edition="rough"] :is(.formal-only, .jj-portrait, .jj-icon, .office-art, .office-strip) { display:none !important; }
+.jj-symbols { position:absolute; overflow:hidden; pointer-events:none; }
+.edition-swap { flex:none; pointer-events:none; }
+[data-switch-edition] { cursor:pointer; font:inherit; }
+#settings-edition {
+  display:flex; align-items:center; gap:.55rem; padding:.5rem .85rem;
+  min-height:44px; margin:1rem auto 0; color:var(--txt); font-size:.9rem; font-weight:600;
+  border:1px solid var(--line-strong); border-radius:var(--r-ctl); background:var(--panel-2);
+}
+#settings-edition .edition-swap { color:var(--warn); }
+@media (prefers-reduced-motion:no-preference) {
+  .edition-swap { transition: transform .2s; }
+  [data-switch-edition]:active .edition-swap { transform:rotate(180deg); }
+}

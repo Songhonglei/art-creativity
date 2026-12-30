@@ -71,78 +71,33 @@ window.Art = (() => {
   const pathKey = id => Object.hasOwn(paths, id) ? id : Object.hasOwn(aliases, id) ? aliases[id] : "award";
   const symbol = (id, body, size = 24) => `<symbol id="jj-art-${id}" viewBox="0 0 ${size} ${size}">${body}</symbol>`;
   const display = (id, cls) => `<svg class="${cls}" width="24" height="24" focusable="false" aria-hidden="true"><use href="#jj-art-${id}"/></svg>`;
-  const icon = id => display(pathKey(id), "jj-icon");
-  const endingKey = id => id === "resign" ? "leave" : pathKey(id);
-  const awardKey = id => id.startsWith("sig_") ? "star" : id.startsWith("p_") ? "award" : pathKey(id);
-
-  // 工牌照片。依次为底色、毛色、发型、神态和领带色。前缀区分员工和同名 NPC。
-  const cast = {
-    huang: ["#dfa25d","#ffde9c","tuft","tired","#c94637"],
-    zhen: ["#e9785d","#ffefd1","spike","angry","#bd382c"],
-    zhan: ["#65acaa","#eac38e","wave","shades","#377482"],
-    cai: ["#8aa7c8","#ffedca","side","round","#335a91"],
-    jin: ["#e8bd64","#ffeed8","gold","smile","#b77822"],
-    shetou: ["#d18778","#f4c392","side","smile","#993e48"],
-    baoyu: ["#cc6851","#d69771","spike","angry","#842e2b"],
-    jiquan: ["#9b93b8","#ffdc9d","slick","square","#5a476f"],
-    normal: ["#82b39f","#ffe6b0","wave","round","#2d6574"],
-    biantai: ["#d36453","#e9b080","slick","angry","#9e3836"],
-    feiren: ["#929fb6","#a4b6c9","side","shades","#293656"],
-    npc_jia: ["#d99059","#e9ad7d","slick","square","#a6362d"],
-    npc_chang: ["#7da5b0","#ffe0b6","wave","tired","#2c6667"],
-    npc_jinba: ["#9a8395","#ddad7c","gold","shades","#964432"],
-    npc_lai: ["#829097","#d3aa8f","tuft","smile","#393652"],
-    npc_an: ["#bc7d81","#ffeecc","bob","square","#8a3755"],
-    npc_juan: ["#8ab9ad","#fff3d5","curl","open","#437f6d"],
-    npc_wang: ["#a8ae79","#ffe1b4","gray","smile","#526646"],
-    npc_lisa: ["#9083b3","#ffdeb0","bob","smile","#653d72"],
-    npc_zhao: ["#be725b","#f7cca0","slick","shades","#723640"],
-    npc_chen: ["#8797a2","#efcf9e","gray","round","#544957"],
-    npc_qian: ["#dea749","#d99c70","side","square","#77452c"],
-    npc_zhou: ["#638fab","#dca983","tuft","open","#384e76"],
-    npc_liu: ["#8ea9a3","#efcda3","bob","round","#6e4048"]
-  };
-  const hair = {
-    tuft: "M26 17l8-3-4-6 10 3-2-5q16 5 13 24l-6-2q0-10-9-8z",
-    spike: "M14 22l4-14 8 6 3-11 7 9 10-8-1 11 8 5-5 7q-6-9-18-8z",
-    side: "M12 31Q8 12 29 10l6 1q16-5 17 21l-6-4-4-10-6 4-3-4q-7 6-15 5l-2 8z",
-    wave: "M12 27q-6-10 5-12-2-7 10-5 6-9 13 0 12-2 9 7 9 3 1 12l-7-9q-3 5-12 1-8 5-10-1z",
-    gold: "M12 27q-3-11 10-14L20 6l10 3q16-8 20 10l-3 8-7-10-9 5 3-6z",
-    slick: "M11 32Q5 9 28 11q12-2 16-7l-1 6 5-2q9 10 3 24l-5-9-7-6q-8 4-19 2z",
-    curl: "M12 28q-5-10 9-13l10-2C22-1 49 0 41 10q-6 5-6-3-2 2 2 6 21 1 14 15l-8-10-6 6-9-5-8 5-1-4z",
-    bob: "M10 46Q1 8 31 9q31-2 23 40l-6-4-4-23-7-5q-7 7-18 6l-3 22z",
-    gray: "M11 34Q4 15 20 12l10 2 15-6-2 5q17 2 9 21l-5-2-6-13-17 2-5-2-4 13z"
-  };
-  function portraitParts([bg, coat, style, look, tie]) {
-    const ink = "#202131", shade = "#eb9169";
-    const parts = [];
-    const path = (d, fill = "none", width = 2.1, stroke = ink) => parts.push({ d, fill, width, stroke });
-    path("M0 0h64v64H0z", bg, 0);
-    path("M0 38L64 7v8L0 47zM5 64l59-32v32z", "#ffffff26", 0);
-    path("M7 65q3-17 25-17t25 17", "#fff2cb");
-    path("M17 54l14 10 14-10v12H17z", "#3b465b", 1.4);
-    path("M28 54l5 10 4-10z", tie, 1);
-    path("M16 23Q3 19 6 6q3 8 16 9zm32 0Q61 19 58 6q-3 8-16 9z", "#ffc961");
-    path("M14 25Q6 19 1 23q2 10 13 9m36-7q8-6 13-2-2 10-13 9", shade);
-    path("M12 37Q9 13 32 13q21 0 20 24 0 16-20 17-19-1-20-17Z", coat);
-    path(hair[style], style === "gray" ? "#c2c8cc" : style === "gold" ? "#ffbf47" : style === "spike" ? "#b94d38" : "#343040", 1.8);
-    if (look === "angry") path("M16 24l10 4m12 0 10-4", "none", 3);
-    if (look === "smile") path("M17 33q4-6 8 0m13 0q4-6 8 0", "none", 2.8);
-    else if (look === "shades") path("M12 28h17l-2 8q-10 5-13-1zm22 0h17l-2 8q-10 5-13-1zM29 30h5", ink);
-    else {
-      path("M21 31v3m21-3v3", "none", 3.7);
-      if (look === "round") path("M29 32a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Zm21 0a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Zm-21 0h6");
-      if (look === "square") path("M13 28h15v9H13zm22 0h15v9H35zm-7 2h7");
-      if (look === "tired") path("M15 31l12-2m9 2 12-2m-28 9h5m13 0h6", "none", 2.5);
-    }
-    path("M17 47q0-8 14-8t15 8q1 9-14 9t-15-9z",shade,1.9);
-    path("M25 45v1m12-1v1","none",3);
-    path(look === "angry" || look === "tired" ? "M29 52q3-2 6-1" : "M28 50q4 3 8 0","none",1.7);
-    return parts;
+  // 旧版图案只从内置配置取值。两套图案共用控件，切换时保留焦点和倒计时。
+  const glyphs = Object.assign(Object.create(null), {
+    palette:"🎨", archive:"🗂️", company:"💬", settings:"···", clock:"⏱", close:"×",
+    bag:"🎒", pot:"🍳", gang:"⚔️", gossip:"🍉", award:"🏅", target:"🎯", wait:"⏳",
+    warning:"💥", check:"✓", shuffle:"🎲", lock:"🔒", moon:"☾", sun:"☀", star:"✧",
+    good_company:"👥", empathy:"💬", leave:"🏔️", arrow:"→"
+  });
+  const people = window.CHARACTERS;
+  for (const job of Object.values(people.jobs)) glyphs[job.id] = job.emoji;
+  for (const [id, item] of Object.entries(people.items)) glyphs[id] = item.emoji;
+  for (const actor of [...Object.values(people.jobs), ...Object.values(people.personas)]) {
+    if (actor.skill) glyphs[actor.skill.id] = actor.skill.emoji;
   }
-  const portraits = Object.fromEntries(Object.entries(cast).map(([key, spec]) => [key, portraitParts(spec)]));
+  for (const goal of window.Missions.catalog()) glyphs[goal.id] = goal.emoji;
+  for (const a of window.ACHIEVEMENTS) glyphs["award-" + a.id] = a.emoji;
+  for (const e of window.ENDINGS) glyphs["ending-" + e.id] = e.emoji;
+  const oldFace = id => id.startsWith("npc_") ? people.npcs[id.slice(4)]?.emoji : people.personas[id]?.emoji;
+  const classic = glyph => `<span class="rough-only rough-glyph" aria-hidden="true">${glyph}</span>`;
+  const icon = id => display(pathKey(id), "jj-icon") + classic(glyphs[id] || "🏅");
+  const endingKey = id => "ending-" + id;
+  const awardKey = id => "award-" + id;
+  for (const e of window.ENDINGS) aliases[endingKey(e.id)] = e.id === "resign" ? "leave" : pathKey(e.id);
+  for (const a of window.ACHIEVEMENTS) aliases[awardKey(a.id)] = a.id.startsWith("sig_") ? "star" : pathKey(a.id);
+
+  const portraits = window.Portraits;
   const portraitKey = id => Object.hasOwn(portraits, id) ? id : "huang";
-  const portrait = id => display("face-" + portraitKey(id), "jj-portrait");
+  const portrait = id => display("face-" + portraitKey(id), "jj-portrait") + classic(oldFace(portraitKey(id)));
   const sprite = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   sprite.setAttribute("width", "0");
   sprite.setAttribute("height", "0");
@@ -156,6 +111,14 @@ window.Art = (() => {
 
   function paint(ctx, key, x, y, size, color) {
     const face = !color;
+    if (window.Edition.isRough()) {
+      ctx.save();
+      ctx.font = Math.round(size * .9) + "px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(face ? oldFace(portraitKey(key)) : (glyphs[key] || "🏅"), x + size / 2, y + size / 2);
+      ctx.restore();
+      return;
+    }
     const shapes = face ? portraits[portraitKey(key)] : [{d:paths[pathKey(key)],fill:"none",stroke:color,width:1.8}];
     const scale = size / (face ? 64 : 24);
     ctx.save();

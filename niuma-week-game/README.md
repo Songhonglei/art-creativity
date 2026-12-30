@@ -4,9 +4,15 @@
 
 > 本游戏纯属虚构。如有雷同，说明你也在上班。
 
-当前版本：**v3.20.1**。源码收录于 [Songhonglei/art-creativity](https://github.com/Songhonglei/art-creativity) 的 `niuma-week-game/`，各项目相互独立。
+当前版本：**v3.20.2**。源码收录于 [Songhonglei/art-creativity](https://github.com/Songhonglei/art-creativity) 的 `niuma-week-game/`，各项目相互独立。
 
 在线体验：[牛马求生记](https://niuma-week-game.vercel.app/)。由 Vercel 独立部署，关联本仓库 `main` 分支的 `niuma-week-game/` 目录，推送更新后自动发布。
+
+## v3.20.2 角色与画风
+
+- 默认使用「正式」版。保留黄老实的牛形象，其余人设与剧情人物各有不同的轮廓和五官。工牌、聊天和结局分享图使用同一套头像。
+- 首页「主题」左侧的双箭头显示当前画风。点击可以在「正式」和「粗糙」之间切换，局内「设置」也能随时换。粗糙版保留旧版金红字标、Emoji 人物、场景提示与悬浮背包。
+- 两种画风共用四个主题、当前进度、档案与结局。画风偏好单独保存在当前浏览器。切换不会重抽题目或重新结算。
 
 ## v3.20.1 视觉更新
 
@@ -59,6 +65,8 @@ niuma-week-game/
 ├── manifest.json       # 添加到主屏幕的配置
 ├── css/                # 页面样式与四种主题
 ├── js/
+│   ├── edition.js      # 正式与粗糙版切换及偏好
+│   ├── portraits.js    # 人设与同事的矢量头像
 │   ├── art.js          # SVG 符号、工牌头像与分享图绘制
 │   ├── office.js       # 夜班封面与时段插画
 │   ├── collection.js   # 跨局结局、成就与贴纸档案

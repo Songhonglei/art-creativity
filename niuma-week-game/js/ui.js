@@ -210,6 +210,11 @@ window.UI = (function () {
   function showSettings(onRestart) {
     overlay(`<h2 id="dialog-title">设置</h2>${themePickerHtml()}<div class="btn-col"><button id="btn-sound" class="btn ghost">${soundOn() ? "音效已开启" : "音效已关闭"}</button><button id="btn-restart" class="btn ghost">重新入职</button></div>`, "settings", true);
     bindThemePicker();
+    const switcher = $("#btn-edition").cloneNode(true);
+    switcher.id = "settings-edition";
+    switcher.prepend("画风");
+    $("#overlay-card .theme-picker").before(switcher);
+    window.Edition.bind(switcher);
     $("#btn-sound").onclick = () => { toggleSound(); $("#btn-sound").textContent = soundOn() ? "音效已开启" : "音效已关闭"; };
     $("#btn-restart").onclick = onRestart;
   }
@@ -320,9 +325,35 @@ window.UI = (function () {
       "前台": "staff", "保安": "intercept", "HR": "staff", "董事会": "boss", "@所有人": "speak_up" }[name];
     return { name, role: npc?.role, face: npc ? "npc_" + npc.id : own?.persona, symbol };
   }
+  function sceneProfile(line, used) {
+    const rules = [
+      [/茶水间|接水|咖啡|杯子/, "☕", "茶水间"],
+      [/全员会|周会|会议|会场|晨会/, "📣", "会议现场"],
+      [/邮件|抄送/, "📨", "邮件通知"],
+      [/摸鱼|打盹|午睡/, "🐟", "休息时段"],
+      [/工资|奖金|红包|垫付|存款/, "💴", "收支事项"],
+      [/HR|人事|考勤/, "🪪", "人事通知"],
+      [/需求|方案|PPT|文件|报告/, "📑", "工作事项"],
+      [/群里|群聊|钉钉|微信|私聊|手机/, "📱", "聊天记录"],
+      [/食堂|午饭|吃饭/, "🍱", "休息时段"],
+      [/加班|深夜|工位|电脑|代码/, "💻", "工作现场"]
+    ];
+    const match = rules.find(([pattern]) => pattern.test(line));
+    let emoji = match ? match[1] : "🏢", name = match ? match[2] : "场景";
+    if (used.has(emoji)) emoji = ["🗂️", "📌", "📝", "🏢"].find(icon => !used.has(icon)) || emoji;
+    used.add(emoji);
+    return { name, emoji };
+  }
   function linesHtml(lines) {
     let lastSpeaker = null;
-    const narrative = text => `<div class="chatline sys"><div class="txt">${esc(text)}</div></div>`;
+    const used = new Set();
+    const narrative = text => {
+      const scene = sceneProfile(text, used);
+      return `<div class="chatline sys">
+        <div class="message-avatar rough-only" aria-hidden="true">${scene.emoji}</div>
+        <div class="message-content"><div class="who rough-only">${scene.name}</div><div class="txt">${esc(text)}</div></div>
+      </div>`;
+    };
     const row = (profile, text, intro = "") => `<div class="chatline in"><div class="message-avatar" aria-hidden="true">${profile.face ? portrait(profile.face) : icon(profile.symbol || "empathy")}</div><div class="message-content"><div class="who">${esc(profile.name)}${profile.role ? `<span class="who-role">${esc(profile.role)}</span>` : ""}${intro ? `<span class="where">${esc(intro)}</span>` : ""}</div><div class="txt">${esc(text)}</div></div></div>`;
     return (lines || []).map(ln => {
       const m = ln.match(/^([^：]{1,6})：([\s\S]*)$/);
@@ -404,7 +435,7 @@ window.UI = (function () {
     const heading = prefix ? `<span class="sr-only">${esc(prefix[0])}</span>${esc(title.slice(prefix[0].length))}` : esc(title);
     const head = `<div class="event-head ${isBoss ? "boss" : ev.scene}">
         ${window.OfficeScene(st, ev)}
-        <div class="event-heading"><span class="scene-channel" aria-hidden="true">${esc(channel)}</span><h2 class="event-title">${heading}</h2></div>
+        <div class="event-heading"><span class="scene-channel formal-only" aria-hidden="true">${esc(channel)}</span><span class="scene-channel rough-only" aria-hidden="true">${isOa(st, ev) ? "OA · 待处理" : "即时消息"}</span><h2 class="event-title">${heading}</h2></div>
         ${ev.timer ? `<span class="timer-chip">${ev.timer} 秒</span>` : ""}
       </div>`;
     $("#event-card").className = "event-card scene-" + (isBoss ? "boss" : ev.scene);
@@ -417,7 +448,7 @@ window.UI = (function () {
         const skillHint = st.char.job === "boss"
           ? "老板的技能随时可发动，代价记在别人身上。"
           : "有的技能要等到特定事件（比如甩锅）才能发动。";
-        tip = `<div class="tip-line">${icon("bag")} 点右上角打开${packName}。${skillHint}</div>`;
+        tip = `<div class="tip-line">${icon("bag")} 点<span class="formal-only">右上角</span><span class="rough-only">右下角</span>打开${packName}。${skillHint}</div>`;
       }
     } catch (e) { /* 隐私模式下 localStorage 不可用时静默跳过 */ }
     $("#event-card").innerHTML = head + `<div class="event-body">${storyHtml(st, ev, lines)}${tip}</div>`;
@@ -519,6 +550,7 @@ window.UI = (function () {
       <div class="${cls}">
         <div class="dt-tag">${tag}</div>
         <div class="dt-window">${window.OfficeScene(st)}</div>
+        <div class="rough-only dt-icon" aria-hidden="true">${({ start:"🚀", overtime:"🔥", final:"🏁" })[kind] || "📆"}</div>
         <div class="dt-day">${Engine.DAY_NAMES[day]}</div>
         <div class="dt-line">${line}</div>
         <button id="day-skip" class="dt-hint">轻点继续</button>
@@ -710,7 +742,7 @@ window.UI = (function () {
   }
   function showReply(ev, choice, res) {
     stopTimer();
-    let html = res.judged == null ? "" : `<div class="judgment">${icon(res.judged ? "check" : "warning")} ${res.judged ? "判定成功" : "判定失败"}</div>`;
+    let html = res.judged == null ? '<div class="rough-only reply-emoji" aria-hidden="true">💬</div>' : `<div class="judgment">${icon(res.judged ? "check" : "warning")} ${res.judged ? "判定成功" : "判定失败"}</div>`;
     html += `<div class="reply-text">${esc(res.reply)}</div>`;
     (res.meta || []).forEach(m => { html += `<div class="meta-line">${esc(m)}</div>`; });
     (res.newItems || []).forEach(id => {
@@ -1422,6 +1454,7 @@ window.UI = (function () {
     const ctx = cv.getContext("2d");
     const W = cv.width, H = cv.height;
     cv.dataset.theme = window.Theme.current();
+    cv.dataset.edition = document.documentElement.dataset.edition;
     const FONT = '"PingFang SC", "Microsoft YaHei", sans-serif';
     const palette = canvasPalette();
     const INK = palette["review-ink"], INK2 = palette["review-ink2"], INK3 = palette["review-ink3"];
@@ -1582,6 +1615,7 @@ window.UI = (function () {
     const W = cv.width, H = cv.height;
     const palette = canvasPalette();
     cv.dataset.theme = window.Theme.current();
+    cv.dataset.edition = document.documentElement.dataset.edition;
     const FONT = '"PingFang SC", "Microsoft YaHei", sans-serif';
     // 背景
     const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -1752,7 +1786,7 @@ window.UI = (function () {
         <span class="job-symbol">${icon(j.id)}</span>
         <span class="pick-main">
           <span class="pick-line"><span class="pick-name">${j.name}</span><span class="pick-tag">${j.tagline}</span></span>
-          <span class="pick-goal">${j.goal}</span>
+          <span class="pick-goal"><span class="rough-only" aria-hidden="true">🎯 </span>${j.goal}</span>
         </span><span class="pick-mark">${icon("check")}</span></button>`;
     });
     // 人设随职级切换：一线 5 种、中层 3 种、老板 3 种
@@ -1848,7 +1882,7 @@ window.UI = (function () {
     const L = statLabels(sel.job);
     const job = C().jobs[sel.job], persona = C().personas[sel.persona];
     let html = `<div class="pv-title">初始属性预览</div>`;
-    html += `<div class="preview-quote">「${persona.quote}」</div>`;
+    html += `<div class="preview-quote"><span class="rough-only">${portrait(persona.id)} ${persona.name}</span>「${persona.quote}」</div>`;
     html += statRows(s, sel.job);
     if (persona.skill) html += `<div class="skill" title="${persona.skill.desc}">${icon(persona.skill.id)} ${persona.skill.name}：${persona.skill.desc}</div>`;
     if (job.skill) html += `<div class="skill" title="${job.skill.desc}">${icon(job.skill.id)} ${job.skill.name}：${job.skill.desc}</div>`;

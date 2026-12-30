@@ -314,3 +314,14 @@
 @media (prefers-contrast:more) {
   #screen-main .choice, .pick-card, .theme-option, .btn.ghost { border-color:currentColor; }
 }
+
+/* 画风和配色各自独立，按钮展示当前画风。 */
+#btn-edition { color:var(--cover-accent); }
+@media (max-width:540px) {
+  .cover-nav { gap:clamp(.6rem,3.5vw,1rem); }
+  .cover-bar { gap:.6rem; }
+}
+@media (max-width:380px) {
+  .company-label { display:none; }
+  .cover-nav { gap:.95rem; }
+}

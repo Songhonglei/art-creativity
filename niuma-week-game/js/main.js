@@ -32,6 +32,8 @@ window.App = (function () {
   }
 
   function boot() {
+    // 本地直接打开没有可安装的站点，WebKit 也不允许读取 file: 清单。
+    if (location.protocol !== "file:") document.getElementById("app-manifest").rel = "manifest";
     window.Engine.init();
     saves.onStorageStatus = window.UI.refreshSaveNotice;
     saves.onConflict = () => window.UI.showSaveConflict(continueGame);

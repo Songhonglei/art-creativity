@@ -13,7 +13,8 @@ window.Theme = (function () {
     if (!theme) return false;
     document.documentElement.dataset.theme = theme.id;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = theme.color;
+    if (meta) meta.content = id === "dark" && document.documentElement.dataset.edition === "rough"
+      ? "#101116" : theme.color;
     if (persist) {
       try { localStorage.setItem(KEY, theme.id); } catch (e) { /* 禁用存储时仍可切换本次页面 */ }
     }
