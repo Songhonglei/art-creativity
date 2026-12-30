@@ -3,6 +3,7 @@ window.UI = (function () {
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const C = () => window.CHARACTERS;
+  const { icon, portrait, endingKey, awardKey } = window.Art;
 
   // ---------- 音效 ----------
   let audioCtx = null;
@@ -45,6 +46,9 @@ window.UI = (function () {
     closeOverlay();
     $$(".screen").forEach(s => s.classList.add("hidden"));
     $("#" + id).classList.remove("hidden");
+    const page = { "screen-create": "入职登记", "screen-main": "卷卷科技", "screen-ending": "本周结局",
+      "screen-review": "本周周报", "screen-collection": "职场档案" }[id];
+    document.title = page ? page + " · 牛马求生记" : "牛马求生记 · 一周打工闯关";
     refreshSaveNotice();
     window.scrollTo(0, 0);
   }
@@ -99,8 +103,8 @@ window.UI = (function () {
   let renderedEvent = null, renderedChoices = [], renderedLines = [];
   function counterHtml(st) {
     const t = T(st.char.job);
-    return `<div class="mini-counters"><span class="chip">🍳 ${t.pot} ×${esc(st.pot)}</span>
-      <span class="chip">⚔️ ${t.gang} ×${esc(st.gang)}</span><span class="chip">🍉 ${t.gossip} ×${esc(st.gossip)}</span></div>`;
+    return `<div class="mini-counters"><span class="chip">${icon("pot")} ${t.pot} ×${esc(st.pot)}</span>
+      <span class="chip">${icon("gang")} ${t.gang} ×${esc(st.gang)}</span><span class="chip">${icon("gossip")} ${t.gossip} ×${esc(st.gossip)}</span></div>`;
   }
   function contextHtml(st) {
     if (!renderedEvent) return "";
@@ -115,16 +119,16 @@ window.UI = (function () {
   function openProfile(st) {
     const L = statLabels(st.char.job), persona = C().personas[st.char.persona], job = C().jobs[st.char.job];
     const dept = C().depts.find(d => d.id === st.char.dept) || C().depts[0];
-    overlay(`<h2 id="dialog-title">${persona.emoji} ${esc(st.char.name)} · 工牌</h2>
-      <p class="sheet-description">${esc(st.char.no)} · ${dept.emoji} ${esc(dept.name)} · ${esc(job.name)} · ${esc(persona.title)}</p>
+    overlay(`<h2 id="dialog-title">${portrait(persona.id)} ${esc(st.char.name)} · 工牌</h2>
+      <p class="sheet-description">${esc(st.char.no)} · ${esc(dept.name)} · ${esc(job.name)} · ${esc(persona.title)}</p>
       <div class="stats">${statRows(st.stats, st.char.job)}<div class="statrow"><span class="statlabel">${L.money}</span><span class="statval money">${moneyAbs(st.stats.money, st.char.job)}</span></div><p class="sheet-description">${esc(moneyTitle(st))}</p></div>
-      ${counterHtml(st)}<p class="goal">🎯 本周目标：${esc(job.goal)}</p>${missionProgressHtml(st)}
+      ${counterHtml(st)}<p class="goal">本周目标：${esc(job.goal)}</p>${missionProgressHtml(st)}
       <p class="sheet-description">${st.char.job === "boss" ? "自由度不压低董事会评分；高自由度仍关联充分授权结局。" : "摸鱼越高，基础绩效中的这一项越低；高摸鱼也关联躺平结局，存在取舍。"}</p>
       ${packHtml(st, true)}`, "profile", true);
     bindPack($("#overlay-card"), st);
   }
   function openPack(st) {
-    overlay(`<h2 id="dialog-title">${st.char.job === "boss" ? "💼 公文包 · 技能" : "🎒 背包 · 技能"}</h2>${packHtml(st, true)}`, "pack", true);
+    overlay(`<h2 id="dialog-title">${icon("bag")} ${st.char.job === "boss" ? "公文包" : "背包"}与技能</h2>${packHtml(st, true)}`, "pack", true);
     $("#side-toggle").setAttribute("aria-expanded", "true");
     bindPack($("#overlay-card"), st);
   }
@@ -134,19 +138,19 @@ window.UI = (function () {
     if (m.status !== "accepted") return `<section class="mission-progress"><h3>趣味目标</h3><p class="sheet-description">${m.status === "ignored" ? "本局已忽略" : "尚未选择"}</p></section>`;
     return `<section class="mission-progress"><h3>趣味目标</h3>${m.selected.map(id => {
       const g = window.Missions.get(id), n = m.progress[id], done = n >= g.target;
-      return `<article class="mission-row${done ? " completed" : ""}"><span class="mission-emoji" aria-hidden="true">${g.emoji}</span><div><strong>${esc(g.name)}</strong><p>${esc(window.Missions.describe(st, id))}</p><progress value="${n}" max="${g.target}" aria-label="${esc(g.name)}进度"></progress></div><span class="mission-count">${done ? "✓ 达成" : `${n} / ${g.target}`}</span></article>`;
+      return `<article class="mission-row${done ? " completed" : ""}"><span class="mission-symbol" aria-hidden="true">${icon(g.id)}</span><div><strong>${esc(g.name)}</strong><p>${esc(window.Missions.describe(st, id))}</p><progress value="${n}" max="${g.target}" aria-label="${esc(g.name)}进度"></progress></div><span class="mission-count">${done ? "✓ 达成" : `${n} / ${g.target}`}</span></article>`;
     }).join("")}<p class="sheet-description">完成即收集同名贴纸；提前结束本局也保留。</p></section>`;
   }
   function showMissionOffer(st, onChoose, allowCancel = false) {
     const skills = ["persona", "job"].map(slot => ({ slot, skill: (slot === "persona" ? C().personas[st.char.persona] : C().jobs[st.char.job]).skill })).filter(x => x.skill);
-    overlay(`<h2 id="dialog-title">🎯 这局顺手挑战</h2><p class="sheet-description">可接两个、只接一个，或忽略。完成收集同名贴纸，属性与评级照常。</p>
+    overlay(`<h2 id="dialog-title">${icon("target")} 这局顺手挑战</h2><p class="sheet-description">可接两个、只接一个，或忽略。完成收集同名贴纸，属性与评级照常。</p>
       <fieldset class="mission-offers"><legend class="sr-only">选择本局趣味目标</legend>${st.missions.offered.map(id => {
         const g = window.Missions.get(id);
-        return `<label class="mission-offer"><input type="checkbox" name="mission" value="${id}" aria-label="${esc(g.name)}" checked><span class="mission-emoji" aria-hidden="true">${g.emoji}</span><span><strong>${esc(g.name)}</strong><span class="mission-description">${esc(window.Missions.describe(st, id))}</span></span></label>`;
+        return `<label class="mission-offer" for="offer-${id}"><input id="offer-${id}" type="checkbox" name="mission" value="${id}" checked><span class="mission-symbol" aria-hidden="true">${icon(g.id)}</span><span><strong>${esc(g.name)}</strong><span class="mission-description">${esc(window.Missions.describe(st, id))}</span></span></label>`;
       }).join("")}</fieldset>
       <details class="mission-loadout"><summary>本局道具与技能</summary><div>${st.items.map(id => {
-        const it = C().items[id]; return `<p><strong>${it.emoji} ${esc(it.name)} · 已入包</strong><span>${esc(st.char.job === "boss" && it.descBoss || it.desc)}</span></p>`;
-      }).join("")}${skills.map(({ slot, skill: sk }) => `<p><strong>${sk.emoji} ${esc(sk.name)} · ${sk.trigger === "passive" ? "常驻" : `剩余 ${st.skillUses[slot]} 次`}</strong><span>${esc(sk.desc)}</span></p>`).join("")}</div></details>
+        const it = C().items[id]; return `<p><strong>${icon(id)} ${esc(it.name)} · 已入包</strong><span>${esc(st.char.job === "boss" && it.descBoss || it.desc)}</span></p>`;
+      }).join("")}${skills.map(({ slot, skill: sk }) => `<p><strong>${icon(sk.id)} ${esc(sk.name)} · ${sk.trigger === "passive" ? "常驻" : `剩余 ${st.skillUses[slot]} 次`}</strong><span>${esc(sk.desc)}</span></p>`).join("")}</div></details>
       <div class="mission-actions"><button id="mission-ignore" class="btn ghost">忽略本局目标</button><button id="mission-accept" class="btn primary">接受 2 个</button></div>`, "mission-sheet", allowCancel);
     const checked = () => $$("#overlay-card input[name=mission]:checked").map(el => el.value);
     $$("#overlay-card input[name=mission]").forEach(input => input.addEventListener("change", () => {
@@ -158,14 +162,14 @@ window.UI = (function () {
     $("#mission-accept").onclick = () => { const ids = checked(); if (ids.length) finish(ids); };
     $("#mission-accept").focus({ preventScroll: true });
   }
-  function feedbackCard(emoji, title, text) {
-    return `<div class="gain-card"><span class="gain-icon" aria-hidden="true">${emoji}</span><div><strong>${esc(title)}</strong><p>${esc(text)}</p></div></div>`;
+  function feedbackCard(symbol, title, text) {
+    return `<div class="gain-card"><span class="gain-icon" aria-hidden="true">${icon(symbol)}</span><div><strong>${esc(title)}</strong><p>${esc(text)}</p></div></div>`;
   }
   function showActionFeedback(st, result) {
     const body = $("#event-card .event-body");
     if (!body) return;
     const remaining = result.remaining == null ? "" : ` · 剩余 ${result.remaining} 次`;
-    const html = feedbackCard(result.emoji || "⚡", `${result.label} · ${result.status}${remaining}`, result.text);
+    const html = feedbackCard(result.symbol, `${result.label} · ${result.status}${remaining}`, result.text);
     const changes = Object.values(result.delta || {}).some(v => v !== 0) ? `<div class="deltas">${deltaChips(result.delta, st.char.job)}</div>` : "";
     body.insertAdjacentHTML("beforeend", `<div class="action-feedback" role="status">${html}${changes}${resourceFeedback(st, result.delta)}</div>`);
     const card = $("#event-card"), last = body.lastElementChild;
@@ -174,7 +178,7 @@ window.UI = (function () {
   function renderSidebar(st, slot) {
     updateTopbar(st, slot);
     const L = statLabels(st.char.job);
-    $("#sidebar").innerHTML = `<button id="summary-toggle" class="quiet-stats" aria-label="查看完整属性" aria-haspopup="dialog">${["mood", "kpi", "bond", "trust"].map(k => {
+    $("#sidebar").innerHTML = `<button id="summary-toggle" class="quiet-stats" title="查看完整属性" aria-haspopup="dialog">${["mood", "kpi", "bond", "trust"].map(k => {
       const v = Math.round(st.stats[k]);
       const risk = k === "mood" && v < 25 || k === "kpi" && v < 30;
       return `<span class="quick-stat${risk ? " at-risk" : ""}"><span>${L[k]}</span><b>${v}</b>${risk ? '<span class="risk-mark" aria-label="偏低">!</span>' : ""}</span>`;
@@ -187,9 +191,9 @@ window.UI = (function () {
   }
   function themePickerHtml() {
     return `<fieldset class="theme-picker"><legend>主题</legend><div class="theme-options">${window.Theme.options.map(theme => `
-      <label class="theme-option${window.Theme.current() === theme.id ? " selected" : ""}" data-theme-option="${theme.id}">
-        <input type="radio" name="theme" value="${theme.id}"${window.Theme.current() === theme.id ? " checked" : ""}>
-        <span class="theme-sample" aria-hidden="true"><span class="theme-sample-bar">OA <span>${theme.icon}</span></span><span class="theme-sample-lines"><i></i><i></i></span></span>
+      <label for="theme-${theme.id}" class="theme-option${window.Theme.current() === theme.id ? " selected" : ""}" data-theme-option="${theme.id}">
+        <input id="theme-${theme.id}" type="radio" name="theme" value="${theme.id}"${window.Theme.current() === theme.id ? " checked" : ""}>
+        <span class="theme-sample" aria-hidden="true"><span class="theme-sample-bar">OA <span>${icon(({ dark:"moon",light:"sun",eye:"good_mood",fantasy:"star" })[theme.id])}</span></span><span class="theme-sample-lines"><i></i><i></i></span></span>
         <span class="theme-name">${theme.name}</span><span class="theme-note">${theme.note}</span>
       </label>`).join("")}</div></fieldset>`;
   }
@@ -204,9 +208,9 @@ window.UI = (function () {
     bindThemePicker();
   }
   function showSettings(onRestart) {
-    overlay(`<h2 id="dialog-title">设置</h2>${themePickerHtml()}<div class="btn-col"><button id="btn-sound" class="btn ghost">${soundOn() ? "🔊 音效已开启" : "🔇 音效已关闭"}</button><button id="btn-restart" class="btn ghost">重新入职</button></div>`, "settings", true);
+    overlay(`<h2 id="dialog-title">设置</h2>${themePickerHtml()}<div class="btn-col"><button id="btn-sound" class="btn ghost">${soundOn() ? "音效已开启" : "音效已关闭"}</button><button id="btn-restart" class="btn ghost">重新入职</button></div>`, "settings", true);
     bindThemePicker();
-    $("#btn-sound").onclick = () => { toggleSound(); $("#btn-sound").textContent = soundOn() ? "🔊 音效已开启" : "🔇 音效已关闭"; };
+    $("#btn-sound").onclick = () => { toggleSound(); $("#btn-sound").textContent = soundOn() ? "音效已开启" : "音效已关闭"; };
     $("#btn-restart").onclick = onRestart;
   }
 
@@ -221,20 +225,20 @@ window.UI = (function () {
       const desc = st.char.job === "boss" && it.descBoss ? it.descBoss : it.desc;
       const descId = `pack-desc-${id}-${index}`;
       html += `<button class="item pack-item-card ${usable ? "usable" : "passive"}" ${usable ? `data-item="${id}"` : `data-info="${id}"`}${usable && replyPending ? " disabled" : ""} aria-label="${esc(it.name)}"${descriptions ? ` aria-describedby="${descId}"` : ""} title="${esc(desc)}">
-        <span class="item-heading"><span class="item-icon" aria-hidden="true">${it.emoji}</span><strong class="item-name">${esc(it.name)}</strong></span>
+        <span class="item-heading"><span class="item-icon" aria-hidden="true">${icon(id)}</span><strong class="item-name">${esc(it.name)}</strong></span>
         ${descriptions ? `<span id="${descId}" class="item-description">${esc(desc)}</span>` : ""}</button>`;
     });
     html += `</div>`;
     html += `<div class="side-title">技能</div><div class="skills">`;
     const ps = persona.skill;
     const usesTag = (sk, n) => (sk && sk.trigger === "passive") ? "" : `<span class="uses">×${n}</span>`;
-    if (ps) html += `<div class="skill"><div class="skill-heading"><span aria-hidden="true">${ps.emoji}</span><strong>${esc(ps.name)}</strong> ${usesTag(ps, st.skillUses.persona)}</div><p class="skill-description">${esc(ps.desc)}</p></div>`;
-    if (job.skill) html += `<div class="skill"><div class="skill-heading"><span aria-hidden="true">${job.skill.emoji}</span><strong>${esc(job.skill.name)}</strong> ${usesTag(job.skill, st.skillUses.job)}</div><p class="skill-description">${esc(job.skill.desc)}</p></div>`;
-    if (st.armed) html += `<div class="skill armed">⏳ 技能已待命，${st.armed.kind === "forceJudge" ? "仅在本题及追问中救场，未救场不扣次数" : T(st.char.job).armed}</div>`;
+    if (ps) html += `<div class="skill"><div class="skill-heading"><span aria-hidden="true">${icon(ps.id)}</span><strong>${esc(ps.name)}</strong> ${usesTag(ps, st.skillUses.persona)}</div><p class="skill-description">${esc(ps.desc)}</p></div>`;
+    if (job.skill) html += `<div class="skill"><div class="skill-heading"><span aria-hidden="true">${icon(job.skill.id)}</span><strong>${esc(job.skill.name)}</strong> ${usesTag(job.skill, st.skillUses.job)}</div><p class="skill-description">${esc(job.skill.desc)}</p></div>`;
+    if (st.armed) html += `<div class="skill armed">${icon("wait")} 技能已待命，${st.armed.kind === "forceJudge" ? "仅在本题及追问中救场，未救场不扣次数" : T(st.char.job).armed}</div>`;
     html += `</div>`;
     if (descriptions && !replyPending && !st.done) {
       const skills = Engine.manualSkills(st, renderedEvent);
-      if (skills.length) html += `<div class="pack-skill-actions">${skills.map(sk => `<button class="skill-btn" data-slot="${sk.slot}"${sk.armed ? ' disabled' : ''}>${sk.emoji} ${sk.armed ? "已待命" : "发动"}【${esc(sk.name)}】</button>`).join("")}</div>`;
+      if (skills.length) html += `<div class="pack-skill-actions">${skills.map(sk => `<button class="skill-btn" data-slot="${sk.slot}"${sk.armed ? ' disabled' : ''}>${icon(sk.id)} ${sk.armed ? "已待命" : "发动"}【${esc(sk.name)}】</button>`).join("")}</div>`;
     }
     return html;
   }
@@ -258,8 +262,8 @@ window.UI = (function () {
     });
     root.querySelectorAll("[data-info]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const it = C().items[btn.dataset.info];
-        overlay(`<h2 id="dialog-title">${it.emoji} ${esc(it.name)}</h2><p class="sheet-description">${esc(it.desc)}</p>`, "info", true);
+        const id = btn.dataset.info, it = C().items[id];
+        overlay(`<h2 id="dialog-title">${icon(id)} ${esc(it.name)}</h2><p class="sheet-description">${esc(it.desc)}</p>`, "info", true);
       });
     });
   }
@@ -293,7 +297,7 @@ window.UI = (function () {
   function npcOf(name) {
     if (!NPC_BY_NAME) {
       NPC_BY_NAME = {};
-      Object.values(C().npcs).forEach(n => { NPC_BY_NAME[n.name] = n; });
+      Object.entries(C().npcs).forEach(([id,n]) => { NPC_BY_NAME[n.name] = { ...n, id }; });
     }
     if (NPC_BY_NAME[name]) return NPC_BY_NAME[name];
     // 前缀别名：「董事会陈老」→ 陈老、「财务老周」→ 老周、「猎头Lisa」→ Lisa
@@ -310,50 +314,38 @@ window.UI = (function () {
 
   function speakerProfile(name) {
     const npc = npcOf(name);
-    const icons = { "系统": "⚙️", "银行App": "🏦", "后台数据": "📊", "线上 P0": "🚨", "PPT": "📽️", "员工": "👥", "投资人": "💼", "客户": "🤝", "领导": "👔", "前台": "🛎️", "保安": "🛡️", "HR": "🪪", "董事会": "🏛️", "孩子": "🧒", "@所有人": "📣" };
     const own = name === "你" && window.GameState.data?.char;
-    return { name, role: npc?.role, emoji: npc?.emoji || (own ? C().personas[own.persona].emoji : icons[name]) || "🗣️" };
-  }
-  function sceneProfile(line, used) {
-    const rules = [
-      [/茶水间|接水|咖啡|杯子/, "☕", "茶水间"],
-      [/全员会|周会|会议|会场|晨会/, "📣", "会议现场"],
-      [/邮件|抄送/, "📨", "邮件通知"],
-      [/摸鱼|打盹|午睡/, "🐟", "休息时段"],
-      [/工资|奖金|红包|垫付|存款/, "💴", "收支事项"],
-      [/HR|人事|考勤/, "🪪", "人事通知"],
-      [/需求|方案|PPT|文件|报告/, "📑", "工作事项"],
-      [/群里|群聊|钉钉|微信|私聊|手机/, "📱", "聊天记录"],
-      [/食堂|午饭|吃饭/, "🍱", "休息时段"],
-      [/加班|深夜|工位|电脑|代码/, "💻", "工作现场"]
-    ];
-    const match = rules.find(([pattern]) => pattern.test(line));
-    let emoji = match ? match[1] : "🏢", name = match ? match[2] : "场景";
-    if (used.has(emoji)) emoji = ["🗂️", "📌", "📝", "🏢"].find(icon => !used.has(icon)) || emoji;
-    used.add(emoji);
-    return { name, emoji };
+    const symbol = { "系统": "settings", "银行App": "boss", "后台数据": "ppt", "线上 P0": "warning",
+      "PPT": "ppt", "员工": "good_company", "投资人": "mid", "客户": "backup", "领导": "mid",
+      "前台": "staff", "保安": "intercept", "HR": "staff", "董事会": "boss", "@所有人": "speak_up" }[name];
+    return { name, role: npc?.role, face: npc ? "npc_" + npc.id : own?.persona, symbol };
   }
   function linesHtml(lines) {
     let lastSpeaker = null;
-    const used = new Set();
-    const row = (profile, text, cls) => `<div class="chatline ${cls}"><div class="message-avatar" aria-hidden="true">${profile.emoji}</div><div class="message-content"><div class="who">${esc(profile.name)}${profile.role ? `<span class="who-role">${esc(profile.role)}</span>` : ""}</div><div class="txt">${esc(text)}</div></div></div>`;
+    const narrative = text => `<div class="chatline sys"><div class="txt">${esc(text)}</div></div>`;
+    const row = (profile, text, intro = "") => `<div class="chatline in"><div class="message-avatar" aria-hidden="true">${profile.face ? portrait(profile.face) : icon(profile.symbol || "empathy")}</div><div class="message-content"><div class="who">${esc(profile.name)}${profile.role ? `<span class="who-role">${esc(profile.role)}</span>` : ""}${intro ? `<span class="where">${esc(intro)}</span>` : ""}</div><div class="txt">${esc(text)}</div></div></div>`;
     return (lines || []).map(ln => {
       const m = ln.match(/^([^：]{1,6})：([\s\S]*)$/);
       if (m && isSpeaker(m[1])) {
         lastSpeaker = speakerProfile(m[1]);
-        return row(lastSpeaker, m[2], "in");
+        return row(lastSpeaker, m[2]);
+      }
+      const intro = ln.match(/^([^「」]{1,10}，)([^，：]{1,6})：(.+)$/);
+      if (intro && isSpeaker(intro[2])) {
+        lastSpeaker = speakerProfile(intro[2]);
+        return row(lastSpeaker, intro[3], intro[1].slice(0, -1));
       }
       const quote = ln.startsWith("「") || ln.startsWith("“");
       // 独立引号行只沿用紧邻且明确的说话人，不根据“提到某人”猜身份。
-      if (quote && lastSpeaker) return row(lastSpeaker, ln, "in");
-      if (quote) return row({ name: "现场消息", emoji: "🗣️" }, ln, "in");
+      if (quote && lastSpeaker) return row(lastSpeaker, ln);
+      if (quote) return row({ name: "现场消息" }, ln);
       const speaker = Object.values(C().npcs).find(n =>
         ["说：", "问：", "回：", "说:", "问:", "回:"].some(cue => {
           const at = ln.indexOf(n.name + cue);
           return at >= 0 && /^[\s]*[「“]/.test(ln.slice(at + n.name.length + cue.length));
         }));
       lastSpeaker = speaker ? speakerProfile(speaker.name) : null;
-      return row(sceneProfile(ln, used), ln, "sys");
+      return narrative(ln);
     }).join("");
   }
   function isOa(st, ev) {
@@ -379,7 +371,7 @@ window.UI = (function () {
       const isCrazy = /发疯/.test(c.text);
       const cost = Engine.choiceCost(c), affordable = Engine.canAfford(st, c);
       const expense = cost ? `<span class="choice-cost">支出 ${moneyAbs(cost, st.char.job)}${affordable ? "" : " · 余额不足"}</span>` : "";
-      ch += `<button class="choice${isCrazy ? " crazy" : ""}" data-i="${i}"${affordable ? "" : " disabled"}>${gang}<span class="choice-text">${esc(c.text)}</span>${need}${expense}</button>`;
+      ch += `<button class="choice${isCrazy ? " crazy" : ""}" data-i="${i}"${affordable ? "" : " disabled"}><span class="choice-index" aria-hidden="true">${String.fromCharCode(65+i)}</span>${gang}<span class="choice-text">${esc(c.text)}</span>${need}${expense}</button>`;
     });
     $("#choices").innerHTML = ch;
     $$("#choices .choice").forEach(btn => {
@@ -405,9 +397,15 @@ window.UI = (function () {
     renderSidebar(st);
     const lines = renderedLines;
     const isBoss = ev.series === "boss" || Engine.isDailyBoss(ev);
+    const title = Engine.eventTitle(st, ev);
+    const prefix = title.match(/^【([^】]+)】\s*/);
+    const channel = prefix ? prefix[1].replace("Boss战", " Boss 战") :
+      isBoss ? "本日关键事件" : isOa(st, ev) ? "OA · 待处理" : "即时消息";
+    const heading = prefix ? `<span class="sr-only">${esc(prefix[0])}</span>${esc(title.slice(prefix[0].length))}` : esc(title);
     const head = `<div class="event-head ${isBoss ? "boss" : ev.scene}">
-        <div class="event-heading"><span class="scene-channel">${isOa(st, ev) ? "OA · 待处理" : "即时消息"}</span><span class="event-title">${esc(Engine.eventTitle(st, ev))}</span></div>
-        ${ev.timer ? `<span class="timer-chip">⏱ ${ev.timer}s</span>` : ""}
+        ${window.OfficeScene(st, ev)}
+        <div class="event-heading"><span class="scene-channel" aria-hidden="true">${esc(channel)}</span><h2 class="event-title">${heading}</h2></div>
+        ${ev.timer ? `<span class="timer-chip">${ev.timer} 秒</span>` : ""}
       </div>`;
     $("#event-card").className = "event-card scene-" + (isBoss ? "boss" : ev.scene);
     // 一次性引导：告诉玩家背包/技能在哪（只提示一次，之后不再打扰）
@@ -415,11 +413,11 @@ window.UI = (function () {
     try {
       if (!localStorage.getItem("niuma_tip_drawer")) {
         localStorage.setItem("niuma_tip_drawer", "1");
-        const packName = st.char.job === "boss" ? "公文包 · 技能" : "背包 · 技能";
+        const packName = st.char.job === "boss" ? "公文包" : "背包";
         const skillHint = st.char.job === "boss"
           ? "老板的技能随时可发动，代价记在别人身上。"
           : "有的技能要等到特定事件（比如甩锅）才能发动。";
-        tip = `<div class="tip-line">💡 聊天框右下角的「${packName}」图标可查看道具和技能；${skillHint}</div>`;
+        tip = `<div class="tip-line">${icon("bag")} 点右上角打开${packName}。${skillHint}</div>`;
       }
     } catch (e) { /* 隐私模式下 localStorage 不可用时静默跳过 */ }
     $("#event-card").innerHTML = head + `<div class="event-body">${storyHtml(st, ev, lines)}${tip}</div>`;
@@ -443,7 +441,7 @@ window.UI = (function () {
   }
 
   function sentMessage(st, text) {
-    return `<div class="chatline out"><div class="message-content"><div class="who">${esc(st.char.name)} · 已发送</div><div class="txt">${esc(text)}</div></div><div class="message-avatar" aria-hidden="true">${C().personas[st.char.persona].emoji}</div></div>`;
+    return `<div class="chatline out"><div class="message-content"><div class="who">${esc(st.char.name)} · 已发送</div><div class="txt">${esc(text)}</div></div><div class="message-avatar" aria-hidden="true">${portrait(st.char.persona)}</div></div>`;
   }
 
   // 仅回放本时段的消息；上一轮追问取自当前配置，历史反馈来自流水，不重跑判定。
@@ -461,7 +459,7 @@ window.UI = (function () {
       if (!j) continue;
       const chips = Object.keys(j.delta).length ? `<div class="deltas">${deltaChips(j.delta, st.char.job)}</div>` : "";
       body.insertAdjacentHTML("beforeend", sentMessage(st, j.text) +
-        `<div class="chatline in inline-reply"><div class="message-avatar" aria-hidden="true">💬</div><div class="message-content"><div class="who">反馈</div><div class="reply-text">${esc(j.reply)}</div>${chips}</div></div>`);
+        `<div class="chatline in inline-reply"><div class="message-avatar" aria-hidden="true">${icon("company")}</div><div class="message-content"><div class="who">反馈</div><div class="reply-text">${esc(j.reply)}</div>${chips}</div></div>`);
     }
   }
 
@@ -495,7 +493,7 @@ window.UI = (function () {
     3: ["周中节点，甲方验收日在逼近", "周三，最容易被拉进会议的一天"],
     4: ["离周末还有两天，离崩溃也还有两天", "周四，会议纪要写得比小说长"],
     5: ["周报要交了，贾总的眼神开始变亮", "周五，汇报日"],
-    6: ["⚠ 周六 · 加班日 · 没有加班费", "这一天的工位，灯是自愿亮的（并不）"],
+    6: ["周六 · 加班日 · 没有加班费", "这一天的工位，灯是自愿亮的（并不）"],
     7: ["本周最后一天 · 绩效面谈日", "周日见绩效，成败在此一谈"]
   };
 
@@ -505,7 +503,7 @@ window.UI = (function () {
     3: ["周三，客户的耐心和现金流的余额一起见底", "周中节点，你的日历全是会"],
     4: ["离周末还有两天，离下一笔回款也还有两天", "周四，董事会开始看数字了"],
     5: ["今晚的材料明天要交，董事会的耐心比贾总还薄", "周五，汇报日"],
-    6: ["⚠ 周六 · 加班日 · 全公司都在，你更得在", "这一天的灯，是为别人亮的"],
+    6: ["周六 · 加班日 · 全公司都在，你更得在", "这一天的灯，是为别人亮的"],
     7: ["本周最后一天 · 董事会评估日", "周日见董事会，方向盘还在你手里"]
   };
 
@@ -513,15 +511,14 @@ window.UI = (function () {
     if (cancelTransition) cancelTransition();
     const day = st.day;
     const pool = (st.char.job === "boss" ? (DAY_LINES_BOSS[day] || DAY_LINES[day]) : DAY_LINES[day]) || [""];
-    const line = pool[Math.floor(Math.random() * pool.length)];
-    let cls = "day-transition", tag = "OA 系统推送", icon = "📆";
-    if (kind === "overtime") { cls += " kind-overtime"; tag = "钉钉提醒 · 紧急"; icon = "🔥"; }
-    else if (kind === "final") { cls += " kind-final"; tag = "本周最后一天"; icon = "🏁"; }
-    else if (kind === "start") { cls += " kind-start"; tag = "新的一周开始"; icon = "🚀"; }
+    const line = pool[Math.floor(Math.random() * pool.length)] ||
+      (st.char.job === "boss" ? "九点整，投资人的电话来了。" : "工牌刚刷过，周会通知就到了。");
+    const cls = "day-transition kind-" + kind;
+    const tag = { start: "新的一周开始", overtime: "周末加班通知", final: "本周最后一天" }[kind] || "卷卷科技 OA";
     const html = `
       <div class="${cls}">
         <div class="dt-tag">${tag}</div>
-        <div class="dt-icon">${icon}</div>
+        <div class="dt-window">${window.OfficeScene(st)}</div>
         <div class="dt-day">${Engine.DAY_NAMES[day]}</div>
         <div class="dt-line">${line}</div>
         <button id="day-skip" class="dt-hint">轻点继续</button>
@@ -529,8 +526,9 @@ window.UI = (function () {
     overlay(html, "transition");
     if (kind === "overtime") sfx.boss(); else sfx.msg();
     let done = false;
-    const finish = () => {
-      if (done) return;
+    const finish = event => {
+      // 接受目标的点击可能还在冒泡，不让它穿透刚打开的日期页。
+      if (done || (event && !event.currentTarget.contains(event.target))) return;
       done = true;
       clearTimeout(tid);
       cancelTransition = null;
@@ -563,7 +561,7 @@ window.UI = (function () {
   function paintTimer() {
     const bar = $("#event-card .timerbar"), chip = $(".timer-chip");
     if (bar) { bar.style.width = (timerLeft / timerTotal * 100) + "%"; bar.classList.toggle("urgent", timerLeft <= 3000); }
-    if (chip) chip.textContent = `${timerLastAt === null ? "⏸" : "⏱"} ${Math.max(0, Math.ceil(timerLeft / 1000))}s`;
+    if (chip) chip.textContent = `${timerLastAt === null ? "已暂停 " : ""}${Math.max(0, Math.ceil(timerLeft / 1000))} 秒`;
   }
   function consumeTime() {
     if (timerLastAt === null) return;
@@ -614,7 +612,7 @@ window.UI = (function () {
     }
     overlayDismissible = dismissible;
     card.className = "overlay-card " + (cls || "");
-    card.innerHTML = (dismissible ? `<div class="sheet-controls"><button class="sheet-handle" aria-label="下拉关闭弹层"></button><button class="sheet-close tb-btn" aria-label="关闭弹层">×</button></div>` : "") + html;
+    card.innerHTML = (dismissible ? `<div class="sheet-controls"><button class="sheet-handle" aria-label="下拉关闭弹层"></button><button class="sheet-close tb-btn" aria-label="关闭弹层">${icon("close")}</button></div>` : "") + html;
     card.style.transform = ""; card.style.opacity = "";
     card.setAttribute("tabindex", "-1");
     if (card.querySelector("#dialog-title")) { card.removeAttribute("aria-label"); card.setAttribute("aria-labelledby", "dialog-title"); }
@@ -712,22 +710,22 @@ window.UI = (function () {
   }
   function showReply(ev, choice, res) {
     stopTimer();
-    let html = `<div class="reply-emoji">${res.judged === true ? "🎯" : res.judged === false ? "💥" : "💬"}</div>`;
+    let html = res.judged == null ? "" : `<div class="judgment">${icon(res.judged ? "check" : "warning")} ${res.judged ? "判定成功" : "判定失败"}</div>`;
     html += `<div class="reply-text">${esc(res.reply)}</div>`;
     (res.meta || []).forEach(m => { html += `<div class="meta-line">${esc(m)}</div>`; });
     (res.newItems || []).forEach(id => {
       const it = C().items[id];
-      if (it) html += feedbackCard(it.emoji, `${it.name} · 已入包`, window.App.state().char.job === "boss" && it.descBoss || it.desc);
+      if (it) html += feedbackCard(id, `${it.name} · 已入包`, window.App.state().char.job === "boss" && it.descBoss || it.desc);
     });
     (res.completedGoals || []).forEach(id => {
       const g = window.Missions.get(id), isNew = (res.newStickers || []).includes(id);
       const message = window.Collection.unsaved() ? "贴纸仅在本页保留，请重试保存。" :
         isNew ? "新贴纸已记入职场档案。" : "本局目标完成，同名贴纸已收集过。";
-      html += feedbackCard(g.emoji, `目标达成 · ${g.name}`, message);
+      html += feedbackCard(g.id, `目标达成 · ${g.name}`, message);
     });
     html += `<div class="deltas">${deltaChips(res.delta, window.App.state().char.job)}</div>${resourceFeedback(window.App.state(), res.delta)}`;
     if (window.App.state().done) {
-      html += `<button id="ov-btn" class="btn primary">……</button>`;
+      html += `<button id="ov-btn" class="btn primary">查看结局</button>`;
     } else if (res.followup) {
       html += `<div class="more-hint">对方还有话说……</div>`;
       html += `<button id="ov-btn" class="btn primary">接着说 →</button>`;
@@ -745,7 +743,7 @@ window.UI = (function () {
       $("#sidebar").inert = true;
       const btnHtml = html.slice(html.indexOf('<button id="ov-btn"'));
       const textHtml = html.slice(0, html.indexOf('<button id="ov-btn"'));
-      body.insertAdjacentHTML("beforeend", `<div class="inline-reply chatline in" role="status"><div class="message-avatar" aria-hidden="true">💬</div><div class="message-content"><div class="who">反馈</div>${textHtml}</div></div>`);
+      body.insertAdjacentHTML("beforeend", `<div class="inline-reply chatline in" role="status"><div class="message-avatar" aria-hidden="true">${icon("company")}</div><div class="message-content"><div class="who">反馈</div>${textHtml}</div></div>`);
       renderSkillBar(st, ev);
       $("#choices").innerHTML = btnHtml.replace('id="ov-btn"', 'id="reply-continue"');
       const card = $("#event-card"), result = body.querySelector(".inline-reply:last-child");
@@ -785,7 +783,7 @@ window.UI = (function () {
 
   function showDayReport(st, onNext) {
     const d = st.day;                    // 刚结束的那一天（1~6）
-    const dayHead = st.char.job === "boss" ? "📊 经营简报已归档" : "📭 日报已归档";
+    const dayHead = st.char.job === "boss" ? "经营简报已归档" : "日报已归档";
     let html = `<div class="report-head">第 ${d} 天 · ${dayHead}</div>`;
     html += `<div class="deltas big">${deltaChips(st.dayDelta, st.char.job)}</div>`;
     const quotes = st.char.job === "boss" ? DAY_QUOTES_BOSS : DAY_QUOTES;
@@ -793,7 +791,7 @@ window.UI = (function () {
     Engine.checkAchievements(st);
     const applicable = Engine.achievementsFor(st);
     const ach = (st.dayAchievements || []).map(id => applicable.find(a => a.id === id)).filter(Boolean);
-    ach.forEach(a => { html += `<div class="meta-line">🏅 成就解锁：${a.emoji} ${a.name}</div>`; });
+    ach.forEach(a => { html += `<div class="meta-line">${icon(awardKey(a.id))} 成就解锁 · ${a.name}</div>`; });
     if (ach.length) sfx.achieve();
     const nextDay = Engine.DAY_NAMES[d + 1] || "周日";
     html += `<button id="ov-btn" class="btn primary">${d >= 6 ? "迎接周日" : "开始" + nextDay}</button>`;
@@ -811,16 +809,16 @@ window.UI = (function () {
     const rating = isBoss
       ? `董事会评语：${ending.bossWord}${ending.bossSpin ? "（" + ending.bossSpin + "）" : ""}`
       : `绩效 ${ending.perf} · 评级 ${ending.grade}`;
-    const luckLine = isMid && ending.luck ? [`🎲 绩效归因：${ending.luck.text}`] : [];
+    const luckLine = isMid && ending.luck ? [`绩效归因：${ending.luck.text}`] : [];
     return [
       isBoss
-        ? `【牛马求生记】我这一周的经营结果：${ending.emoji} ${ending.name}（${rating}）`
-        : `【牛马求生记】我的一周打工鉴定结果：${ending.emoji} ${ending.name}（${rating}）`,
+        ? `【牛马求生记】我这一周的经营结果：${ending.name}（${rating}）`
+        : `【牛马求生记】我的一周打工鉴定结果：${ending.name}（${rating}）`,
       `「${line1}」`,
-      ...(ending.epilogue ? [`${C().personas[st.char.persona].emoji} ${C().personas[st.char.persona].title}：${ending.epilogue}`] : []),
+      ...(ending.epilogue ? [`${C().personas[st.char.persona].title}：${ending.epilogue}`] : []),
       ...luckLine,
       `${L.mood}${Math.round(st.stats.mood)} · ${L.kpi}${Math.round(st.stats.kpi)} · ${L.bond}${Math.round(st.stats.bond)} · ${L.trust}${Math.round(st.stats.trust)} · ${L.fish}${Math.round(st.stats.fish)}`,
-      (st.journal && st.journal.length ? `📋 本周 ${st.journal.length} 次选择${reviewStats(st).dui ? " · " + tc.copyDui + " " + reviewStats(st).dui : ""}${reviewStats(st).pot ? " · " + tc.copyPot + " " + reviewStats(st).pot : ""}${reviewStats(st).ot ? " · " + tc.copyOt + " " + reviewStats(st).ot : ""}` : null),
+      (st.journal && st.journal.length ? `本周 ${st.journal.length} 次选择${reviewStats(st).dui ? " · " + tc.copyDui + " " + reviewStats(st).dui : ""}${reviewStats(st).pot ? " · " + tc.copyPot + " " + reviewStats(st).pot : ""}${reviewStats(st).ot ? " · " + tc.copyOt + " " + reviewStats(st).ot : ""}` : null),
       `${tc.copyChips}×${st.pot} ${tc.copyGang}×${st.gang} 成就×${st.achievements.length}/${Engine.achievementsFor(st).length}`,
       `身份：${st.char.no} ${st.char.name} · ${C().jobs[st.char.job].name} · ${C().personas[st.char.persona].title}`,
       isBoss
@@ -855,8 +853,8 @@ window.UI = (function () {
     }
     const luck = st.char.job === "mid"
       ? (ending.luck
-        ? `<div class="luck-note"><span class="luck-tag">🎲 绩效归因</span>${ending.luck.text}<span class="luck-delta">${ending.luck.delta > 0 ? "+" : ""}${ending.luck.delta.toFixed(2)}</span></div>`
-        : `<div class="luck-note none"><span class="luck-tag">🎲 绩效归因</span>本周没有意外，纯按表现核算。</div>`)
+        ? `<div class="luck-note"><span class="luck-tag">绩效归因</span>${ending.luck.text}<span class="luck-delta">${ending.luck.delta > 0 ? "+" : ""}${ending.luck.delta.toFixed(2)}</span></div>`
+        : `<div class="luck-note none"><span class="luck-tag">绩效归因</span>本周没有意外，纯按表现核算。</div>`)
       : "";
     return `
       <div class="end-perf">绩效 <b class="gp-${ending.grade}">${esc(ending.perf)}</b> · 评级 <b class="gp-${ending.grade}">${ending.grade}</b> 档</div>
@@ -865,7 +863,7 @@ window.UI = (function () {
   }
 
   function copyText(text, what) {
-    const done = () => window.App.miniToast(`📋 ${what || "发疯文案"}已复制，${what ? "去看看" : "去群里发吧"}`);
+    const done = () => window.App.miniToast(`${what || "发疯文案"}已复制，${what ? "去看看" : "去群里发吧"}`);
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done, () => fallback());
     } else fallback();
@@ -912,7 +910,7 @@ window.UI = (function () {
       const got = st.achievements.includes(a.id);
       const label = got ? a.name : (a.hidden ? "???" : a.name);
       const tip = got || !a.hidden ? a.desc : "隐藏成就 · 用这个人设打通属于他的结局";
-      achHtml += `<button class="ach ${got ? "got" : ""}${a.hidden && !got ? " mystery" : ""}" data-ach="${esc(a.id)}" title="${esc(tip)}">${got ? a.emoji : "🔒"} ${esc(label)}</button>`;
+      achHtml += `<button class="ach ${got ? "got" : ""}${a.hidden && !got ? " mystery" : ""}" data-ach="${esc(a.id)}" title="${esc(tip)}">${icon(got ? awardKey(a.id) : "lock")} ${esc(label)}</button>`;
     });
 
     $("#screen-ending").innerHTML = `
@@ -921,7 +919,7 @@ window.UI = (function () {
           ${isBoss
             ? `<div class="end-seal seal-boss" aria-hidden="true">${esc(ending.bossWord || "很好")}<span>评语</span></div>`
             : `<div class="end-seal" aria-hidden="true">${ending.grade}<span>评级</span></div>`}
-          <div class="end-emoji">${ending.emoji}</div>
+          <div class="ending-mark">${icon(endingKey(ending.id))}</div>
           <h2 class="end-name">${eName}</h2>
           ${gradeBlockHtml(st, ending)}
           <div class="end-badge">${isBoss ? "本周经营复盘 · 仅供本人参考" : "一周生存鉴定 · " + C().jobs[st.char.job].name}</div>
@@ -929,15 +927,15 @@ window.UI = (function () {
         <div class="end-quote">「${eLine1}」</div>
         <div class="end-fulltext">${eText.replace(/\n/g, "<br>")}</div>
         ${ending.epilogue ? `<div class="end-epilogue">
-          <div class="ee-label">${C().personas[st.char.persona].emoji} ${esc(C().personas[st.char.persona].title)} · 专属收尾</div>
+          <div class="ee-label">${esc(C().personas[st.char.persona].title)} · 专属收尾</div>
           <div class="ee-text">${esc(ending.epilogue)}</div>
         </div>` : ""}
         <div class="end-id">${esc(st.char.no)} · ${esc(st.char.name)} · ${C().personas[st.char.persona].title}</div>
         <div class="end-stats">${statsHtml}
           <div class="end-chips">
-            <span class="chip ${st.pot >= 3 ? "danger" : ""}">🍳 ${t.pot} ×${esc(st.pot)}</span>
-            <span class="chip">⚔️ ${t.gang} ×${esc(st.gang)}</span>
-            <span class="chip">🏅 成就 ×${st.achievements.length}/${Engine.achievementsFor(st).length}</span>
+            <span class="chip ${st.pot >= 3 ? "danger" : ""}">${icon("pot")} ${t.pot} ×${esc(st.pot)}</span>
+            <span class="chip">${icon("gang")} ${t.gang} ×${esc(st.gang)}</span>
+            <span class="chip">${icon("award")} 成就 ×${st.achievements.length}/${Engine.achievementsFor(st).length}</span>
           </div>
         </div>
         <div class="ach-list">${achHtml}</div>
@@ -986,21 +984,21 @@ window.UI = (function () {
       const endingGroups = Object.entries(C().jobs).map(([job, info]) => {
         const entries = catalog.filter(e => e.job === job).sort((a, b) => Number(!!state.endings[b.key]) - Number(!!state.endings[a.key]));
         const seen = entries.filter(e => state.endings[e.key]).length;
-        return `<details class="collection-group"${job === selectedJob ? " open" : ""}><summary>${info.emoji} ${esc(info.name)}<span>${seen} / ${entries.length}</span></summary><div class="collection-grid">${entries.map(e => {
+        return `<details class="collection-group"${job === selectedJob ? " open" : ""}><summary>${icon(job)} ${esc(info.name)}<span>${seen} / ${entries.length}</span></summary><div class="collection-grid">${entries.map(e => {
           const grade = state.endings[e.key];
           const rating = job === "boss" ? (Engine.BOSS_BANDS.find(b => b.grade === grade) || {}).word : grade;
-          return `<article class="collection-card${grade ? " unlocked" : ""}"><span class="collection-icon" aria-hidden="true">${grade ? e.emoji : "🔒"}</span><h3>${grade ? esc(e.name) : "未解锁结局"}</h3><p>${grade ? `最佳评级：${esc(rating || grade)}` : esc(e.hint)}</p></article>`;
+          return `<article class="collection-card${grade ? " unlocked" : ""}"><span class="collection-icon" aria-hidden="true">${icon(grade ? endingKey(e.id) : "lock")}</span><h3>${grade ? esc(e.name) : "未解锁结局"}</h3><p>${grade ? `最佳评级：${esc(rating || grade)}` : esc(e.hint)}</p></article>`;
         }).join("")}</div></details>`;
       }).join("");
       const achievements = `<div class="collection-grid">${window.ACHIEVEMENTS.slice().sort((a, b) => Number(state.achievements.includes(b.id)) - Number(state.achievements.includes(a.id))).map(a => {
         const got = state.achievements.includes(a.id), persona = a.persona && C().personas[a.persona];
         const bossVersion = state.achievementJobs[a.id] === "boss";
         const hint = persona ? `换成${persona.name}，试试属于这个人设的选择。` : "继续尝试不同的选择，完成后会记入档案。";
-        return `<article class="collection-card${got ? " unlocked" : ""}"><span class="collection-icon" aria-hidden="true">${got ? a.emoji : "🔒"}</span><h3>${got ? esc(bossVersion && a.bossName || a.name) : "未解锁成就"}</h3><p>${got ? esc(bossVersion && a.bossDesc || a.desc) : esc(hint)}</p></article>`;
+        return `<article class="collection-card${got ? " unlocked" : ""}"><span class="collection-icon" aria-hidden="true">${icon(got ? awardKey(a.id) : "lock")}</span><h3>${got ? esc(bossVersion && a.bossName || a.name) : "未解锁成就"}</h3><p>${got ? esc(bossVersion && a.bossDesc || a.desc) : esc(hint)}</p></article>`;
       }).join("")}</div>`;
       const stickers = `<p class="sheet-description">完成自选趣味目标后收集；贴纸不会增加初始属性。</p><div class="collection-grid">${window.Missions.catalog().slice().sort((a, b) => Number(state.stickers.includes(b.id)) - Number(state.stickers.includes(a.id))).map(g => {
         const got = state.stickers.includes(g.id);
-        return `<article class="collection-card${got ? " unlocked" : ""}"><span class="collection-icon" aria-hidden="true">${got ? g.emoji : "🔒"}</span><h3>${esc(g.name)}</h3><p>${got ? "贴纸已收集" : esc(g.desc)}</p></article>`;
+        return `<article class="collection-card${got ? " unlocked" : ""}"><span class="collection-icon" aria-hidden="true">${icon(got ? g.id : "lock")}</span><h3>${esc(g.name)}</h3><p>${got ? "贴纸已收集" : esc(g.desc)}</p></article>`;
       }).join("")}</div>`;
       $("#screen-collection").innerHTML = `<div class="collection-page"><header class="collection-header"><h2>职场档案</h2><button id="collection-back" class="btn ghost">返回</button></header>
         <div class="collection-tabs" role="group" aria-label="档案分类"><button class="btn ghost" data-collection-tab="endings" aria-pressed="${tab === "endings"}">结局 ${summary.endings} / ${summary.endingTotal}</button><button class="btn ghost" data-collection-tab="achievements" aria-pressed="${tab === "achievements"}">成就 ${summary.achievements} / ${summary.achievementTotal}</button><button class="btn ghost" data-collection-tab="stickers" aria-pressed="${tab === "stickers"}">贴纸 ${summary.stickers} / ${summary.stickerTotal}</button></div>
@@ -1061,12 +1059,12 @@ window.UI = (function () {
   function badgeList(j, job) {
     const t = T(job);
     const b = [];
-    if (j.isDui) b.push({ t: "⚔️ " + (j.judged === false ? t.duiFail : t.dui), w: 30 });
-    if (j.passed) b.push({ t: "🥏 " + t.potPassed, w: 28 });
-    if (j.cdelta && j.cdelta.pot > 0) b.push({ t: "🍳 " + t.catchPot + " +" + j.cdelta.pot, w: 26 });
-    if (j.timid && !j.auto) b.push({ t: "🙈 " + t.timid, w: 20 });
-    if (j.cdelta && j.cdelta.gossip > 0) b.push({ t: "🍉 " + t.gossipAct + " +" + j.cdelta.gossip, w: 14 });
-    if (j.overtime) b.push({ t: "🌙 加班", w: 10 });
+    if (j.isDui) b.push({ t: "" + (j.judged === false ? t.duiFail : t.dui), w: 30 });
+    if (j.passed) b.push({ t: "" + t.potPassed, w: 28 });
+    if (j.cdelta && j.cdelta.pot > 0) b.push({ t: "" + t.catchPot + " +" + j.cdelta.pot, w: 26 });
+    if (j.timid && !j.auto) b.push({ t: "" + t.timid, w: 20 });
+    if (j.cdelta && j.cdelta.gossip > 0) b.push({ t: "" + t.gossipAct + " +" + j.cdelta.gossip, w: 14 });
+    if (j.overtime) b.push({ t: "加班", w: 10 });
     return b.sort((x, y) => y.w - x.w).slice(0, 2).map(x => x.t);
   }
 
@@ -1077,18 +1075,18 @@ window.UI = (function () {
   function entryTags(j, job) {
     const tm = T(job);
     const t = [];
-    if (j.isDui) t.push(`<span class="rv-tag">⚔️ ${j.judged === false ? tm.duiFail : tm.dui}</span>`);
-    else if (j.judged === true) t.push('<span class="rv-tag">🎲 判定成功</span>');
-    else if (j.judged === false) t.push('<span class="rv-tag">🎲 判定失败</span>');
-    if (j.round > 0) t.push(`<span class="rv-tag">💬 追问 ${esc(j.round)}</span>`);
-    if (j.auto) t.push('<span class="rv-tag">⏰ 超时</span>');
-    if (j.overtime) t.push('<span class="rv-tag">🌙 加班</span>');
-    if (j.chain) t.push(`<span class="rv-tag">🔗 ${j.outcome ? Engine.DAY_NAMES[j.outcome.day] + "有后续" : "本局未跟进"}</span>`);
-    if (j.flags && j.flags.length) t.push('<span class="rv-tag">📝 留下后账</span>');
-    if (j.kill) t.push('<span class="rv-tag">⚰️ 本周终结</span>');
-    if (j.cdelta && j.cdelta.pot > 0) t.push(`<span class="rv-tag">🍳 ${tm.catchPot} +${j.cdelta.pot}</span>`);
-    if (j.cdelta && j.cdelta.gang > 0) t.push(`<span class="rv-tag">⚔️ ${tm.gang} +${j.cdelta.gang}</span>`);
-    if (j.cdelta && j.cdelta.gossip > 0) t.push(`<span class="rv-tag">🍉 ${tm.gossipAct} +${j.cdelta.gossip}</span>`);
+    if (j.isDui) t.push(`<span class="rv-tag">${j.judged === false ? tm.duiFail : tm.dui}</span>`);
+    else if (j.judged === true) t.push('<span class="rv-tag">判定成功</span>');
+    else if (j.judged === false) t.push('<span class="rv-tag">判定失败</span>');
+    if (j.round > 0) t.push(`<span class="rv-tag">追问 ${esc(j.round)}</span>`);
+    if (j.auto) t.push('<span class="rv-tag">超时</span>');
+    if (j.overtime) t.push('<span class="rv-tag">加班</span>');
+    if (j.chain) t.push(`<span class="rv-tag">${j.outcome ? Engine.DAY_NAMES[j.outcome.day] + "有后续" : "本局未跟进"}</span>`);
+    if (j.flags && j.flags.length) t.push('<span class="rv-tag">留下后账</span>');
+    if (j.kill) t.push('<span class="rv-tag">本周终结</span>');
+    if (j.cdelta && j.cdelta.pot > 0) t.push(`<span class="rv-tag">${tm.catchPot} +${j.cdelta.pot}</span>`);
+    if (j.cdelta && j.cdelta.gang > 0) t.push(`<span class="rv-tag">${tm.gang} +${j.cdelta.gang}</span>`);
+    if (j.cdelta && j.cdelta.gossip > 0) t.push(`<span class="rv-tag">${tm.gossipAct} +${j.cdelta.gossip}</span>`);
     return t.join("");
   }
 
@@ -1343,13 +1341,13 @@ window.UI = (function () {
   const REVIEW_COPY = {
     staff: {
       firm: "卷卷科技 · 员工自制", title: "打工周报", stamp: "自制", save: "保存周报图片",
-      aria: "打工周报图片（点击保存后生成）", file: "打工周报", toast: "📋 打工周报图片已保存，快去分享呀",
-      btn: "📋 本周周报", canvasFirm: "卷 卷 科 技 · 员 工 自 制", footer: "牛马求生记 · 一周打工闯关", docNo: "工单号 NIUMA-"
+      aria: "打工周报图片（点击保存后生成）", file: "打工周报", toast: "打工周报图片已保存，快去分享呀",
+      btn: "本周周报", canvasFirm: "卷 卷 科 技 · 员 工 自 制", footer: "牛马求生记 · 一周打工闯关", docNo: "工单号 NIUMA-"
     },
     boss: {
       firm: "卷卷科技 · 本周经营纪要", title: "经营周报", stamp: "亲笔", save: "保存经营周报图片",
-      aria: "经营周报图片（点击保存后生成）", file: "经营周报", toast: "📊 经营周报图片已保存，去发给投资人",
-      btn: "📋 本周经营周报", canvasFirm: "卷 卷 科 技 · 本 周 经 营 纪 要", footer: "牛马求生记 · 赢家不需要解释", docNo: "文件编号 JJ-"
+      aria: "经营周报图片（点击保存后生成）", file: "经营周报", toast: "经营周报图片已保存，去发给投资人",
+      btn: "本周经营周报", canvasFirm: "卷 卷 科 技 · 本 周 经 营 纪 要", footer: "牛马求生记 · 赢家不需要解释", docNo: "文件编号 JJ-"
     }
   };
   const RC = (job) => REVIEW_COPY[job === "boss" ? "boss" : "staff"];
@@ -1381,7 +1379,7 @@ window.UI = (function () {
           <div class="rv-head">
             <div class="rv-firm">${rc.firm}</div>
             <h2 class="rv-title">${rc.title}</h2>
-            <div class="rv-sub"><b>${esc(st.char.no)}</b> ${esc(st.char.name)}　${C().jobs[st.char.job].name}　${persona.emoji} ${esc(persona.title)}</div>
+            <div class="rv-sub"><b>${esc(st.char.no)}</b> ${esc(st.char.name)}　${C().jobs[st.char.job].name}　${esc(persona.title)}</div>
             <div class="rv-stamp">${rc.stamp}</div>
           </div>
           <p class="rv-verdict">${verdictHtml(st, s)}</p>
@@ -1560,7 +1558,7 @@ window.UI = (function () {
     });
     if (st.char.job === "mid") {
       ctx.fillStyle = ending.luck ? palette.warn : palette.dim; ctx.font = `22px ${FONT}`;
-      const txt = ending.luck ? `🎲 绩效归因：${ending.luck.text}` : "🎲 绩效归因：本周没有意外，纯按表现核算。";
+      const txt = ending.luck ? `绩效归因：${ending.luck.text}` : "绩效归因：本周没有意外，纯按表现核算。";
       wrapText(ctx, txt, W / 2, 528, W - 120, 28, 2);
     }
   }
@@ -1603,8 +1601,7 @@ window.UI = (function () {
     ctx.fillStyle = palette["panel-2"];
     roundRect(ctx, 50, 92, W - 100, 96, 16); ctx.fill();
     ctx.textAlign = "left";
-    ctx.font = `44px ${FONT}`;
-    ctx.fillText(C().personas[st.char.persona].emoji, 74, 156);
+    Art.paint(ctx, st.char.persona, 68, 111, 58);
     ctx.fillStyle = palette.txt; ctx.font = `bold 34px ${FONT}`;
     ctx.fillText(st.char.name, 140, 136);
     const cardLine = `${st.char.no} · ${C().jobs[st.char.job].name} · ${C().personas[st.char.persona].title}`;
@@ -1616,8 +1613,7 @@ window.UI = (function () {
 
     // HERO：巨大结局（名字按宽度自适应，长标题不再被左右裁切）
     ctx.textAlign = "center";
-    ctx.font = `140px ${FONT}`;
-    ctx.fillText(ending.emoji, W / 2, 300);
+    Art.paint(ctx, endingKey(ending.id), W / 2 - 49, 219, 98, palette.warn);
     const nameSize = fitFontSize(ctx, ending.name, W - 90, 64, 30, "bold", FONT);
     cv.dataset.nameSize = String(nameSize);
     ctx.fillStyle = palette.txt; ctx.font = `bold ${nameSize}px ${FONT}`;
@@ -1649,7 +1645,7 @@ window.UI = (function () {
       ctx.textAlign = "left";
       const pe = C().personas[st.char.persona];
       ctx.fillStyle = palette.warn; ctx.font = `22px ${FONT}`;
-      ctx.fillText(pe.emoji + " " + pe.title + " · 专属收尾", 78, 792);
+      ctx.fillText(pe.title + " · 专属收尾", 78, 792);
       ctx.fillStyle = palette["quote-text"]; ctx.font = `25px ${FONT}`;
       wrapText(ctx, ending.epilogue, 78, 828, W - 160, 30, 3);
       ctx.textAlign = "center";
@@ -1675,7 +1671,7 @@ window.UI = (function () {
     }
 
     // 战绩徽章
-    const badges = [`🍳 ${t.pot} ×${st.pot}`, `⚔️ ${t.gang} ×${st.gang}`, `🏅 成就 ×${st.achievements.length}/${Engine.achievementsFor(st).length}`];
+    const badges = [`${t.pot} ×${st.pot}`, `${t.gang} ×${st.gang}`, `成就 ×${st.achievements.length}/${Engine.achievementsFor(st).length}`];
     let bx = 60;
     ctx.font = `24px ${FONT}`;
     badges.forEach(b => {
@@ -1687,11 +1683,12 @@ window.UI = (function () {
       bx += w + 12;
     });
 
-    // 成就 emoji 行
-    ctx.font = `28px ${FONT}`;
-    const gotEmojis = Engine.achievementsFor(st).filter(a => st.achievements.includes(a.id)).map(a => a.emoji).slice(0, 12);
-    ctx.fillStyle = palette.sub;
-    ctx.fillText(gotEmojis.length ? gotEmojis.join(" ") : "（本周没解锁成就，但活下来了）", 60, 1210);
+    const earned = Engine.achievementsFor(st).filter(a => st.achievements.includes(a.id)).slice(0,12);
+    earned.forEach((a,i) => Art.paint(ctx, awardKey(a.id), 62 + 41 * i, 1190, 29, palette.warn));
+    if (!earned.length) {
+      ctx.fillStyle = palette.sub; ctx.font = `22px ${FONT}`;
+      ctx.fillText("本周没解锁成就，但活下来了。", 60, 1210);
+    }
 
     // 公章：纯属虚构
     ctx.save();
@@ -1751,53 +1748,54 @@ window.UI = (function () {
     if (!options.preserve) createStep = 1;
     let jobs = "";
     Object.values(C().jobs).forEach(j => {
-      jobs += `<div class="pick-card ${sel.job === j.id ? "on" : ""}" data-job="${j.id}" role="button" tabindex="0" aria-pressed="${sel.job === j.id}">
-        <div class="pick-emoji">${j.emoji}</div>
-        <div class="pick-main">
-          <div class="pick-line"><span class="pick-name">${j.name}</span><span class="pick-tag">${j.tagline}</span></div>
-          <div class="pick-goal">🎯 ${j.goal}</div>
-        </div></div>`;
+      jobs += `<button type="button" class="pick-card ${sel.job === j.id ? "on" : ""}" data-job="${j.id}" aria-pressed="${sel.job === j.id}">
+        <span class="job-symbol">${icon(j.id)}</span>
+        <span class="pick-main">
+          <span class="pick-line"><span class="pick-name">${j.name}</span><span class="pick-tag">${j.tagline}</span></span>
+          <span class="pick-goal">${j.goal}</span>
+        </span><span class="pick-mark">${icon("check")}</span></button>`;
     });
     // 人设随职级切换：一线 5 种、中层 3 种、老板 3 种
     const list = personasOfJob(sel.job);
     if (!list.some(p => p.id === sel.persona)) sel.persona = list[0].id;
     let ps = "";
     list.forEach(p => {
-      ps += `<div class="pick-card sm ${sel.persona === p.id ? "on" : ""}" data-persona="${p.id}" role="button" tabindex="0" aria-pressed="${sel.persona === p.id}">
-        <div class="pick-emoji">${p.emoji}</div>
-        <div class="pick-main">
-          <div class="pick-line"><span class="pick-name">${p.name}</span></div>
-          <div class="pick-tag">${p.title}</div>
-        </div></div>`;
+      ps += `<button type="button" class="pick-card sm ${sel.persona === p.id ? "on" : ""}" data-persona="${p.id}" aria-pressed="${sel.persona === p.id}">
+        ${portrait(p.id)}
+        <span class="pick-main"><span class="pick-name">${p.name}</span>
+          <span class="pick-tag">${p.title}</span>
+        </span><span class="pick-mark">${icon("check")}</span></button>`;
     });
     let depts = "";
     C().depts.forEach(d => {
-      depts += `<option value="${d.id}" ${sel.dept === d.id ? "selected" : ""}>${d.emoji} ${d.name}</option>`;
+      depts += `<option value="${d.id}" ${sel.dept === d.id ? "selected" : ""}>${d.name}</option>`;
     });
     $("#screen-create").innerHTML = `
       <div class="create-card">
-        <h2>入职登记表 <span class="form-no">（卷卷科技 HR-001）</span></h2>
+        <header class="form-heading"><span>${icon("company")} 卷卷科技</span><span class="form-no"></span></header>
+        <h2>入职登记表</h2>
         <p class="create-step-info">${createStep === 1 ? "1 / 2 · 职级与人设" : "2 / 2 · 工牌与初始属性"}</p>
         <div class="create-stage ${createStep !== 1 ? "hidden" : ""}">
-        <div class="sec-title">① 选择职级线</div>
+        <h3 class="sec-title">选择职级</h3>
         <div class="pick-grid jobs">${jobs}</div>
-        <div class="sec-title">② 选择人设 <span class="sec-note">${C().jobs[sel.job].name}专属 · ${list.length} 种</span></div>
+        <h3 class="sec-title">选择人设 <span class="sec-note">${C().jobs[sel.job].name}专属 · ${list.length} 种</span></h3>
         <div class="pick-grid personas">${ps}</div>
         </div><div class="create-stage ${createStep !== 2 ? "hidden" : ""}">
-        <p class="sec-note">${esc(C().jobs[sel.job].name)} · ${esc(C().personas[sel.persona].title)}</p>
-        <div class="sec-title">③ 工牌信息</div>
         <div class="badge-form">
-          <input id="in-name" aria-label="姓名" maxlength="6" value="${esc(sel.name)}" placeholder="姓名">
-          <select id="in-dept" aria-label="部门">${depts}</select>
-          <span class="badge-no">${esc(sel.no)}</span>
-          <button id="btn-random" class="btn ghost sm">🎲 随机身份与工牌</button>
+          <div class="id-proof">${portrait(sel.persona)}
+            <div><strong>${esc(C().personas[sel.persona].name)}</strong><p>${esc(C().jobs[sel.job].name)} · ${esc(C().personas[sel.persona].title)}</p></div>
+            <span class="badge-no">${esc(sel.no)}</span>
+          </div>
+          <label for="in-name">工牌姓名<input id="in-name" maxlength="6" value="${esc(sel.name)}" placeholder="最多 6 个字"></label>
+          <label for="in-dept">所属部门<select id="in-dept">${depts}</select></label>
+          <button id="btn-random" class="btn ghost sm">${icon("shuffle")} 随机身份与工牌</button>
         </div>
         <div class="stat-preview" id="stat-preview"></div>
         </div>
         <div class="btn-row create-actions">
           <button id="btn-back" class="btn ghost">${createStep === 1 ? "返回" : "上一步"}</button>
           <button id="btn-create-next" class="btn primary ${createStep !== 1 ? "hidden" : ""}">下一步 · 工牌信息</button>
-          <button id="btn-start" class="btn primary ${createStep !== 2 ? "hidden" : ""}">开始上班 🐂</button>
+          <button id="btn-start" class="btn primary ${createStep !== 2 ? "hidden" : ""}">开始上班</button>
         </div>
       </div>`;
     const redraw = (focusSelector) => {
@@ -1807,21 +1805,15 @@ window.UI = (function () {
       const focus = $(focusSelector);
       if (focus) focus.focus({ preventScroll: true });
     };
-    const pickable = (el, apply) => {
-      el.addEventListener("click", apply);
-      el.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); apply(); }
-      });
-    };
     $$("#screen-create .pick-card[data-job]").forEach(el => {
-      pickable(el, () => { sel.job = el.dataset.job; redraw('[data-job="' + sel.job + '"]'); });
+      el.addEventListener("click", () => { sel.job = el.dataset.job; redraw('[data-job="' + sel.job + '"]'); });
     });
     $$("#screen-create .pick-card[data-persona]").forEach(el => {
-      pickable(el, () => { sel.persona = el.dataset.persona; redraw('[data-persona="' + sel.persona + '"]'); });
+      el.addEventListener("click", () => { sel.persona = el.dataset.persona; redraw('[data-persona="' + sel.persona + '"]'); });
     });
     $("#in-name").addEventListener("input", e => { sel.name = e.target.value; renderPreview(); });
     $("#in-dept").addEventListener("change", e => { sel.dept = e.target.value; renderPreview(); });
-    $("#btn-random").addEventListener("click", () => { sel = randomBadge(); renderCreate(); window.scrollTo(0, 0); });
+    $("#btn-random").addEventListener("click", () => { sel = randomBadge(); renderCreate({ preserve: true }); $("#btn-random").focus({ preventScroll: true }); window.scrollTo(0, 0); });
     $("#btn-create-next").addEventListener("click", () => { createStep = 2; renderCreate({ preserve: true }); window.scrollTo(0, 0); $("#btn-back").focus({ preventScroll: true }); });
     $("#btn-back").addEventListener("click", () => {
       if (createStep === 2) { createStep = 1; renderCreate({ preserve: true }); window.scrollTo(0, 0); $("#btn-create-next").focus({ preventScroll: true }); }
@@ -1829,7 +1821,7 @@ window.UI = (function () {
     });
     $("#btn-start").addEventListener("click", () => {
       if (document.activeElement) document.activeElement.blur();
-      const cfg = JSON.parse(JSON.stringify(sel));
+      const cfg = { ...sel };
       cfg.name = cfg.name.trim() || "无名牛马";
       window.App.newGame(cfg);
     });
@@ -1849,18 +1841,18 @@ window.UI = (function () {
     // 创建页文案跟着职级：老板是「接手公司」，不是「入职报到」
     const isBossPick = sel.job === "boss";
     const startBtn = $("#btn-start");
-    if (startBtn) startBtn.textContent = isBossPick ? "开始经营 👑" : "开始上班 🐂";
+    if (startBtn) startBtn.textContent = isBossPick ? "开始经营" : "开始上班";
     const noEl = document.querySelector(".form-no");
-    if (noEl) noEl.textContent = isBossPick ? "（卷卷科技 BD-001）" : "（卷卷科技 HR-001）";
+    if (noEl) noEl.textContent = isBossPick ? "BD-001" : "HR-001";
     const s = previewStats();
     const L = statLabels(sel.job);
     const job = C().jobs[sel.job], persona = C().personas[sel.persona];
     let html = `<div class="pv-title">初始属性预览</div>`;
-    html += `<div class="preview-quote">${persona.emoji} ${persona.name}「${persona.quote}」</div>`;
+    html += `<div class="preview-quote">「${persona.quote}」</div>`;
     html += statRows(s, sel.job);
-    if (persona.skill) html += `<div class="skill" title="${persona.skill.desc}">${persona.skill.emoji} ${persona.skill.name}：${persona.skill.desc}</div>`;
-    if (job.skill) html += `<div class="skill" title="${job.skill.desc}">${job.skill.emoji} ${job.skill.name}：${job.skill.desc}</div>`;
-    html += `<div class="goal">🎯 本周目标：${job.goal}</div>`;
+    if (persona.skill) html += `<div class="skill" title="${persona.skill.desc}">${icon(persona.skill.id)} ${persona.skill.name}：${persona.skill.desc}</div>`;
+    if (job.skill) html += `<div class="skill" title="${job.skill.desc}">${icon(job.skill.id)} ${job.skill.name}：${job.skill.desc}</div>`;
+    html += `<div class="goal">本周目标：${job.goal}</div>`;
     $("#stat-preview").innerHTML = html;
   }
 
@@ -1879,7 +1871,7 @@ window.UI = (function () {
     $("#continue-role").textContent = saved ? saved.char.name + " · " + C().personas[saved.char.persona].name : "";
     fresh.classList.toggle("primary", !saved);
     fresh.classList.toggle("ghost", !!saved);
-    fresh.textContent = saved ? "重新入职" : "入职报到";
+    $("#new-label").textContent = saved ? "重新入职" : "入职报到";
     $("#btn-last-ending").classList.toggle("hidden", !window.GameState.hasLastEnding());
   }
   function refreshSaveNotice() {
@@ -1934,7 +1926,11 @@ window.UI = (function () {
     if (!st || !st.char) return;
     const slotKey = Engine.SLOT_KEYS[slot ?? st.slotIdx] || "morning";
     $("#tb-day").textContent = `${Engine.DAY_NAMES[st.day]} · ${Engine.SLOT_LABELS[slotKey]}`;
-    $("#player-avatar").textContent = C().personas[st.char.persona].emoji;
+    const avatar = $("#player-avatar");
+    if (avatar.dataset.persona !== st.char.persona) {
+      avatar.dataset.persona = st.char.persona;
+      avatar.innerHTML = portrait(st.char.persona);
+    }
     $("#player-name").textContent = st.char.name;
     $("#profile-toggle").setAttribute("aria-label", `${st.char.name}，查看工牌、属性与目标`);
     $("#profile-toggle").title = st.char.name;

@@ -118,6 +118,23 @@ module.exports = async function checkProgress({ evalJson, check, loadPage }) {
   check('刷新恢复已发送的回答和反馈，不重复计算属性或目标', resumed.restored &&
     require('node:util').isDeepStrictEqual(JSON.parse(resumed.before), previous));
   check('当天离职的周报不虚构次日结果', resumed.report.includes('本局结束前') && !resumed.report.includes('第二天'));
+  const exportCheck = await run(() => {
+    const ctx = document.querySelector('#share-canvas').getContext('2d');
+    const original = ctx.fillText, text = [];
+    ctx.fillText = function(value, ...rest) {
+      text.push(String(value));
+      return original.call(this, value, ...rest);
+    };
+    try {
+      document.querySelector('#rv-back').click();
+      document.querySelector('#btn-save-card').click();
+      const ok = document.querySelector('#overlay-card img')?.src.startsWith('data:image/png') &&
+        text.some(t => t.includes('中层')) && !text.some(t => /<svg|<use|\p{Extended_Pictographic}/u.test(t));
+      document.querySelector('#overlay-card .sheet-close').click();
+      return ok;
+    } finally { ctx.fillText = original; }
+  });
+  check('结局导出保留身份信息，图标不混入文字', exportCheck);
   check('存档恢复与冲突场景无流程错误', !resumed.errors.length, JSON.stringify(resumed.errors));
 
   const endingRetry = await run(() => {

@@ -209,7 +209,7 @@ window.__e2e = {
     if (document.getElementById('__e2e_freeze')) return true;
     const el = document.createElement('style');
     el.id = '__e2e_freeze';
-    el.textContent = '*,*::before,*::after{animation:none !important;transition:none !important;caret-color:transparent !important}.seal{opacity:1!important}' + '::-webkit-scrollbar{width:0 !important;height:0 !important;display:none !important}';
+    el.textContent = '*,*::before,*::after{animation:none !important;transition:none !important;caret-color:transparent !important}' + '::-webkit-scrollbar{width:0 !important;height:0 !important;display:none !important}';
     document.head.appendChild(el);
     return true;
   },
@@ -345,6 +345,18 @@ true;
     check("App/Engine/UI 均已挂载", boot.hasApp && boot.hasEngine && boot.hasUI);
     check("六个屏幕齐备", boot.screens === true);
     check("剧情总数 = 95", boot.eventCount === 95, String(boot.eventCount));
+
+    const art = await evalJson(`(() => {
+      const ids = Array.from(document.querySelectorAll("symbol[id]"), n => n.id);
+      const faces = [...Object.keys(CHARACTERS.personas), ...Object.keys(CHARACTERS.npcs).map(k => 'npc_' + k)];
+      const hidden = Array.from(document.querySelectorAll('#screen-title svg')).every(s => s.getAttribute('aria-hidden') === 'true');
+      const buttons = Array.from(document.querySelectorAll('#screen-title [data-icon] .jj-icon use'));
+      const ready = buttons.every(node => ids.includes(node.getAttribute('href').slice(1)));
+      return { hidden, faces: faces.every(k => ids.includes('jj-art-face-' + k)), ready: ready && buttons.length >= 5,
+        unique: new Set(ids).size === ids.length, cover: document.querySelector('.office-art svg')?.getBoundingClientRect().width > 0 };
+    })()`);
+    check("封面和导航图标已加载，装饰矢量图不参与读屏", art.cover && art.hidden && art.ready);
+    check("全部人设与 NPC 都有工牌头像，符号 ID 唯一", art.faces && art.unique);
 
     // ---------- B. 存档与结局快照的防御 ----------
     console.log("\n[B] 存档防御（篡改 / 脏数据）");

@@ -44,7 +44,7 @@ def check_entry():
     version = re.search(r"当前版本：\*\*v([0-9.]+)\*\*", readme).group(1)
     entry = Entry(version)
     entry.feed((ROOT / "index.html").read_text(encoding="utf-8"))
-    for name in ("style.css", "main.js", "manifest.json", "events_relations.js"):
+    for name in ("style.css", "office.css", "art.js", "office.js", "ox.svg", "main.js", "manifest.json", "events_relations.js"):
         if name not in entry.assets:
             raise ValueError(f"入口缺少 {name}")
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))

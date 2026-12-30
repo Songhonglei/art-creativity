@@ -269,26 +269,26 @@ window.Engine = (function () {
     if (itemId === "coffee") {
       st.items.splice(idx, 1);
       const b = st.stats.mood; st.stats.mood = clampStat(st.stats.mood + 15);
-      return itemResult(st, itemId, { label: "☕ 浓缩咖啡", text: "心态 +15。心脏：谢谢你。", delta: { mood: st.stats.mood - b } });
+      return itemResult(st, itemId, { label: "浓缩咖啡", text: "心态 +15。心脏：谢谢你。", delta: { mood: st.stats.mood - b } });
     }
     if (itemId === "cookie") {
       st.items.splice(idx, 1);
       const b = st.stats.bond; st.stats.bond = clampStat(st.stats.bond + 8);
       const bl = st.char.job === "boss" ? "员工士气" : "人缘";
-      return itemResult(st, itemId, { label: "🍪 小饼干", text: bl + " +8。分出去的是饼干，收回来的是人心。", delta: { bond: st.stats.bond - b } });
+      return itemResult(st, itemId, { label: "小饼干", text: bl + " +8。分出去的是饼干，收回来的是人心。", delta: { bond: st.stats.bond - b } });
     }
     if (itemId === "report") {
       st.items.splice(idx, 1);
       st.flags.reportShown = true;
       const where = st.char.job === "boss" ? "办公桌最显眼的位置" : "工位最显眼的位置";
-      return itemResult(st, itemId, { label: "🩺 体检报告", text: `你把体检报告放在了${where}。本局下一次加班事件的心态损失减半。`, delta: {} });
+      return itemResult(st, itemId, { label: "体检报告", text: `你把体检报告放在了${where}。本局下一次加班事件的心态损失减半。`, delta: {} });
     }
     if (itemId === "resign") {
       st.items.splice(idx, 1);
       st.flags.resigned = true;
       st.done = true;
       st.endingId = "resign";
-      return itemResult(st, itemId, { label: "📄 辞职信", text: "你打出了这张底牌。世界没有崩塌——先崩的是贾总的表情。", delta: {} });
+      return itemResult(st, itemId, { label: "辞职信", text: "你打出了这张底牌。世界没有崩塌——先崩的是贾总的表情。", delta: {} });
     }
     if (itemId === "exit") {
       // 老板的底牌：不是辞职，是把股份卖掉（endings.js 的老板版 resign =「急流勇退 · 套现离场」）
@@ -296,7 +296,7 @@ window.Engine = (function () {
       st.flags.resigned = true;
       st.done = true;
       st.endingId = "resign";
-      return itemResult(st, itemId, { label: "📜 退出协议", text: "你签了字，手都没抖。世界没有崩塌——先崩的是贾总的表情。", delta: {} });
+      return itemResult(st, itemId, { label: "退出协议", text: "你签了字，手都没抖。世界没有崩塌——先崩的是贾总的表情。", delta: {} });
     }
     return null;
   }
@@ -369,9 +369,9 @@ window.Engine = (function () {
       const pBase = p;                                              // 记录原始成功率，用于"加成是否救了这一把"的提示
       let bonusSrc = "";
       if (rules.judgeBonus) { p = Math.min(0.95, p + rules.judgeBonus); bonusSrc = "【" + (personaOf(st).skill || {}).name + "】被动：判定成功率 +" + Math.round(rules.judgeBonus * 100) + "%"; } // 向上管理
-      if (st.items.includes("film") && ev.series === "fish") { p = Math.min(0.95, p + 0.2); bonusSrc = "📵 防窥膜：" + (st.char.job === "boss" ? "自由度类判定 +20%" : "摸鱼类判定 +20%"); } // 防窥膜
+      if (st.items.includes("film") && ev.series === "fish") { p = Math.min(0.95, p + 0.2); bonusSrc = "防窥膜：" + (st.char.job === "boss" ? "自由度类判定 +20%" : "摸鱼类判定 +20%"); } // 防窥膜
       if (st.items.includes("recorder") && choice.judge.evidence === true) {
-        p = 1; bonusSrc = "🎤 录音笔：证据类判定必成";
+        p = 1; bonusSrc = "录音笔：证据类判定必成";
       }
       const roll = Math.random();
       judged = roll < p;
@@ -433,7 +433,7 @@ window.Engine = (function () {
     if (st.flags.reportShown && ev.series === "overtime" && (eff.mood || 0) < 0) {
       eff.mood = Math.ceil(eff.mood / 2);
       st.flags.reportShown = false;
-      meta.push("🩺 体检报告：加班的心态损失减半（一次性）。");
+      meta.push("体检报告：加班的心态损失减半（一次性）。");
     }
     // 周五 Boss 汇报收益倍率（PPT大法）
     if (rules.bossReportMul && ev.id === "ev_boss_fri") {

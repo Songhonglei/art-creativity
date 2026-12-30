@@ -284,7 +284,7 @@ window.App = (function () {
     if (s.done) { finishWeek(); return; }
     window.GameState.save();
     window.UI.renderSidebar(s);
-    window.UI.showActionFeedback(s, { ...r, label: window.CHARACTERS.items[id].name, emoji: window.CHARACTERS.items[id].emoji, status: id === "report" ? "已待命" : "已使用" });
+    window.UI.showActionFeedback(s, { ...r, label: window.CHARACTERS.items[id].name, symbol: id, status: id === "report" ? "已待命" : "已使用" });
   }
 
   function useSkill(slot, ev) {
@@ -300,7 +300,7 @@ window.App = (function () {
           window.GameState.save();
           window.UI.renderSidebar(s);
           window.UI.renderSkillBar(s, ev);
-          window.UI.showActionFeedback(s, { ...r, label: src.name, emoji: src.emoji, status: "已生效", remaining: s.skillUses[key] });
+          window.UI.showActionFeedback(s, { ...r, label: src.name, symbol: src.id, status: "已生效", remaining: s.skillUses[key] });
         }
         return;
       }
@@ -310,7 +310,7 @@ window.App = (function () {
         window.GameState.save();
         window.UI.renderSidebar(s);
         window.UI.renderSkillBar(s, ev);
-        window.UI.showActionFeedback(s, { label: src.name, emoji: src.emoji, status: "已待命",
+        window.UI.showActionFeedback(s, { label: src.name, symbol: src.id, status: "已待命",
           text: armKind === "forceJudge" ? "仅在本题及追问中救场，未救场不扣次数。" :
             armKind === "silent" ? "本次回复损失 KPI 时转扣心态，未抵扣不消耗次数。" : "本次回复接锅时自动拦截，未拦截不扣次数。", delta: {}, remaining: s.skillUses[key] });
       } else miniToast("已有待命技能，请先完成本次选择");

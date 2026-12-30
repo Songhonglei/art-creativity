@@ -2,10 +2,10 @@
 window.Theme = (function () {
   const KEY = "niuma_theme";
   const options = Object.freeze([
-    { id: "dark", name: "深色", icon: "☾", note: "深夜办公室", color: "#101116" },
-    { id: "light", name: "浅色", icon: "☀", note: "清爽办公桌", color: "#f2f4f7" },
-    { id: "eye", name: "护眼", icon: "❧", note: "柔和暖绿", color: "#e4eadc" },
-    { id: "fantasy", name: "魔幻", icon: "✧", note: "暗紫符文金", color: "#171324" }
+    { id: "dark", name: "深色", note: "深夜办公室", color: "#111827" },
+    { id: "light", name: "浅色", note: "清爽办公桌", color: "#f2f4f7" },
+    { id: "eye", name: "护眼", note: "柔和暖绿", color: "#e4eadc" },
+    { id: "fantasy", name: "魔幻", note: "暗紫符文金", color: "#171324" }
   ].map(Object.freeze));
 
   function apply(id, persist = true) {
