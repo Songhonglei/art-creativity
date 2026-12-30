@@ -52,6 +52,10 @@ window.Engine = (function () {
 
   function byId(id) { return BY_ID[id] || null; }
 
+  function meetsEventConditions(st, ev) {
+    return condOk(ev.cond, st) && condOk(variantOf(st, ev)?.cond, st);
+  }
+
   function pickEvent(st) {
     // 防呆：没调 init() 时 ALL/BY_ID 是空的，严格池永远为空 → 会静默退化成"全是兜底微事件"。
     // 这个坑让排查脚本得出过错误结论，所以这里直接自愈。
@@ -70,7 +74,7 @@ window.Engine = (function () {
       const expireDay = item.expireDay || 7;
       if (!ev) { st.forced.splice(i, 1); i--; continue; }
       const done = st.usedEvents.includes(item.id) && !ev.repeat;
-      const okCond = condOk(ev.cond, st);
+      const okCond = meetsEventConditions(st, ev);
       const overdue = st.day > expireDay;
       if (done) { st.forced.splice(i, 1); i--; continue; }
       if (overdue && !okCond) { st.forced.splice(i, 1); i--; continue; }   // 依赖条件始终没满足：放弃
@@ -114,7 +118,7 @@ window.Engine = (function () {
       if (e.pool !== "general" && e.pool !== st.char.job) return false;
       if (e.days && !e.days.includes(st.day)) return false;
       if (e.slots && !e.slots.includes(slotKey)) return false;
-      if (!condOk(e.cond, st)) return false;
+      if (!meetsEventConditions(st, e)) return false;
       if (st.usedToday.includes(e.id)) return false;
       if (st.usedEvents.includes(e.id)) {
         // 数据里声明 repeat: N 的事件可重复出现（如王阿姨、带薪如厕）
@@ -222,6 +226,15 @@ window.Engine = (function () {
   function jobOf(st) { return window.CHARACTERS.jobs[st.char.job] || {}; }
   function rulesOf(st) { return personaOf(st).rules || {}; }
 
+  function schedule(st, id, afterDays) {
+    if (st.day >= 7 || st.usedEvents.includes(id) ||
+        st.forced.some(x => (typeof x === "string" ? x : x.id) === id) ||
+        st.scheduled.some(x => x.eventId === id)) return null;
+    const fireDay = Math.min(7, st.day + afterDays);
+    st.scheduled.push({ eventId: id, fireDay, expireDay: Math.min(7, fireDay + 2) });
+    return id;
+  }
+
   // 通用「任意事件发动」技能：效果、连锁、计数全部来自数据配置
   function useManualAny(st, slot) {
     const src = slot === "job" ? jobOf(st).skill : personaOf(st).skill;
@@ -241,17 +254,12 @@ window.Engine = (function () {
         delta[k] = st.stats[k] - before[k];
       }
     }
-    if (src.schedule && !st.usedEvents.includes(src.schedule.eventId) &&
-        !st.forced.some(x => (typeof x === "string" ? x : x.id) === src.schedule.eventId) &&
-        !st.scheduled.some(x => x.eventId === src.schedule.eventId)) {
-      const fd = Math.min(7, st.day + src.schedule.afterDays);
-      st.scheduled.push({ eventId: src.schedule.eventId, fireDay: fd, expireDay: Math.min(7, fd + 2) });
-    }
+    const chain = src.schedule ? schedule(st, src.schedule.eventId, src.schedule.afterDays) : null;
     st.minMood = Math.min(st.minMood, st.stats.mood);
     if (st.stats.mood <= 0) { st.stats.mood = 0; st.done = true; st.endingId = "exhausted"; }
     recordChange(st, { kind: "skill", evId: "__skill_" + src.id,
       title: "【技能】" + src.name, text: "发动【" + src.name + "】", series: "story", delta,
-      counters: src.counter ? [src.counter] : [] });
+      chain, counters: src.counter ? [src.counter] : [] });
     return { label: `【${src.name}】发动`, text: src.desc, delta };
   }
 
@@ -308,6 +316,21 @@ window.Engine = (function () {
     if (st.journal.length > 80) st.journal.splice(0, st.journal.length - 80);
     checkAchievements(st);
     return window.Missions ? window.Missions.update(st, st.journal[st.journal.length - 1]) : [];
+  }
+
+  // 供周报及导出共用。只关联本周流水中真正作答过的后续，另建视图保留原记录。
+  function reviewJournal(st) {
+    const pending = new Map();
+    return (st.journal || []).filter(j => j && typeof j === "object").map(entry => {
+      const j = { ...entry, outcome: null };
+      const cause = pending.get(j.evId);
+      if (cause && j.day > cause.day) {
+        cause.outcome = { day: j.day, title: j.title };
+        pending.delete(j.evId);
+      }
+      if (j.chain && !pending.has(j.chain)) pending.set(j.chain, j);
+      return j;
+    });
   }
 
   function itemResult(st, itemId, result) {
@@ -380,14 +403,15 @@ window.Engine = (function () {
     // ---- 技能修正（发动型待命） ----
     let potDeltaTop = (choice.pot || 0);
     const armed = armedSkill(st);
-    let silentName = null;
+    let transferred = 0;
     if (armed && armed.kind === "silent" && ev.series === "blame") {
       const key = st.skillUses[armed.slot] > 0 ? armed.slot : null;
-      if (key && (eff.kpi < 0 || potDeltaTop > 0)) {
-        if (eff.kpi < 0) { eff.mood = (eff.mood || 0) + eff.kpi; eff.kpi = 0; }
+      if (key && eff.kpi < 0 && before.kpi > 0) {
+        transferred = Math.min(before.kpi, -eff.kpi);
+        eff.mood = (eff.mood || 0) - transferred;
+        eff.kpi = 0;
         st.skillUses[key]--;
-        silentName = key === "persona" ? personaOf(st).skill.name : jobOf(st).skill.name;
-      }
+      } else meta.push("【闷声干活】本次没有 KPI 损失，未扣次数。");
       st.armed = null;
     }
     if (armed && armed.kind === "intercept" && ev.series === "blame") {
@@ -470,9 +494,9 @@ window.Engine = (function () {
       const extra = rulesOf(st).potMagnet ? 1 : 0;
       st.pot = Math.max(0, st.pot + potTotal + extra);
     }
-    if (silentName) {
+    if (transferred) {
       const added = st.pot - potGangBefore.pot;
-      meta.push(`【${silentName}】发动：KPI 保住了，心态替你顶了锅，黑锅 ${added > 0 ? "+" : ""}${added}。`);
+      meta.push(`【闷声干活】保住 ${transferred} 点 KPI，改扣等量心态${added ? "，黑锅 +" + added : ""}。`);
     }
     if (choice.gang) st.gang += choice.gang;
     if (choice.gossip) st.gossip += choice.gossip;
@@ -502,11 +526,8 @@ window.Engine = (function () {
     }
     // 周报文学家：周五 Boss 正向收益
     if (ev.id === "ev_boss_fri" && ((delta.trust || 0) > 0 || (delta.kpi || 0) > 0)) st.flags.weeklyPerfect = true;
-    // 连锁排程（带过期日：最多等 2 天，到期即使时段不匹配也照播，保证内容不丢）
-    if (choice.chain && !st.usedEvents.includes(choice.chain.id)) {
-      const fireDay = Math.min(7, st.day + choice.chain.afterDays);
-      st.scheduled.push({ eventId: choice.chain.id, fireDay, expireDay: Math.min(7, fireDay + 2) });
-    }
+    // 仅记录真正排入队列的后续，重复承诺不会认领同一条后账。
+    const chain = choice.chain ? schedule(st, choice.chain.id, choice.chain.afterDays) : null;
 
     // ---- 心态归零 ----
     st.minMood = Math.min(st.minMood, st.stats.mood);
@@ -531,7 +552,7 @@ window.Engine = (function () {
         gossip: st.gossip - potGangBefore.gossip
       },
       // 「影响了后续」的证据：周报只挑这些来讲
-      chain: choice.chain ? choice.chain.id : null,
+      chain, reply,
       flags: choice.flag ? [choice.flag] : [],
       counters: choice.counter ? (Array.isArray(choice.counter) ? choice.counter : [choice.counter]) : [],
       npc: choice.npc ? Object.keys(choice.npc) : [],
@@ -813,7 +834,7 @@ window.Engine = (function () {
 
   return {
     WAGE_YUAN,
-    init, byId, pickEvent, resolveChoice, endDay, computeEnding,
+    init, byId, pickEvent, resolveChoice, endDay, computeEnding, reviewJournal,
     applyPersonaEnding,
     checkAchievements, finalAchievements, achievementsFor, useItem, useManualAny, armSkill,
     manualSkills, visibleChoices, filterChoices, choiceCost, canAfford, closeEvent, eventLines, eventTitle, variantOf, personaOf, jobOf,

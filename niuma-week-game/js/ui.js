@@ -45,6 +45,7 @@ window.UI = (function () {
     closeOverlay();
     $$(".screen").forEach(s => s.classList.add("hidden"));
     $("#" + id).classList.remove("hidden");
+    refreshSaveNotice();
     window.scrollTo(0, 0);
   }
 
@@ -136,7 +137,7 @@ window.UI = (function () {
       return `<article class="mission-row${done ? " completed" : ""}"><span class="mission-emoji" aria-hidden="true">${g.emoji}</span><div><strong>${esc(g.name)}</strong><p>${esc(window.Missions.describe(st, id))}</p><progress value="${n}" max="${g.target}" aria-label="${esc(g.name)}进度"></progress></div><span class="mission-count">${done ? "✓ 达成" : `${n} / ${g.target}`}</span></article>`;
     }).join("")}<p class="sheet-description">完成即收集同名贴纸；提前结束本局也保留。</p></section>`;
   }
-  function showMissionOffer(st, onChoose) {
+  function showMissionOffer(st, onChoose, allowCancel = false) {
     const skills = ["persona", "job"].map(slot => ({ slot, skill: (slot === "persona" ? C().personas[st.char.persona] : C().jobs[st.char.job]).skill })).filter(x => x.skill);
     overlay(`<h2 id="dialog-title">🎯 这局顺手挑战</h2><p class="sheet-description">可接两个、只接一个，或忽略。完成收集同名贴纸，属性与评级照常。</p>
       <fieldset class="mission-offers"><legend class="sr-only">选择本局趣味目标</legend>${st.missions.offered.map(id => {
@@ -146,7 +147,7 @@ window.UI = (function () {
       <details class="mission-loadout"><summary>本局道具与技能</summary><div>${st.items.map(id => {
         const it = C().items[id]; return `<p><strong>${it.emoji} ${esc(it.name)} · 已入包</strong><span>${esc(st.char.job === "boss" && it.descBoss || it.desc)}</span></p>`;
       }).join("")}${skills.map(({ slot, skill: sk }) => `<p><strong>${sk.emoji} ${esc(sk.name)} · ${sk.trigger === "passive" ? "常驻" : `剩余 ${st.skillUses[slot]} 次`}</strong><span>${esc(sk.desc)}</span></p>`).join("")}</div></details>
-      <div class="mission-actions"><button id="mission-ignore" class="btn ghost">忽略本局目标</button><button id="mission-accept" class="btn primary">接受 2 个</button></div>`, "mission-sheet");
+      <div class="mission-actions"><button id="mission-ignore" class="btn ghost">忽略本局目标</button><button id="mission-accept" class="btn primary">接受 2 个</button></div>`, "mission-sheet", allowCancel);
     const checked = () => $$("#overlay-card input[name=mission]:checked").map(el => el.value);
     $$("#overlay-card input[name=mission]").forEach(input => input.addEventListener("change", () => {
       const count = checked().length, button = $("#mission-accept");
@@ -170,8 +171,8 @@ window.UI = (function () {
     const card = $("#event-card"), last = body.lastElementChild;
     card.scrollTo({ top: card.scrollTop + last.getBoundingClientRect().top - card.getBoundingClientRect().top - 12, behavior: scrollBehavior() });
   }
-  function renderSidebar(st) {
-    updateTopbar(st);
+  function renderSidebar(st, slot) {
+    updateTopbar(st, slot);
     const L = statLabels(st.char.job);
     $("#sidebar").innerHTML = `<button id="summary-toggle" class="quiet-stats" aria-label="查看完整属性" aria-haspopup="dialog">${["mood", "kpi", "bond", "trust"].map(k => {
       const v = Math.round(st.stats[k]);
@@ -271,9 +272,10 @@ window.UI = (function () {
       html += `<span class="day ${cls}">${Engine.DAY_NAMES[d]}</span>`;
     }
     // 本周进度：天 + 时段都要算进去，让玩家看见"还剩多少"
-    const slots = (Engine.SLOT_KEYS || []).length || 6;
-    const frac = Math.max(0, Math.min(1, (st.day - 1 + (st.slotIdx || 0) / slots) / 7));
-    const pct = Math.round(frac * 100);
+    const slots = Object.keys(Engine.DAY_NAMES).map(day => Engine.slotsThisDay(Number(day)));
+    const sum = (a, b) => a + b;
+    const completed = slots.slice(0, st.day - 1).reduce(sum, 0) + st.slotIdx;
+    const pct = Math.round(100 * completed / slots.reduce(sum, 0));
     html += `<div class="week-prog" role="progressbar" aria-label="本周进度" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">`
       + `<i style="width:${pct}%"></i></div>`;
     $("#day-calendar").innerHTML = html;
@@ -392,7 +394,7 @@ window.UI = (function () {
     }
   }
 
-  function renderEvent(st, ev, choices) {
+  function renderEvent(st, ev, choices, resumingFollowup = false) {
     clearInlineReply();
     updateTopbar(st);
     renderedEvent = ev;
@@ -421,6 +423,11 @@ window.UI = (function () {
       }
     } catch (e) { /* 隐私模式下 localStorage 不可用时静默跳过 */ }
     $("#event-card").innerHTML = head + `<div class="event-body">${storyHtml(st, ev, lines)}${tip}</div>`;
+    if (resumingFollowup) {
+      stopTimer();
+      restoreConversation(st, ev);
+      return;
+    }
     renderChoices(st, list, ev);
     renderSkillBar(st, ev);
     const card = $("#event-card");
@@ -433,6 +440,29 @@ window.UI = (function () {
     if (ev.timer) startTimer(ev.timer);
     else stopTimer();
     if (isBoss) sfx.boss(); else sfx.msg();
+  }
+
+  function sentMessage(st, text) {
+    return `<div class="chatline out"><div class="message-content"><div class="who">${esc(st.char.name)} · 已发送</div><div class="txt">${esc(text)}</div></div><div class="message-avatar" aria-hidden="true">${C().personas[st.char.persona].emoji}</div></div>`;
+  }
+
+  // 仅回放本时段的消息；上一轮追问取自当前配置，历史反馈来自流水，不重跑判定。
+  function restoreConversation(st, ev) {
+    const body = $("#event-card .event-body"), status = body.querySelector(".oa-status");
+    if (status) status.textContent = "处理中";
+    const replies = st.journal.filter(j => j.evId === ev.id && j.day === st.day && j.slot === st.slotIdx);
+    for (let n = 0; n < st.turn.round; n++) {
+      if (n > 0 && st.turn.priorLines?.[n - 1]) {
+        const lines = st.turn.priorLines[n - 1];
+        renderedLines = renderedLines.concat(lines);
+        body.insertAdjacentHTML("beforeend", `<div class="round-mark">追问 ${n}</div>` + linesHtml(lines));
+      }
+      const j = replies.find(entry => entry.round === n);
+      if (!j) continue;
+      const chips = Object.keys(j.delta).length ? `<div class="deltas">${deltaChips(j.delta, st.char.job)}</div>` : "";
+      body.insertAdjacentHTML("beforeend", sentMessage(st, j.text) +
+        `<div class="chatline in inline-reply"><div class="message-avatar" aria-hidden="true">💬</div><div class="message-content"><div class="who">反馈</div><div class="reply-text">${esc(j.reply)}</div>${chips}</div></div>`);
+    }
   }
 
   // 追问轮：同一个事件里接着出下一题
@@ -643,9 +673,9 @@ window.UI = (function () {
       syncTimerPause();
     }
   }
-  function confirmAction(title, message, onConfirm) {
+  function confirmAction(title, message, onConfirm, label = "确认") {
     overlay(`<h2 id="dialog-title">${esc(title)}</h2><p class="sheet-description">${esc(message)}</p>
-      <div class="btn-row"><button id="dialog-cancel" class="btn ghost">取消</button><button id="dialog-confirm" class="btn primary">确认</button></div>`, "confirm", true);
+      <div class="btn-row"><button id="dialog-cancel" class="btn ghost">取消</button><button id="dialog-confirm" class="btn primary">${esc(label)}</button></div>`, "confirm", true);
     $("#dialog-cancel").addEventListener("click", closeOverlay);
     $("#dialog-confirm").addEventListener("click", e => { e.currentTarget.disabled = true; closeOverlay(); onConfirm(); });
     $("#dialog-cancel").focus({ preventScroll: true });
@@ -691,7 +721,9 @@ window.UI = (function () {
     });
     (res.completedGoals || []).forEach(id => {
       const g = window.Missions.get(id), isNew = (res.newStickers || []).includes(id);
-      html += feedbackCard(g.emoji, `目标达成 · ${g.name}`, isNew ? "新贴纸已记入职场档案。" : "本局目标完成，同名贴纸已收集过。" );
+      const message = window.Collection.unsaved() ? "贴纸仅在本页保留，请重试保存。" :
+        isNew ? "新贴纸已记入职场档案。" : "本局目标完成，同名贴纸已收集过。";
+      html += feedbackCard(g.emoji, `目标达成 · ${g.name}`, message);
     });
     html += `<div class="deltas">${deltaChips(res.delta, window.App.state().char.job)}</div>${resourceFeedback(window.App.state(), res.delta)}`;
     if (window.App.state().done) {
@@ -706,7 +738,7 @@ window.UI = (function () {
     const st = window.App.state(), body = $("#event-card .event-body");
     const status = body.querySelector(".oa-status");
     if (status) status.textContent = res.followup ? "处理中" : "已处理";
-    body.insertAdjacentHTML("beforeend", `<div class="chatline out"><div class="message-content"><div class="who">${esc(st.char.name)} · 已发送</div><div class="txt">${esc(choice.text)}</div></div><div class="message-avatar" aria-hidden="true">${C().personas[st.char.persona].emoji}</div></div>`);
+    body.insertAdjacentHTML("beforeend", sentMessage(st, choice.text));
     if (major) overlay(html, "reply");
     else {
       replyPending = true;
@@ -866,7 +898,6 @@ window.UI = (function () {
     assertEnding(ending);
     const t = T(st.char.job);
     const ach = Engine.finalAchievements(st);
-    if (!options.readOnly && window.GameState.data === st) window.GameState.save();
     const isBoss = st.char.job === "boss";
     const L = statLabels(st.char.job);
     const line1 = ending.text.split("\n")[0];
@@ -874,7 +905,7 @@ window.UI = (function () {
     const statsHtml = statRows(st.stats, st.char.job);
     const collected = window.Collection.cleanDelta(options.collectionNew);
     const newCount = collected.endings.length + collected.achievements.length;
-    const collectionHtml = `<div class="collection-result">${newCount ? `<strong>本局新收集</strong><span>${collected.endings.length} 个结局 · ${collected.achievements.length} 个成就</span>` : '<strong>本局已归档</strong>'}<button id="ending-collection" class="btn ghost">查看职场档案</button></div>`;
+    const collectionHtml = `<div class="collection-result">${newCount ? `<strong>本局新收集</strong><span>${collected.endings.length} 个结局 · ${collected.achievements.length} 个成就</span>` : '<strong>本局收集</strong>'}<button id="ending-collection" class="btn ghost">查看职场档案</button></div>`;
 
     let achHtml = "";
     Engine.achievementsFor(st).forEach(a => {
@@ -926,11 +957,13 @@ window.UI = (function () {
     if (ach.length) sfx.achieve();
     $("#btn-again").addEventListener("click", () => {
       const again = () => {
-        if (!options.readOnly) window.GameState.clear();
+        if (!options.readOnly && !window.GameState.clear()) return;
         showScreen("screen-title"); refreshTitle();
       };
       if (options.readOnly) again();
-      else confirmAction(isBoss ? "再经营一周？" : "再打一周工？", "将清除本局存档，最近一次结局仍可回看。", again);
+      else confirmAction(isBoss ? "再经营一周？" : "再打一周工？",
+        window.GameState.failed.size ? "本局还有内容未保存。返回首页会放弃未保存的进度，建议先重试保存。" :
+          "将清除本局存档，最近一次结局仍可回看。", again, "返回首页");
     });
     $$("#screen-ending [data-ach]").forEach(btn => btn.addEventListener("click", () => {
       const a = Engine.achievementsFor(st).find(x => x.id === btn.dataset.ach);
@@ -1050,7 +1083,7 @@ window.UI = (function () {
     if (j.round > 0) t.push(`<span class="rv-tag">💬 追问 ${esc(j.round)}</span>`);
     if (j.auto) t.push('<span class="rv-tag">⏰ 超时</span>');
     if (j.overtime) t.push('<span class="rv-tag">🌙 加班</span>');
-    if (j.chain) t.push('<span class="rv-tag">🔗 连锁到次日</span>');
+    if (j.chain) t.push(`<span class="rv-tag">🔗 ${j.outcome ? Engine.DAY_NAMES[j.outcome.day] + "有后续" : "本局未跟进"}</span>`);
     if (j.flags && j.flags.length) t.push('<span class="rv-tag">📝 留下后账</span>');
     if (j.kill) t.push('<span class="rv-tag">⚰️ 本周终结</span>');
     if (j.cdelta && j.cdelta.pot > 0) t.push(`<span class="rv-tag">🍳 ${tm.catchPot} +${j.cdelta.pot}</span>`);
@@ -1169,8 +1202,6 @@ window.UI = (function () {
     exit: ["你签下退出协议，主动套现离场。经营告一段落，接下来把时间还给自己。"],
     kill: ["就是这一笔。心态归零，本周提前收工——连工位上的绿萝都不知道该替谁难过。",
            "收官之笔：你把自己用完了。邮箱还在，人已经下班（永久）了。"],
-    chain: ["这句话被记下了。第二天，账单准时送到你桌上。",
-            "你以为事情过去了？它只是被排进了明天的日程。"],
     flag: ["你答应了。在职场上，「答应」这两个字比合同还贵。",
            "你在这句话上签了字，利息下周结算。"],
     pot: ["锅本来不是你的，但你签收了，签得还挺体面。",
@@ -1246,7 +1277,9 @@ window.UI = (function () {
     if (j.endReason === "resign" || j.evId === "__item_resign") pool = CAPTIONS.resign;
     else if (j.endReason === "exit" || j.evId === "__item_exit") pool = CAPTIONS.exit;
     else if (j.kill) pool = CAPTIONS.kill;
-    else if (j.chain) pool = CAPTIONS.chain;
+    else if (j.chain) return j.outcome
+      ? `${Engine.DAY_NAMES[j.outcome.day]}，这件事有了后续。${j.outcome.title}`
+      : "这件事留在了待办里。本局结束前，没有新的消息。";
     else if (j.flags && j.flags.length) pool = CAPTIONS.flag;
     else if (j.cdelta && j.cdelta.pot > 0) pool = CAPTIONS.pot;
     else if (SPECIAL_CAPTIONS[j.evId + (job === "boss" ? "__boss" : "")]) pool = SPECIAL_CAPTIONS[j.evId + (job === "boss" ? "__boss" : "")];
@@ -1329,7 +1362,7 @@ window.UI = (function () {
 
   function showReview(st) {
     const rc = RC(st.char.job);
-    const all = (st.journal || []).filter(j => j && typeof j === "object");
+    const all = Engine.reviewJournal(st);
     const J = all.filter(j => !isFillerEntry(j));
     const fillerCount = all.length - J.length;
     const s = reviewStats(st);
@@ -1795,7 +1828,6 @@ window.UI = (function () {
       else { showScreen("screen-title"); refreshTitle(); }
     });
     $("#btn-start").addEventListener("click", () => {
-      $("#btn-start").disabled = true;
       if (document.activeElement) document.activeElement.blur();
       const cfg = JSON.parse(JSON.stringify(sel));
       cfg.name = cfg.name.trim() || "无名牛马";
@@ -1832,10 +1864,56 @@ window.UI = (function () {
     $("#stat-preview").innerHTML = html;
   }
 
+  function saveTime(st) {
+    const slot = Engine.SLOT_KEYS[st.slotIdx];
+    return Engine.DAY_NAMES[st.day] + (st.slotIdx >= Engine.slotsThisDay(st.day)
+      ? (st.day === 7 ? "结算" : "日报") : Engine.SLOT_LABELS[slot]);
+  }
+  function saveSummary(st) {
+    return st.char.name + " · " + C().personas[st.char.persona].name + " · " + saveTime(st);
+  }
   function refreshTitle() {
-    $("#btn-continue").classList.toggle("hidden", !window.GameState.hasSave());
-    const last = $("#btn-last-ending");
-    if (last) last.classList.toggle("hidden", !window.GameState.hasLastEnding());
+    const saved = window.GameState.readSave(), fresh = $("#btn-new");
+    $("#btn-continue").classList.toggle("hidden", !saved);
+    $("#continue-time").textContent = saved ? "继续 · " + saveTime(saved) : "";
+    $("#continue-role").textContent = saved ? saved.char.name + " · " + C().personas[saved.char.persona].name : "";
+    fresh.classList.toggle("primary", !saved);
+    fresh.classList.toggle("ghost", !!saved);
+    fresh.textContent = saved ? "重新入职" : "入职报到";
+    $("#btn-last-ending").classList.toggle("hidden", !window.GameState.hasLastEnding());
+  }
+  function refreshSaveNotice() {
+    const failures = window.GameState.failed;
+    const screen = $(".screen:not(.hidden)");
+    const old = $("#save-notice");
+    if (!screen || !failures.size) { old?.remove(); return; }
+    const notice = old || document.createElement("div");
+    notice.id = "save-notice";
+    notice.setAttribute("role", "status");
+    const label = failures.has(window.GameState.SAVE_KEY) ? "进度" :
+      failures.has(window.GameState.LAST_KEY) ? "结局" : "档案";
+    notice.innerHTML = `<span>保存失败，最新${label}仅在本页保留。请勿刷新。</span><button class="btn ghost sm" id="save-retry">重试保存</button>`;
+    notice.querySelector("button").onclick = () => window.App.retrySave();
+    if (screen.id === "screen-main") $("#day-calendar").before(notice);
+    else if (screen.id === "screen-title") $(".title-card .btn-col").after(notice);
+    else screen.prepend(notice);
+  }
+  function showSaveConflict(onContinue) {
+    if (cancelTransition) cancelTransition();
+    stopTimer();
+    const saved = window.GameState.readSave();
+    overlay(`<h2 id="dialog-title">其他页面已更新进度</h2>
+      <p class="sheet-description">已暂停本页，避免覆盖。${saved ? esc(saveSummary(saved)) : "当前存档已结束或清除。"}</p>
+      <div class="btn-row">${saved ? '<button id="load-latest" class="btn primary">载入最新进度</button>' : ""}
+      <button id="conflict-home" class="btn ghost">返回首页</button></div>`, "save-conflict");
+    const reset = () => {
+      window.GameState.discardLocal();
+      showScreen("screen-title");
+      refreshTitle();
+    };
+    $("#conflict-home").onclick = reset;
+    if (saved) $("#load-latest").onclick = () => { reset(); onContinue(); };
+    $("#overlay-card button").focus({ preventScroll: true });
   }
 
   // ---- 全局错误边界提示条 ----
@@ -1850,11 +1928,11 @@ window.UI = (function () {
     if (el) el.classList.add("hidden");
   }
 
-  function updateTopbar(st) {
+  function updateTopbar(st, slot) {
     // 标题页/创建页还没有存档，st 为 null：这里必须直接返回，
     // 否则音效开关等入口会抛 "Cannot read properties of null (reading 'slotIdx')"
     if (!st || !st.char) return;
-    const slotKey = Engine.SLOT_KEYS[st.slotIdx] || "morning";
+    const slotKey = Engine.SLOT_KEYS[slot ?? st.slotIdx] || "morning";
     $("#tb-day").textContent = `${Engine.DAY_NAMES[st.day]} · ${Engine.SLOT_LABELS[slotKey]}`;
     $("#player-avatar").textContent = C().personas[st.char.persona].emoji;
     $("#player-name").textContent = st.char.name;
@@ -1883,6 +1961,6 @@ window.UI = (function () {
     renderCreate, refreshTitle, updateTopbar, statLabels, toggleSound, showReview,
     // fitFontSize 仅供自动化测试校准卡片排版（不在产品流程中直接调用）
     showErrorBanner, hideErrorBanner, fitFontSize, confirmAction, showSettings, showThemes, showCollection,
-    showMissionOffer, showActionFeedback
+    showMissionOffer, showActionFeedback, saveSummary, refreshSaveNotice, showSaveConflict
   };
 })();

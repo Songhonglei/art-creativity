@@ -86,11 +86,12 @@ button { user-select: none; -webkit-user-select: none; }
 #screen-title { display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
 .title-card { text-align: center; max-width: 520px; position: relative; }
 .badge-row {
-  display: flex; align-items: center; justify-content: center; gap: 16px;
-  font-size: 40px; margin-bottom: 10px; line-height: 1;
+  display: flex; align-items: center; justify-content: center; gap: clamp(7px, 2.5vw, 14px);
+  font-size: clamp(26px, 8vw, 34px); margin-bottom: 10px; line-height: 1;
+  min-height: 80px; padding-right: 94px;
 }
 /* 内联 SVG 柱状图：和 emoji 一样无背景，只有三根柱子 */
-.bar-chart { width: 46px; height: 46px; overflow: visible; }
+.bar-chart { width: 1.15em; height: 1.15em; overflow: visible; }
 .bar-chart rect {
   transform-box: fill-box; transform-origin: 50% 100%;
   animation: barGrow .6s .5s cubic-bezier(.2, 1.5, .4, 1) both;
@@ -232,10 +233,14 @@ button { user-select: none; -webkit-user-select: none; }
 }
 .tb-btn:active { background: var(--panel-2); }
 
-#day-calendar { display: flex; gap: 5px; justify-content: center; margin-bottom: 10px; }
+#day-calendar {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px;
+  align-self: center; width: min(100%, 360px); margin-bottom: 10px;
+}
+#day-calendar .week-prog { grid-column: 1 / -1; margin: 2px 0 0; }
 .day {
   font-size: 11px; color: var(--dim); border: 1px solid var(--line);
-  padding: 2px 9px; border-radius: 20px; font-family: var(--mono);
+  padding: 2px 0; text-align: center; white-space: nowrap; border-radius: 20px; font-family: var(--mono);
 }
 .day.past { text-decoration: line-through; opacity: .5; }
 .day.today { color: var(--on-primary); background: var(--accent); border-color: var(--accent); font-weight: 700; }
@@ -660,6 +665,7 @@ button { user-select: none; -webkit-user-select: none; }
   #screen-main > #main-grid { gap: 8px; }
   /* 标题：公章收回安全区，字号随屏幕缩 */
   .game-logo { font-size: 50px; }
+  .badge-row { min-height: 70px; padding-right: 80px; }
   .seal { width: 74px; height: 74px; font-size: 13px; top: -4px; right: 4px; letter-spacing: 1px; }
   .end-seal { width: 64px; height: 64px; font-size: 22px; }
   .dt-day { font-size: 44px; }
@@ -1055,3 +1061,15 @@ button { user-select: none; -webkit-user-select: none; }
 .gain-card p { color: var(--sub); font-size: 14px; margin-top: 4px; line-height: 1.7; }
 .action-feedback { border-top: 1px solid var(--chat-border); padding-top: 4px; }
 .action-feedback .deltas:empty { display: none; }
+
+/* 续玩时先展示已有进度，写入异常时在当前屏幕预留提示位置。 */
+#btn-continue { max-width: 100%; padding: 12px 28px; }
+#continue-role { display: block; margin-top: 4px; font-size: 13px; font-weight: 500; letter-spacing: 0; overflow-wrap: anywhere; }
+#save-notice {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; max-width: 760px; margin: 4px auto 8px; padding: 6px 10px;
+  background: var(--quote-bg); border: 1px solid var(--warn); border-radius: var(--r-ctl);
+  font-size: 13px; line-height: 1.5; text-align: left; color: var(--txt); flex-shrink: 0;
+}
+#save-notice button { flex-shrink: 0; min-height: 44px; color: var(--txt); }
+.save-conflict .sheet-description, .confirm .sheet-description { overflow-wrap: anywhere; }

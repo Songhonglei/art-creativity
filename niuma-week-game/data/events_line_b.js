@@ -271,6 +271,7 @@ window.EV_LINE_B = [
   },
   {
     "id": "ev_mid_chain_promise", "series": "blame", "pool": "mid", "rarity": "epic",
+    "scheduledOnly": true,
     "days": [3, 4, 5, 6], "slots": ["am", "pm"],
     "title": "【连锁】查无此话", "scene": "boss",
     "lines": [

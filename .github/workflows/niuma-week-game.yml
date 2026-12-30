@@ -1,0 +1,46 @@
+name: Niuma week game
+on:
+  pull_request:
+    paths: ['niuma-week-game/**', '.github/workflows/niuma-week-game.yml']
+  push:
+    branches: [main, 'codex/niuma-*']
+    paths: ['niuma-week-game/**', '.github/workflows/niuma-week-game.yml']
+permissions:
+  contents: read
+concurrency:
+  group: niuma-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - id: scope
+        name: Check entry and select tests
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          dir=.
+          if [[ -f niuma-week-game/tools/check_entry.py ]]; then dir=niuma-week-game; fi
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          python3 "$dir/tools/check_entry.py" --ci
+      - if: steps.scope.outputs.full == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+      - name: Check game rules and simulate a week
+        if: steps.scope.outputs.full == 'true'
+        working-directory: ${{ steps.scope.outputs.dir }}
+        run: |
+          python3 tools/validate_data.py
+          for suite in tools/test_*.js; do node "$suite"; done
+          node tools/simulate.js 6000 --seed=20261014
+      - name: Run browser checks
+        if: steps.scope.outputs.full == 'true'
+        working-directory: ${{ steps.scope.outputs.dir }}
+        run: node tools/e2e.js

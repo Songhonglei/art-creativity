@@ -4,9 +4,16 @@
 
 > 本游戏纯属虚构。如有雷同，说明你也在上班。
 
-当前版本：**v3.19**。源码收录于 [Songhonglei/art-creativity](https://github.com/Songhonglei/art-creativity) 的 `niuma-week-game/`，各项目相互独立。
+当前版本：**v3.20**。源码收录于 [Songhonglei/art-creativity](https://github.com/Songhonglei/art-creativity) 的 `niuma-week-game/`，各项目相互独立。
 
 在线体验：[牛马求生记](https://niuma-week-game.vercel.app/)。由 Vercel 独立部署，关联本仓库 `main` 分支的 `niuma-week-game/` 目录，推送更新后自动发布。
+
+## v3.20 更新
+
+- 首页优先继续未完成的一局，显示角色和时段。重新入职时，选完目标再确认覆盖。关闭目标页、取消确认或在确认前刷新，旧进度都保留。
+- 检测到其他页面改写进度会暂停当前页，可以载入最新进度。浏览器拒绝写入时，本页会提示重试。保存成功前请勿刷新或关页。
+- 一线与中层在心态低于 55 时有机会写长文。只有公开发文才会触发本人上热搜的后续。老板保留独立的员工发文事件。周报和导出的图片按实际流水显示后续。
+- 黄老实的“闷声干活”按实际挽回的 KPI 扣除等量心态，没有抵扣就不消耗次数。追问时刷新可看到之前的回答和反馈，旧档缺少反馈时保留已有内容。
 
 ## 本地运行
 
@@ -66,13 +73,14 @@ niuma-week-game/
 开发校验需要 Python 3 和 Node.js；端到端工具需要 Node.js 22+ 及本机 Chrome / Chromium。
 
 ```bash
+python3 tools/check_entry.py
 python3 tools/validate_data.py
 node tools/test_game.js
 node tools/test_theme.js
 node tools/test_collection.js
 node tools/test_missions.js
 node tools/test_simulate.js
-node tools/simulate.js 1200 --seed=20261014
+node tools/simulate.js 6000 --seed=20261014
 ```
 
 浏览器端到端回归：
@@ -83,6 +91,8 @@ node tools/e2e.js
 
 工具会自行启动临时静态服务器和浏览器。找不到浏览器时，可通过 `CHROME_PATH` 指定可执行文件。首次运行自动生成本机视觉基线，后续运行进行比对；浏览器、系统字体或明确的界面改动会影响像素结果，确认改动后可用 `--update-baseline` 更新。视觉基线属于本机生成产物，不纳入源码。
 
+GitHub Actions 对游戏代码、测试和工作流改动执行入口校验、规则回归、固定种子模拟和浏览器测试。仅修改 README 或设计文档时检查入口和本地链接。CI 在新环境首次生成截图，视觉差异仍需用本地已确认的基线复核。设置 `NIUMA_BASELINE_DIR` 可指定独立基线目录。
+
 ## 扩展剧情
 
 在 `data/` 对应事件池中添加事件；常用字段为 `id`、`title`、`lines`、`choices`、`days`、`slots` 和 `cond`。选项支持属性效果、概率判定、道具门槛、追问和跨天连锁。
@@ -91,7 +101,7 @@ node tools/e2e.js
 - 追问必须配置唯一且稳定的 `id`，修改正文或调整选项时保留原 ID。续玩只保存 ID，效果从当前配置读取。
 - 选项金额统一配置在 `effects.money`；直接支出需足额余额，判定失败的损失最低扣至零。
 - 选项可通过 `cond.flag` / `cond.npcGte` 解锁，至少保留一个不依赖存款或隐藏条件的回答。
-- 证据类判定使用 `judge.evidence`；排程事件使用 `scheduledOnly` 或 `scheduledOnlyJobs`。
+- 证据类判定使用 `judge.evidence`；排程事件使用 `scheduledOnly` 或 `scheduledOnlyJobs`。职级变体可用 `cond` 追加条件，事件本身和变体条件需同时满足。
 - 金额效果以“月薪”为单位，与剧情中的工资口径保持一致。
 - 增改内容后运行数据校验和规则回归。
 - 修改静态资源后同步更新 `index.html` 的 `?v=` 参数，避免缓存旧文件。

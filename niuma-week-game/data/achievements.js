@@ -15,7 +15,7 @@ window.ACHIEVEMENTS = [
   { id: "full",      emoji: "💪", name: "全勤牛马",       desc: "全程心态从未低于 50",            test: "minMood>=50", stage: "final",
                      bossName: "全年无休", bossDesc: "心态全程没掉过 50" },
   { id: "juan",      emoji: "📈", name: "卷死他们",       desc: "连续 3 次选择加班",              test: "overtimeStreak>=3",
-                     bossName: "连轴转五天", bossDesc: "连续 5 天亲自盯盘" },
+                     bossName: "连轴转", bossDesc: "连续 3 次选择熬夜" },
   { id: "wang",      emoji: "🧹", name: "扫地僧的忠告",   desc: "和王阿姨聊满 3 次",              test: "wangTalks>=3" },
   { id: "resignkeep",emoji: "📄", name: "辞职信收藏家",   desc: "辞职信全程没用出去",             test: "flag resignUnused",
                      bossName: "协议未签", bossDesc: "退出协议全程没用出去" },
